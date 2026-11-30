@@ -239,8 +239,17 @@ struct ServerOrderEndToEndTests {
         #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: .text))
     }
 
-    /// A number that takes a text and a call is asked which, with the password still on offer, and nothing is sent
-    /// until Continue.
+    /// The way the server lists first is the way the password screen's code button names and sends.
+    @Test func theCodeButton_followsTheOrderTheServerLists() async {
+        client.challengePhoneResults = [Fix.needs([Fix.verifyVoice])]
+        let sut = await signIn(identifier: .phone(phone),
+                               afterIdentify: [Fix.verifyPassword, Fix.challengePhone(methods: ["voice", "text"])])
+        #expect(sut.usualCodeMethod == .voice)
+        await sut.send(.sendCodeInstead)
+        #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: .voice))
+    }
+
+    /// A number that takes both is asked which, with the password still on offer; nothing is sent until Continue.
     @Test func aNumberThatTakesBoth_isAskedHowToGetTheCode_thenCalled() async {
         client.challengePhoneResults = [Fix.needs([Fix.verifyVoice])]
         let sut = await signIn(identifier: .phone(phone), afterIdentify: [Fix.challengePhone(), Fix.verifyPassword])
@@ -252,7 +261,6 @@ struct ServerOrderEndToEndTests {
 
         await sut.send(.chooseCodeDelivery(.voice))
         #expect(sut.screen == .collectOTPCode(identifier: .phone(phone), sentTo: "+1***99"))
-        #expect(sut.codeMethod == .voice)
         #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: .voice))
     }
 

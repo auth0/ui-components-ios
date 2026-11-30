@@ -36,6 +36,9 @@ struct WelcomeView: View {
         .navigationBarBackButtonHidden()
         #endif
         .background(theme.colors.background.layerBase.ignoresSafeArea())
+        // Nothing here takes input. Pushed while the keyboard of the code screen is still going down, it would
+        // otherwise keep the keyboard's height as a bottom inset.
+        .ignoresSafeArea(.keyboard)
     }
 
     // MARK: - Header View

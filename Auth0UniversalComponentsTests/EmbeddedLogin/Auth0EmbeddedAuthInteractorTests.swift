@@ -231,14 +231,15 @@ struct Auth0EmbeddedAuthInteractorTests {
         #expect(try await sut.startOTP(connection: "email", identifier: .phone(phone)).destination == shown)
     }
 
-    @Test func startOTP_phone_usesTheFirstPhoneThatTakesTexts() async throws {
+    /// Asked for a text, the first phone that takes one is the one used.
+    @Test func startOTP_phone_usesTheFirstPhoneThatTakesTheWayAskedFor() async throws {
         client.authorizeResults = [Fix.needs([Fix.identifyPhone])]
         client.identifyResults = [Fix.needs([
             Fix.challengePhone(index: 0, methods: ["voice"]), Fix.challengePhone(index: 1, methods: ["text"])
         ])]
         let sut = makeSUT()
         _ = try await sut.discover()
-        try await sut.startOTP(connection: "email", identifier: .phone(phone))
+        try await sut.startOTP(connection: "email", identifier: .phone(phone), method: .text)
         #expect(client.calls.last == .challengePhone(index: 1, deliveryMethod: .text))
     }
 

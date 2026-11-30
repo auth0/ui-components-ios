@@ -89,7 +89,7 @@ struct Auth0EmbeddedAuthIdentifyTests {
     }
 
     @Test func aNumberOfferedATextThenAPassword_leadsWithTheText() async throws {
-        script(afterIdentify: [Fix.challengePhone(), Fix.verifyPassword])
+        script(afterIdentify: [Fix.challengePhone(methods: ["text"]), Fix.verifyPassword])
         #expect(try await makeSUT().identify(connection: "db", identifier: .phone(phone))
                 == .codeOffered(canUsePassword: true))
         #expect(client.calls == [.authorize(connection: "db"), .identify(phone, type: .phone)])
@@ -137,6 +137,12 @@ struct Auth0EmbeddedAuthIdentifyTests {
         #expect(try await outcome([Fix.verifyPassword], preferring: .code) == .passwordOffered(canSendCode: false))
     }
 
+    @Test func aNumberListingNoWayToSendACode_isOfferedOnlyThePassword() async throws {
+        script(afterIdentify: [Fix.challengePhone(methods: []), Fix.verifyPassword])
+        #expect(try await makeSUT().identify(connection: "db", identifier: .phone(phone))
+                == .passwordOffered(canSendCode: false))
+    }
+
     @Test func aNumberThatOnlyTakesCalls_isOfferedACode() async throws {
         script(afterIdentify: [Fix.challengePhone(methods: ["voice"]), Fix.verifyPassword])
         #expect(try await makeSUT().identify(connection: "db", identifier: .phone(phone))
@@ -144,7 +150,7 @@ struct Auth0EmbeddedAuthIdentifyTests {
     }
 
     @Test func aNumberOfferedOnlyATextCode_isNotOfferedAPassword() async throws {
-        script(afterIdentify: [Fix.challengePhone()])
+        script(afterIdentify: [Fix.challengePhone(methods: ["text"])])
         #expect(try await makeSUT().identify(connection: "db", identifier: .phone(phone))
                 == .codeOffered(canUsePassword: false))
     }

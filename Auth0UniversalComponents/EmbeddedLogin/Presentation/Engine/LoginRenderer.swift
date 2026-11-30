@@ -15,7 +15,7 @@ struct RenderContext {
     /// When a code may be asked for again for `identifier`; the code button on the password screen waits until then.
     var codeAvailableAt: Date?
     /// How a code is sent to `identifier` when it is asked for from the password screen; `nil` for an email.
-    var codeMethod: CodeMethod?
+    var usualCodeMethod: CodeMethod?
     let dispatch: (LoginEvent) -> Void
     let resend: () -> Void
     let back: () -> Void
@@ -125,7 +125,7 @@ struct LoginRenderer {
                 onContinue: { ctx.dispatch(.submitPassword($0)) },
                 onEdit: ctx.back,
                 onSendCode: canSendCode ? { ctx.dispatch(.sendCodeInstead) } : nil,
-                sendCodeTitle: identifier.channel.sendCodeTitle(by: ctx.codeMethod),
+                sendCodeTitle: identifier.channel.sendCodeTitle(by: ctx.usualCodeMethod),
                 sendCodeIcon: identifier.channel.continueIcon,
                 sendCodeAvailableAt: ctx.codeAvailableAt
             )

@@ -89,9 +89,9 @@ final class LoginFlowCoordinator: ObservableObject {
         }
     }
 
-    /// Code or password entry steps back to the screen the identifier was typed on, and that screen back to the first
-    /// one. From the additional step, Back cancels it: a fresh sign-in at the first screen, since the code is spent.
-    /// Anywhere else leaves the flow.
+    /// Password entry steps back to the screen the identifier was typed on, and that screen back to the first one. A
+    /// code steps back to how it was chosen, when the user was asked. From the additional step, Back cancels it: a
+    /// fresh sign-in at the first screen, since the code is spent. Anywhere else leaves the flow.
     @discardableResult
     func goBack() -> BackOutcome {
         // Leaving now would orphan the in-flight result (e.g. credentials stored, no callback).
@@ -188,8 +188,8 @@ final class LoginFlowCoordinator: ObservableObject {
         step = .collectOTPIdentifier(channel)
     }
 
-    /// Submits who the user is, then follows what the server lists first: a code is sent at once, or the password is
-    /// asked for. The other, when offered, is the alternative on that screen.
+    /// Submits who the user is, then follows what the server lists first: a code is sent at once (after asking how, if
+    /// the number takes more than one way), or the password is asked for. The other is the alternative.
     private func submit(_ identifier: LoginIdentifier) async {
         await request(for: identifier) { connection in
             let outcome = try await self.identify(identifier, connection: connection)
@@ -204,7 +204,7 @@ final class LoginFlowCoordinator: ObservableObject {
     }
 
     /// Sends a code again to someone the sign-in already knows, offering the password if the server did. `method` is
-    /// how a phone gets it; `nil` is the usual.
+    /// how a phone gets it; `nil` is the way the server lists first.
     private func requestCode(for identifier: LoginIdentifier, by method: CodeMethod? = nil) async {
         await request(for: identifier) { connection in
             try await self.sendCode(to: identifier, connection: connection,

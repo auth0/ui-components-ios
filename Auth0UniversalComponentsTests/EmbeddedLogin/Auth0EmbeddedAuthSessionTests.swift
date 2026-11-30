@@ -109,27 +109,6 @@ struct Auth0EmbeddedAuthSessionTests {
         ], "the sign-in lived, so it is identified again rather than opened again")
     }
 
-    // MARK: A code another way
-
-    /// Switching from a text to a call opens a new sign-in, as a resend does: the one the text went on is not reused.
-    @Test func aCall_afterAText_opensANewSignIn() async throws {
-        let phone = "+14233530900"
-        client.scripted.authorizeResults = Array(repeating: Fix.needs([Fix.identifyPhone]), count: 2)
-        client.scripted.identifyResults = Array(repeating: Fix.needs([Fix.challengePhone()]), count: 2)
-        client.scripted.challengePhoneResults = [Fix.needs([Fix.verifySMS]), Fix.needs([Fix.verifyVoice])]
-        let sut = makeSUT()
-        _ = try await sut.discover()
-        try await sut.startOTP(connection: "db", identifier: .phone(phone), method: .text)
-
-        let sent = try await sut.startOTP(connection: "db", identifier: .phone(phone), method: .voice)
-
-        #expect(client.calls.suffix(3) == [
-            .authorize(connection: "db"), .identify(phone, type: .phone),
-            .challengePhone(index: 0, deliveryMethod: .voice)
-        ])
-        #expect(sent.method == .voice)
-    }
-
     // MARK: A code after the sign-in ended
 
     @Test func aCode_afterAPasswordRateLimit_startsFromTheTop() async throws {

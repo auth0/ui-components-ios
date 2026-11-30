@@ -5,7 +5,7 @@ import SwiftUI
 /// code screen. Whichever button was tapped shows the progress.
 struct LoginCodeDeliveryScreen: View {
     /// The number as the server masked it.
-    let sentTo: String?
+    let sentTo: String
     let ways: [CodeMethod]
     let isLoading: Bool
     /// Why the code couldn't be sent, under the choices.
@@ -22,7 +22,7 @@ struct LoginCodeDeliveryScreen: View {
     /// The last tap was the password button, so it, not Continue, answers the request in flight.
     @State private var isUsingPassword = false
 
-    init(sentTo: String?, ways: [CodeMethod], isLoading: Bool = false, errorMessage: String? = nil,
+    init(sentTo: String, ways: [CodeMethod], isLoading: Bool = false, errorMessage: String? = nil,
          onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeMethod) -> Void,
          onUsePassword: (() -> Void)? = nil, usePasswordIcon: Image? = nil) {
         self.sentTo = sentTo
@@ -39,7 +39,7 @@ struct LoginCodeDeliveryScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LoginScreenHeader(title: "Choose how to get your code",
-                              subtitle: sentTo.map { "We’ll send a code to \($0)" }, subtitleLineLimit: nil,
+                              subtitle: "We'll send a code to \(sentTo)", subtitleLineLimit: nil,
                               isEditEnabled: !isLoading, onEdit: onEdit)
 
             let question = "How do you want to receive the code?"

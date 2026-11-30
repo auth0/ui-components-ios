@@ -144,7 +144,7 @@ struct LoginRendererTests {
 
     @Test func theDeliveryChoiceAndThePassword_areTheTwoWaysOfTheSameStep() {
         let identifier = LoginIdentifier.phone("+14233530900")
-        let choice = DeliveryChoice(destination: nil, ways: [.text, .voice])
+        let choice = DeliveryChoice(destination: "(4**)***-*900", ways: [.text, .voice])
         let chooser = plan(.chooseCodeDelivery(identifier: identifier, choice: choice))
         let password = plan(.collectPassword(identifier: identifier))
         #expect(chooser.isSibling(of: password) && password.isSibling(of: chooser))

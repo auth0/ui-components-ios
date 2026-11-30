@@ -83,9 +83,8 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
     }
 
     func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice? {
-        guard case .phone = identifier else { return nil }
-        let ways = CodeMethod.allCases.filter { phone(taking: $0) != nil }
-        guard let first = ways.first, let phone = phone(taking: first) else { return nil }
+        let ways = listedWays
+        guard case .phone = identifier, let first = ways.first, let phone = phone(taking: first) else { return nil }
         return DeliveryChoice(destination: phone.masked, ways: ways)
     }
 
@@ -137,9 +136,9 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         return nil
     }
 
-    /// Sends the code by `requested`, else by text when the number takes one and by call when it doesn't.
+    /// Sends the code by `requested`, else the way the server lists first (or already sent it).
     private func sendPhoneCode(by requested: CodeMethod?) async throws -> CodeSent {
-        let method = requested ?? (offersCode(by: .text) ? .text : .voice)
+        guard let method = requested ?? listedWays.first ?? sentWay else { throw AuthFailure.codeNotSent }
         if let phone = phone(taking: method) {
             let index = phone.index
             try await runStep { try await client.challengePhone(index: index, deliveryMethod: method.deliveryMethod) }
@@ -282,9 +281,21 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         }
     }
 
-    /// Whether the number gets its code by `method`: it can be asked for, or the server has sent it already.
-    private func offersCode(by method: CodeMethod) -> Bool {
-        phone(taking: method) != nil || advertisesCode(on: method.channel)
+    /// The ways the server lists, in its order, for the first of the user's phones that takes any: one phone, so what
+    /// the user is told about it is true of every way.
+    private var listedWays: [CodeMethod] {
+        for case let .challengePhone(_, _, methods) in lastNextActions where !methods.isEmpty {
+            return methods.map(CodeMethod.init)
+        }
+        return []
+    }
+
+    /// The way the server says it has already sent a code, when it has.
+    private var sentWay: CodeMethod? {
+        for case let .verifyOTP(channel, _) in lastNextActions {
+            if let method = CodeMethod(channel) { return method }
+        }
+        return nil
     }
 
     private var challengeEmailIndex: Int? {
@@ -347,6 +358,22 @@ private extension LoginIdentifier {
 }
 
 private extension CodeMethod {
+    init(_ method: PhoneDeliveryMethod) {
+        switch method {
+        case .text: self = .text
+        case .voice: self = .voice
+        }
+    }
+
+    /// `nil` for a channel that isn't a phone's.
+    init?(_ channel: OtpChannel) {
+        switch channel {
+        case .sms: self = .text
+        case .voice: self = .voice
+        case .email, .totp: return nil
+        }
+    }
+
     var deliveryMethod: PhoneDeliveryMethod { self == .text ? .text : .voice }
     var channel: OtpChannel { self == .text ? .sms : .voice }
 }

@@ -24,16 +24,17 @@ struct Auth0EmbeddedAuthVoiceTests {
         #expect(try await makeSUT().discover() == [.phoneOTP(connection: "email")])
     }
 
-    /// With no choice made, a number that takes both is texted.
-    @Test func startOTP_phone_withNoChoice_textsIt() async throws {
+    /// With no choice made, the way the server lists first is the way the code goes: nothing here prefers one.
+    @Test(arguments: [(["text", "voice"], CodeMethod.text), (["voice", "text"], .voice)])
+    func startOTP_phone_withNoChoice_usesTheWayTheServerListsFirst(_ listed: [String], _ way: CodeMethod) async throws {
         client.authorizeResults = [Fix.needs([Fix.identifyPhone])]
-        client.identifyResults = [Fix.needs([Fix.challengePhone()])]
-        client.challengePhoneResults = [Fix.needs([Fix.verifySMS])]
+        client.identifyResults = [Fix.needs([Fix.challengePhone(methods: listed)])]
+        client.challengePhoneResults = [Fix.needs([way == .text ? Fix.verifySMS : Fix.verifyVoice])]
         let sut = makeSUT()
         _ = try await sut.discover()
         let sent = try await sut.startOTP(connection: "email", identifier: .phone(phone))
-        #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: .text))
-        #expect(sent.method == .text)
+        #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: way == .text ? .text : .voice))
+        #expect(sent.method == way)
     }
 
     // MARK: The choice
@@ -50,20 +51,23 @@ struct Auth0EmbeddedAuthVoiceTests {
         return (sut, identifier)
     }
 
-    @Test func aNumberThatTakesBoth_isOfferedAChoice_textFirst() async throws {
-        let (sut, identifier) = try await identified([Fix.challengePhone(methods: ["voice", "text"])])
-        #expect(sut.deliveryChoice(for: identifier)
-                == DeliveryChoice(destination: "(4**)***-*900", ways: [.text, .voice]))
+    @Test(arguments: [(["text", "voice"], [CodeMethod.text, .voice]), (["voice", "text"], [.voice, .text])])
+    func aNumberThatTakesBoth_isOfferedAChoice_inTheServersOrder(
+        _ listed: [String], _ ways: [CodeMethod]
+    ) async throws {
+        let (sut, identifier) = try await identified([Fix.challengePhone(methods: listed)])
+        #expect(sut.deliveryChoice(for: identifier) == DeliveryChoice(destination: "(4**)***-*900", ways: ways))
     }
 
-    @Test func aChoice_isMadeFromTheFirstPhoneThatTakesATextAndOneThatTakesACall() async throws {
+    /// A choice describes one phone, so the number shown is the number every way goes to: the first that takes any.
+    @Test func aChoice_describesOnePhone() async throws {
         let (sut, identifier) = try await identified([
-            Fix.challengePhone(index: 0, masked: "(5**)***-*111", methods: ["voice"]),
-            Fix.challengePhone(index: 1, masked: "(4**)***-*900", methods: ["text"])
+            Fix.challengePhone(index: 0, masked: "(5**)***-*111", methods: []),
+            Fix.challengePhone(index: 1, masked: "(4**)***-*900", methods: ["voice", "text"]),
+            Fix.challengePhone(index: 2, masked: "(6**)***-*222", methods: ["text"])
         ])
-        let choice = try #require(sut.deliveryChoice(for: identifier))
-        #expect(choice.ways == [.text, .voice])
-        #expect(choice.destination == "(4**)***-*900", "the number the text goes to, as the code screen will show")
+        #expect(sut.deliveryChoice(for: identifier)
+                == DeliveryChoice(destination: "(4**)***-*900", ways: [.voice, .text]))
     }
 
     /// One way is still reported: it is how the code goes when the user isn't asked, and what a button for it says.
@@ -126,6 +130,16 @@ struct Auth0EmbeddedAuthVoiceTests {
         let sent = try await sut.startOTP(connection: "email", identifier: .phone(phone))
         #expect(sent == CodeSent(destination: "+1***99", method: .voice))
         #expect(client.calls == [.authorize(connection: "email"), .identify(phone, type: .phone)])
+    }
+
+    /// A phone that lists no way to send a code, and none already sent, has nothing to be asked for.
+    @Test(arguments: [[Fix.verifyPassword], [Fix.challengePhone(methods: [])]])
+    func startOTP_phoneWithNothingToSend_throwsCodeNotSent(_ actions: [[String: Any]]) async throws {
+        let (sut, identifier) = try await identified(actions)
+        await #expect(throws: AuthFailure.codeNotSent) {
+            try await sut.startOTP(connection: "email", identifier: identifier)
+        }
+        #expect(!client.calls.contains { if case .challengePhone = $0 { return true } else { return false } })
     }
 
     @Test func startOTP_email_ignoresTheMethod() async throws {

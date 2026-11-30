@@ -47,7 +47,7 @@ enum IdentifierOutcome: Equatable {
 }
 
 /// How a one-time code reaches a phone: read from a text message, or spoken in a call.
-enum CodeMethod: CaseIterable, Equatable {
+enum CodeMethod: Equatable {
     case text
     case voice
 }
@@ -56,8 +56,8 @@ enum CodeMethod: CaseIterable, Equatable {
 /// which only when there is more than one.
 struct DeliveryChoice: Equatable {
     /// The number as the server masked it (e.g. `(4**)***-*900`).
-    var destination: String?
-    /// At least one, the text first: the first is how the code goes when the user isn't asked.
+    var destination: String
+    /// At least one, in the order the server lists them: the first is how the code goes when the user isn't asked.
     var ways: [CodeMethod]
 }
 
@@ -144,7 +144,7 @@ protocol AuthInteracting {
     /// sent a code to.
     func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice?
     /// Sends a one-time code by email, text message or voice call. `method` is how a phone gets it; `nil` is the usual:
-    /// a text when the number takes one, else a call. An email has one way and ignores it.
+    /// the way the server lists first. An email has one way and ignores it.
     @discardableResult
     func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod?) async throws -> CodeSent
     /// `.authenticated` means the credentials are already with the app.

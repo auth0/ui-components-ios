@@ -53,28 +53,11 @@ struct LoginFlowCoordinatorVoiceTests {
         #expect(sut.codeAvailableAt(for: .phone(phone)) == nil, "no code, so nothing to wait out")
     }
 
-    @Test func aNumberWithOneWay_isSentItsCodeAtOnce() async {
-        let (sut, interactor) = coordinator()
-        await submitted(sut)
-
-        #expect(startOTPs(interactor) == [nil])
-        #expect(sut.step == .collectOTPCode(identifier: .phone(phone), sentTo: masked))
-    }
-
-    @Test func aNumberThatOnlyTakesCalls_isCalledAtOnce() async {
-        let (sut, interactor) = coordinator()
-        interactor.startOTPMethod = .voice
-        await submitted(sut)
-
-        #expect(sut.codeMethod == .voice)
-    }
-
     // MARK: Choosing
 
     @Test(arguments: [CodeMethod.text, .voice])
     func continuing_sendsTheCodeTheWayChosen(_ method: CodeMethod) async {
         let (sut, interactor) = coordinator(choosing: both)
-        interactor.startOTPMethod = method
         await submitted(sut)
 
         await sut.send(.chooseCodeDelivery(method))
@@ -89,7 +72,6 @@ struct LoginFlowCoordinatorVoiceTests {
     @Test(arguments: [CodeMethod.text, .voice])
     func aNumberWithOneWay_isSentItsCodeAtOnce(_ way: CodeMethod) async {
         let (sut, interactor) = coordinator(choosing: DeliveryChoice(destination: masked, ways: [way]))
-        interactor.startOTPMethod = way
         await submitted(sut)
 
         #expect(startOTPs(interactor) == [nil])
@@ -117,33 +99,10 @@ struct LoginFlowCoordinatorVoiceTests {
         #expect(sut.inputError == .codeNotSent)
     }
 
-    @Test func aRateLimit_staysOnTheDeliveryScreen() async {
-        let (sut, interactor) = coordinator(choosing: both)
-        await submitted(sut)
-        interactor.startOTPResult = .failure(AuthFailure.tooManyAttempts)
-
-        await sut.send(.chooseCodeDelivery(.text))
-
-        #expect(sut.step == chooser)
-        #expect(sut.inputError == .tooManyAttempts)
-    }
-
     // MARK: After the code is sent
-
-    @Test func aCalledCode_isCheckedLikeAnyOther() async {
-        let (sut, interactor) = coordinator(choosing: both)
-        interactor.startOTPMethod = .voice
-        await submitted(sut)
-        await sut.send(.chooseCodeDelivery(.voice))
-        await sut.send(.submitOTP(code: "123456"))
-
-        #expect(interactor.receivedRequests.last == .verifyOTP(code: "123456"))
-        #expect(sut.step == .authenticated)
-    }
 
     @Test func resend_repeatsTheWayTheCodeWasSent() async {
         let (sut, interactor) = coordinator(choosing: both)
-        interactor.startOTPMethod = .voice
         await submitted(sut)
         await sut.send(.chooseCodeDelivery(.voice))
         await sut.resendOTP()
@@ -248,7 +207,7 @@ struct LoginFlowCoordinatorVoiceTests {
     }
 
     @Test func anEmail_hasNoCodeMethod() async {
-        let (sut, _) = coordinator(offering: .passwordOffered(canSendCode: true))
+        let (sut, _) = coordinator(choosing: both, offering: .passwordOffered(canSendCode: true))
         await sut.send(.start)
         await sut.send(.submitIdentifier(.email("sarah.doe@atko.email")))
 
@@ -256,6 +215,21 @@ struct LoginFlowCoordinatorVoiceTests {
     }
 
     // MARK: A password also on offer
+
+    /// The password stays on offer through the choice, the code, and Back to the choice.
+    @Test func thePassword_staysOnOffer_afterChoosing_andBackToTheChoice() async {
+        let (sut, _) = coordinator(choosing: both, offering: .codeOffered(canUsePassword: true))
+        await submitted(sut)
+        await sut.send(.chooseCodeDelivery(.text))
+        #expect(sut.canUsePassword)
+
+        #expect(sut.goBack() == .movedBack)
+        #expect(sut.step == .chooseCodeDelivery(identifier: .phone(phone), choice: both, canUsePassword: true))
+
+        await sut.send(.chooseCodeDelivery(.voice))
+        await sut.send(.usePasswordInstead)
+        #expect(sut.step == .collectPassword(identifier: .phone(phone), canSendCode: true))
+    }
 
     @Test func theDeliveryScreen_offersThePasswordToo() async {
         let (sut, _) = coordinator(choosing: both, offering: .codeOffered(canUsePassword: true))
@@ -316,6 +290,22 @@ struct LoginFlowCoordinatorVoiceTests {
             .authorize(connection: "db"), .identify(phone, type: .phone),
             .challengePhone(index: 0, deliveryMethod: .text)
         ])
+    }
+
+    @Test func resend_ofACall_callsAgain_onANewSignIn() async {
+        typealias Fix = EmbeddedAuthFixtures
+        let client = SessionAwareEmbeddedAuthClient()
+        let sut = await againstASessionAwareServer(client)
+        client.scripted.challengePhoneResults = [Fix.needs([Fix.verifyVoice]), Fix.needs([Fix.verifyVoice])]
+
+        await sut.send(.chooseCodeDelivery(.voice))
+        await sut.resendOTP()
+
+        #expect(sut.codeMethod == .voice)
+        #expect(client.calls.suffix(3) == [
+            .authorize(connection: "db"), .identify(phone, type: .phone),
+            .challengePhone(index: 0, deliveryMethod: .voice)
+        ], "the same way again, not the usual one")
     }
 
     @Test func backToTheChoice_thenTheOtherWay_opensANewSignIn() async {

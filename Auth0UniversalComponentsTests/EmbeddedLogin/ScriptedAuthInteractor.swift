@@ -36,9 +36,8 @@ final class ScriptedAuthInteractor: AuthInteracting {
     var startOTPResult: Result<Void, Error>?
     /// What a successful `startOTP` says the code went to (the server's masked number).
     var startOTPSentTo: String?
-    /// How a successful `startOTP` says the code was sent.
-    var startOTPMethod = CodeMethod.text
-    /// What the number just identified offers to choose between; nothing to choose, unless a test says otherwise.
+    /// How the number just identified can be sent its code, for a phone; nothing, unless a test says otherwise. A
+    /// successful `startOTP` sends the way it was asked for, else the first of these, as the real one does.
     var deliveryChoiceResult: DeliveryChoice?
     var verifyOTPResult: Result<AuthProgress, Error>?
     /// What the server offers once it has the email, number or username. A code only, unless a test says otherwise.
@@ -69,10 +68,12 @@ final class ScriptedAuthInteractor: AuthInteracting {
         receivedRequests.append(.startOTP(connection: connection, identifier: identifier, method: method))
         await gate(.startOTP)
         try resolve(startOTPResult, call: "startOTP")
-        return CodeSent(destination: startOTPSentTo, method: startOTPMethod)
+        return CodeSent(destination: startOTPSentTo, method: method ?? deliveryChoiceResult?.ways.first ?? .text)
     }
 
-    func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice? { deliveryChoiceResult }
+    func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice? {
+        if case .phone = identifier { deliveryChoiceResult } else { nil }
+    }
 
     func verifyOTP(code: String) async throws -> AuthProgress {
         receivedRequests.append(.verifyOTP(code: code))
