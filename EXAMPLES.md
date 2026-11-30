@@ -595,7 +595,11 @@ struct CustomCodeStep: View {
             isCodeExpired: isCodeExpired,   // Verify off, Resend available at once
             onVerify: { code in /* verify `code` */ },
             onEdit: { /* return to email or phone entry */ },
-            onResend: { /* resend the code */ }
+            onResend: { /* resend the code */ },
+            // Optional: a "Skip for now" under Resend, for a code the user may leave unverified.
+            skipTitle: "Skip for now",
+            onSkip: { /* go on without verifying this identifier */ },
+            skipHint: "Creates your account without verifying your phone number"   // read by VoiceOver
         )
     }
 }

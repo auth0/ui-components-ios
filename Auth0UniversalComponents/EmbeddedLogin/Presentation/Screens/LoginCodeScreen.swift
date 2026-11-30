@@ -22,6 +22,12 @@ public struct LoginCodeScreen: View {
     let onUsePassword: (() -> Void)?
     let usePasswordTitle: String
     let usePasswordIcon: Image?
+    /// The words of the "skip" action under Resend, e.g. "Skip for now". `nil` hides it.
+    let skipTitle: String?
+    /// Called when the user skips the code. `nil` hides the action.
+    let onSkip: (() -> Void)?
+    /// What VoiceOver adds after the skip action's title. `nil` adds nothing.
+    let skipHint: String?
 
     @Environment(\.auth0Theme) private var theme
     @State private var code = ""
@@ -30,8 +36,16 @@ public struct LoginCodeScreen: View {
     /// coordinator ignored can't leave the wrong button spinning for a later request.
     @State private var pending: Pending?
 
-    private enum Pending { case verify, newCode, password }
+    private enum Pending { case verify, newCode, password, skip }
 
+    /// Creates the code screen.
+    ///
+    /// - Parameters:
+    ///   - skipTitle: The words of the "skip" action under Resend, e.g. "Skip for now". `nil` hides the action.
+    ///   - onSkip: Called when the user skips the code, for example to create the account without verifying this
+    ///     identifier. `nil` hides the action. It needs `skipTitle` as well, and is off while `isLoading`.
+    ///   - skipHint: What VoiceOver adds after the skip title, in plain words and naming what is left out, e.g.
+    ///     "Creates your account without verifying your phone number". `nil` adds nothing.
     public init(title: String = "Enter the 6-digit code",
                 subtitle: String? = nil,
                 subtitleLineLimit: Int? = 1,
@@ -45,7 +59,10 @@ public struct LoginCodeScreen: View {
                 onResend: (() -> Void)? = nil,
                 onUsePassword: (() -> Void)? = nil,
                 usePasswordTitle: String = "Continue with a password",
-                usePasswordIcon: Image? = nil) {
+                usePasswordIcon: Image? = nil,
+                skipTitle: String? = nil,
+                onSkip: (() -> Void)? = nil,
+                skipHint: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.subtitleLineLimit = subtitleLineLimit
@@ -60,6 +77,9 @@ public struct LoginCodeScreen: View {
         self.onUsePassword = onUsePassword
         self.usePasswordTitle = usePasswordTitle
         self.usePasswordIcon = usePasswordIcon
+        self.skipTitle = skipTitle
+        self.onSkip = onSkip
+        self.skipHint = skipHint
     }
 
     private var activeError: String? { suppressError && !isCodeExpired ? nil : errorMessage }
@@ -92,6 +112,13 @@ public struct LoginCodeScreen: View {
                                              isLoading: isLoading && pending == .password, isEnabled: !isLoading) {
                             pending = .password
                             onUsePassword()
+                        }
+                    }
+                    if let onSkip, let skipTitle {
+                        LoginSkipButton(skipTitle, hint: skipHint, isLoading: isLoading && pending == .skip,
+                                        isEnabled: !isLoading) {
+                            pending = .skip
+                            onSkip()
                         }
                     }
                 }
@@ -127,4 +154,15 @@ public struct LoginCodeScreen: View {
 #Preview("Phone code – expired") {
     LoginCodeScreen(subtitle: "From (4**)***-*900", errorMessage: AuthFailure.codeExpired.message(for: .phone),
                     isCodeExpired: true, onVerify: { _ in }, onEdit: {}, onResend: {})
+}
+
+#Preview("Code – skip for now") {
+    LoginCodeScreen(subtitle: "Sent to +1 ***-***-4567", onVerify: { _ in }, onEdit: {}, onResend: {},
+                    skipTitle: "Skip for now", onSkip: {},
+                    skipHint: "Creates your account without verifying your phone number")
+}
+
+#Preview("Code – skip for now, verifying") {
+    LoginCodeScreen(subtitle: "Sent to +1 ***-***-4567", isLoading: true, onVerify: { _ in }, onEdit: {},
+                    onResend: {}, skipTitle: "Skip for now", onSkip: {})
 }
