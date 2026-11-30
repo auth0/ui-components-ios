@@ -47,7 +47,7 @@ final class LoginFlowCoordinator: ObservableObject {
     /// How the last number submitted can be sent its code, when it takes more than one way.
     private var deliveryChoice: DeliveryChoice?
     /// How the number just submitted gets its code when not asked, so the button for it can say so.
-    var usualCodeMethod: CodeMethod? { deliveryChoice?.ways.first }
+    var usualCodeMethod: CodeDelivery? { deliveryChoice?.ways.first }
     @Published private var sentCode: SentCode?
     /// Where `retry` returns to; `nil` re-runs discovery.
     private var retryStep: LoginStep?
@@ -205,7 +205,7 @@ final class LoginFlowCoordinator: ObservableObject {
 
     /// Sends a code again to someone the sign-in already knows, offering the password if the server did. `method` is
     /// how a phone gets it; `nil` is the way the server lists first.
-    private func requestCode(for identifier: LoginIdentifier, by method: CodeMethod? = nil) async {
+    private func requestCode(for identifier: LoginIdentifier, by method: CodeDelivery? = nil) async {
         await request(for: identifier) { connection in
             try await self.sendCode(to: identifier, connection: connection,
                                     canUsePassword: self.offer?.offersPassword ?? false, by: method)
@@ -245,7 +245,7 @@ final class LoginFlowCoordinator: ObservableObject {
     }
 
     private func sendCode(to identifier: LoginIdentifier, connection: String, canUsePassword: Bool,
-                          by method: CodeMethod? = nil) async throws -> LoginStep {
+                          by method: CodeDelivery? = nil) async throws -> LoginStep {
         let sent = try await interactor.startOTP(connection: connection, identifier: identifier, method: method)
         sentCode = SentCode(identifier: identifier,
                             availableAgainAt: now().addingTimeInterval(TimeInterval(ResendCooldown.defaultSeconds)))
@@ -357,7 +357,7 @@ private extension LoginFlowCoordinator {
     }
 
     /// Continue on the delivery screen: sends the code the way chosen, with no wait (the server's limit ends it).
-    func sendChosenCode(by method: CodeMethod) async {
+    func sendChosenCode(by method: CodeDelivery) async {
         guard case let .chooseCodeDelivery(identifier, _, _) = step else { return }
         await requestCode(for: identifier, by: method)
     }

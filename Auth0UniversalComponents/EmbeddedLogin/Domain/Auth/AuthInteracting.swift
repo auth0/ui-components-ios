@@ -46,19 +46,13 @@ enum IdentifierOutcome: Equatable {
     }
 }
 
-/// How a one-time code reaches a phone: read from a text message, or spoken in a call.
-enum CodeMethod: Equatable {
-    case text
-    case voice
-}
-
 /// The ways the number just identified can be sent its code, from what the server listed for it. The user is asked
 /// which only when there is more than one.
 struct DeliveryChoice: Equatable {
     /// The number as the server masked it (e.g. `(4**)***-*900`).
     var destination: String
     /// At least one, in the order the server lists them: the first is how the code goes when the user isn't asked.
-    var ways: [CodeMethod]
+    var ways: [CodeDelivery]
 }
 
 /// What `startOTP` did: where the code went and how.
@@ -66,7 +60,7 @@ struct CodeSent: Equatable {
     /// The number as the server masked it (e.g. `(4**)***-*900`), when it says; `nil` for an email, which is shown as
     /// typed.
     var destination: String?
-    var method: CodeMethod = .text
+    var method: CodeDelivery = .text
 }
 
 /// Failures shown inline on the current input screen. Any other error goes full-screen.
@@ -146,7 +140,7 @@ protocol AuthInteracting {
     /// Sends a one-time code by email, text message or voice call. `method` is how a phone gets it; `nil` is the usual:
     /// the way the server lists first. An email has one way and ignores it.
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod?) async throws -> CodeSent
+    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeDelivery?) async throws -> CodeSent
     /// `.authenticated` means the credentials are already with the app.
     func verifyOTP(code: String) async throws -> AuthProgress
     /// `.authenticated` means the credentials are already with the app.

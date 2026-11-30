@@ -15,7 +15,7 @@ extension LoginFlowCoordinator {
     }
 
     /// How the code on display was sent; `nil` when no code screen is on display.
-    var codeMethod: CodeMethod? {
+    var codeMethod: CodeDelivery? {
         if case let .collectOTPCode(_, _, _, method) = step { return method }
         return nil
     }

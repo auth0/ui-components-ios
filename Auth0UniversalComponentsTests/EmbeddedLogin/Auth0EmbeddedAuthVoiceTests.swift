@@ -25,8 +25,8 @@ struct Auth0EmbeddedAuthVoiceTests {
     }
 
     /// With no choice made, the way the server lists first is the way the code goes: nothing here prefers one.
-    @Test(arguments: [(["text", "voice"], CodeMethod.text), (["voice", "text"], .voice)])
-    func startOTP_phone_withNoChoice_usesTheWayTheServerListsFirst(_ listed: [String], _ way: CodeMethod) async throws {
+    @Test(arguments: [(["text", "voice"], CodeDelivery.text), (["voice", "text"], .voice)])
+    func startOTP_phone_withNoChoice_usesTheServersFirstWay(_ listed: [String], _ way: CodeDelivery) async throws {
         client.authorizeResults = [Fix.needs([Fix.identifyPhone])]
         client.identifyResults = [Fix.needs([Fix.challengePhone(methods: listed)])]
         client.challengePhoneResults = [Fix.needs([way == .text ? Fix.verifySMS : Fix.verifyVoice])]
@@ -51,9 +51,9 @@ struct Auth0EmbeddedAuthVoiceTests {
         return (sut, identifier)
     }
 
-    @Test(arguments: [(["text", "voice"], [CodeMethod.text, .voice]), (["voice", "text"], [.voice, .text])])
+    @Test(arguments: [(["text", "voice"], [CodeDelivery.text, .voice]), (["voice", "text"], [.voice, .text])])
     func aNumberThatTakesBoth_isOfferedAChoice_inTheServersOrder(
-        _ listed: [String], _ ways: [CodeMethod]
+        _ listed: [String], _ ways: [CodeDelivery]
     ) async throws {
         let (sut, identifier) = try await identified([Fix.challengePhone(methods: listed)])
         #expect(sut.deliveryChoice(for: identifier) == DeliveryChoice(destination: "(4**)***-*900", ways: ways))
@@ -71,8 +71,8 @@ struct Auth0EmbeddedAuthVoiceTests {
     }
 
     /// One way is still reported: it is how the code goes when the user isn't asked, and what a button for it says.
-    @Test(arguments: [("text", CodeMethod.text), ("voice", .voice)])
-    func aNumberWithOneWay_reportsThatWay(_ listed: String, _ way: CodeMethod) async throws {
+    @Test(arguments: [("text", CodeDelivery.text), ("voice", .voice)])
+    func aNumberWithOneWay_reportsThatWay(_ listed: String, _ way: CodeDelivery) async throws {
         let (sut, identifier) = try await identified([Fix.challengePhone(methods: [listed])])
         #expect(sut.deliveryChoice(for: identifier) == DeliveryChoice(destination: "(4**)***-*900", ways: [way]))
     }

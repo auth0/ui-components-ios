@@ -15,7 +15,7 @@ struct RenderContext {
     /// When a code may be asked for again for `identifier`; the code button on the password screen waits until then.
     var codeAvailableAt: Date?
     /// How a code is sent to `identifier` when it is asked for from the password screen; `nil` for an email.
-    var usualCodeMethod: CodeMethod?
+    var usualCodeMethod: CodeDelivery?
     let dispatch: (LoginEvent) -> Void
     let resend: () -> Void
     let back: () -> Void
@@ -27,7 +27,7 @@ enum ScreenPlan: Equatable {
     /// `isFirst` is false on a way's own screen, opened from the first one.
     case identifier(LoginChannel, alternatives: [LoginChannel] = [], isFirst: Bool = true)
     case otpCode(identifier: LoginIdentifier, sentTo: String? = nil, canUsePassword: Bool = false,
-                 method: CodeMethod = .text)
+                 method: CodeDelivery = .text)
     case codeDelivery(identifier: LoginIdentifier, choice: DeliveryChoice, canUsePassword: Bool = false)
     case password(identifier: LoginIdentifier, canSendCode: Bool = false)
     case additionalStep
@@ -166,7 +166,7 @@ struct LoginRenderer {
         )
     }
 
-    private func codeScreen(_ identifier: LoginIdentifier, sentTo: String?, canUsePassword: Bool, method: CodeMethod,
+    private func codeScreen(_ identifier: LoginIdentifier, sentTo: String?, canUsePassword: Bool, method: CodeDelivery,
                             context ctx: RenderContext) -> some View {
         LoginCodeScreen(
             subtitle: method.subtitle(for: sentTo ?? identifier.value),
@@ -176,6 +176,7 @@ struct LoginRenderer {
             onVerify: { ctx.dispatch(.submitOTP(code: $0)) },
             onEdit: ctx.back,
             onResend: ctx.resend,
+            resendTitle: method.resendTitle,
             onUsePassword: canUsePassword ? { ctx.dispatch(.usePasswordInstead) } : nil,
             usePasswordIcon: LoginChannel.password.continueIcon
         )
@@ -215,12 +216,20 @@ struct LoginRenderer {
     }
 }
 
-extension CodeMethod {
+extension CodeDelivery {
     /// Under the title of the code screen: where the code is from, or who is calling.
     func subtitle(for destination: String) -> String {
-        self == .text ? "From \(destination)" : "Calling \(destination)"
+        switch self {
+        case .email, .text: return "From \(destination)"
+        case .voice: return "Calling \(destination)"
+        }
     }
 
-    /// The choice's name on the delivery screen.
-    var choiceTitle: String { self == .text ? "Text message" : "Voice call" }
+    /// What the resend button says for a code sent this way; `nil` is "Resend Code".
+    var resendTitle: String? {
+        switch self {
+        case .email, .text: return nil
+        case .voice: return "Call again"
+        }
+    }
 }

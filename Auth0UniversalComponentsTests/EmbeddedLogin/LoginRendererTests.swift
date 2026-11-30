@@ -151,8 +151,8 @@ struct LoginRendererTests {
     }
 
     @Test func aCodeIsFromTheSenderOrCalledIn() {
-        #expect(CodeMethod.text.subtitle(for: "(4**)***-*900") == "From (4**)***-*900")
-        #expect(CodeMethod.voice.subtitle(for: "(4**)***-*900") == "Calling (4**)***-*900")
+        #expect(CodeDelivery.text.subtitle(for: "(4**)***-*900") == "From (4**)***-*900")
+        #expect(CodeDelivery.voice.subtitle(for: "(4**)***-*900") == "Calling (4**)***-*900")
     }
 
     @Test func theCodeButtonOnThePasswordScreen_saysHowTheCodeGoes() {
@@ -161,11 +161,20 @@ struct LoginRendererTests {
         #expect(LoginChannel.phone.sendCodeTitle(by: .voice) == "Call me with a code")
         #expect(LoginChannel.email.sendCodeTitle(by: nil) == "Email me a code")
         #expect(LoginChannel.email.sendCodeTitle(by: .voice) == "Email me a code", "an email is never called")
+        #expect(LoginChannel.phone.sendCodeTitle(by: .email) == "Text me a code")
+    }
+
+    /// A call is "Call again"; every other way keeps the default words, which is a `nil` title, not a copy of them.
+    @Test func aCall_isCalledAgain_everyOtherWayIsResent() {
+        #expect(CodeDelivery.voice.resendTitle == "Call again")
+        #expect(CodeDelivery.text.resendTitle == nil)
+        #expect(CodeDelivery.email.resendTitle == nil)
     }
 
     @Test func eachWayHasItsOwnName() {
-        #expect(CodeMethod.text.choiceTitle == "Text message")
-        #expect(CodeMethod.voice.choiceTitle == "Voice call")
+        #expect(CodeDelivery.email.choiceTitle == "Email")
+        #expect(CodeDelivery.text.choiceTitle == "Text message")
+        #expect(CodeDelivery.voice.choiceTitle == "Voice call")
     }
 
     @Test func aChangeOfAlternative_isNotANewScreen() {

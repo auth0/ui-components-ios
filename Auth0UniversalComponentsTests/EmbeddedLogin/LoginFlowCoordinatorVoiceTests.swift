@@ -32,7 +32,7 @@ struct LoginFlowCoordinatorVoiceTests {
         await sut.send(.submitIdentifier(.phone(phone)))
     }
 
-    private func startOTPs(_ interactor: ScriptedAuthInteractor) -> [CodeMethod?] {
+    private func startOTPs(_ interactor: ScriptedAuthInteractor) -> [CodeDelivery?] {
         interactor.receivedRequests.compactMap {
             if case let .startOTP(_, _, method) = $0 { return .some(method) } else { return nil }
         }
@@ -55,8 +55,8 @@ struct LoginFlowCoordinatorVoiceTests {
 
     // MARK: Choosing
 
-    @Test(arguments: [CodeMethod.text, .voice])
-    func continuing_sendsTheCodeTheWayChosen(_ method: CodeMethod) async {
+    @Test(arguments: [CodeDelivery.text, .voice])
+    func continuing_sendsTheCodeTheWayChosen(_ method: CodeDelivery) async {
         let (sut, interactor) = coordinator(choosing: both)
         await submitted(sut)
 
@@ -69,8 +69,8 @@ struct LoginFlowCoordinatorVoiceTests {
 
     /// The server listing a number's one way is not a reason to ask: the code is sent, and the password screen's
     /// button can say how.
-    @Test(arguments: [CodeMethod.text, .voice])
-    func aNumberWithOneWay_isSentItsCodeAtOnce(_ way: CodeMethod) async {
+    @Test(arguments: [CodeDelivery.text, .voice])
+    func aNumberWithOneWay_isSentItsCodeAtOnce(_ way: CodeDelivery) async {
         let (sut, interactor) = coordinator(choosing: DeliveryChoice(destination: masked, ways: [way]))
         await submitted(sut)
 
@@ -183,8 +183,8 @@ struct LoginFlowCoordinatorVoiceTests {
     }
 
     /// The code button on the password screen says how the code will go.
-    @Test(arguments: [CodeMethod.text, .voice])
-    func theCodeButton_onThePasswordScreen_knowsHowTheCodeGoes(_ way: CodeMethod) async {
+    @Test(arguments: [CodeDelivery.text, .voice])
+    func theCodeButton_onThePasswordScreen_knowsHowTheCodeGoes(_ way: CodeDelivery) async {
         let (sut, _) = coordinator(choosing: DeliveryChoice(destination: masked, ways: [way]),
                                    offering: .passwordOffered(canSendCode: true))
         await submitted(sut)

@@ -10,6 +10,7 @@
 **Changed**
 
 - **One toast.** The My Account "Copied" message (recovery code, authenticator secret) now uses the new toast, in the `.notice` style at the bottom, so it looks as it did, and is also announced to VoiceOver and follows Reduce Motion. The older toast (`Toast`, `ToastView`, `ToastModifier`, `ToastStyle`, `toastView(toast:)`, all internal) is removed.
+- **One "Choose how to get your code" screen for sign-in and sign-up.** Sign-up's choice screen is now the sign-in's: **Continue** sits under the two buttons, as in the design, the buttons stack at accessibility text sizes, and the choice is announced as a group. On a call, the resend button reads **Call again**: `LoginResendButton(title:)` and `LoginCodeScreen(resendTitle:)` are new, with defaults that keep the old words.
 
 **Fixed**
 

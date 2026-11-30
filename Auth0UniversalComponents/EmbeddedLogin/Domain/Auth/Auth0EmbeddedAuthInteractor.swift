@@ -89,7 +89,8 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
     }
 
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod? = nil) async throws -> CodeSent {
+    func startOTP(connection: String, identifier: LoginIdentifier,
+                  method: CodeDelivery? = nil) async throws -> CodeSent {
         let identity = SignInIdentity(identifier: identifier, connection: connection)
         let sent: CodeSent
         switch identifier {
@@ -137,11 +138,10 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
     }
 
     /// Sends the code by `requested`, else the way the server lists first (or already sent it).
-    private func sendPhoneCode(by requested: CodeMethod?) async throws -> CodeSent {
+    private func sendPhoneCode(by requested: CodeDelivery?) async throws -> CodeSent {
         guard let method = requested ?? listedWays.first ?? sentWay else { throw AuthFailure.codeNotSent }
         if let phone = phone(taking: method) {
-            let index = phone.index
-            try await runStep { try await client.challengePhone(index: index, deliveryMethod: method.deliveryMethod) }
+            try await runStep { try await client.challengePhone(index: phone.index, deliveryMethod: phone.via) }
             return CodeSent(destination: destination(of: method) ?? phone.masked, method: method)
         }
         // Already sent by the server, or a way this number doesn't take.
@@ -283,17 +283,17 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     /// The ways the server lists, in its order, for the first of the user's phones that takes any: one phone, so what
     /// the user is told about it is true of every way.
-    private var listedWays: [CodeMethod] {
+    private var listedWays: [CodeDelivery] {
         for case let .challengePhone(_, _, methods) in lastNextActions where !methods.isEmpty {
-            return methods.map(CodeMethod.init)
+            return methods.map(CodeDelivery.init)
         }
         return []
     }
 
     /// The way the server says it has already sent a code, when it has.
-    private var sentWay: CodeMethod? {
+    private var sentWay: CodeDelivery? {
         for case let .verifyOTP(channel, _) in lastNextActions {
-            if let method = CodeMethod(channel) { return method }
+            if let method = CodeDelivery(phoneChannel: channel) { return method }
         }
         return nil
     }
@@ -303,18 +303,17 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         return nil
     }
 
-    /// The first of the user's phones that can take `method`, and its number as the server masked it, with each hidden
-    /// digit as `*`.
-    private func phone(taking method: CodeMethod) -> (index: Int, masked: String)? {
-        for case let .challengePhone(index, masked, methods) in lastNextActions
-        where methods.contains(method.deliveryMethod) {
-            return (index, PhoneMask.display(masked))
+    /// The first of the user's phones that can take `method`.
+    private func phone(taking method: CodeDelivery) -> ListedPhone? {
+        guard let via = method.phoneMethod else { return nil }
+        for case let .challengePhone(index, masked, methods) in lastNextActions where methods.contains(via) {
+            return ListedPhone(index: index, masked: PhoneMask.display(masked), via: via)
         }
         return nil
     }
 
     /// The masked number the server says it sent the code to by `method`, with each hidden digit as `*`.
-    private func destination(of method: CodeMethod) -> String? {
+    private func destination(of method: CodeDelivery) -> String? {
         for case let .verifyOTP(channel, masked?) in lastNextActions where channel == method.channel {
             return PhoneMask.display(masked)
         }
@@ -357,23 +356,10 @@ private extension LoginIdentifier {
     }
 }
 
-private extension CodeMethod {
-    init(_ method: PhoneDeliveryMethod) {
-        switch method {
-        case .text: self = .text
-        case .voice: self = .voice
-        }
-    }
-
-    /// `nil` for a channel that isn't a phone's.
-    init?(_ channel: OtpChannel) {
-        switch channel {
-        case .sms: self = .text
-        case .voice: self = .voice
-        case .email, .totp: return nil
-        }
-    }
-
-    var deliveryMethod: PhoneDeliveryMethod { self == .text ? .text : .voice }
-    var channel: OtpChannel { self == .text ? .sms : .voice }
+/// One of the user's phones as the server lists it, and the way it was asked for.
+private struct ListedPhone {
+    let index: Int
+    /// As the server masked it, with each hidden digit as `*`.
+    let masked: String
+    let via: PhoneDeliveryMethod
 }

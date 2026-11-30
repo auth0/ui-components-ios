@@ -12,7 +12,7 @@ final class ScriptedAuthInteractor: AuthInteracting {
 
     enum Request: Equatable {
         case discover
-        case startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod? = nil)
+        case startOTP(connection: String, identifier: LoginIdentifier, method: CodeDelivery? = nil)
         case verifyOTP(code: String)
         case identify(connection: String, identifier: LoginIdentifier)
         case verifyPassword(String)
@@ -64,7 +64,7 @@ final class ScriptedAuthInteractor: AuthInteracting {
     }
 
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod?) async throws -> CodeSent {
+    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeDelivery?) async throws -> CodeSent {
         receivedRequests.append(.startOTP(connection: connection, identifier: identifier, method: method))
         await gate(.startOTP)
         try resolve(startOTPResult, call: "startOTP")

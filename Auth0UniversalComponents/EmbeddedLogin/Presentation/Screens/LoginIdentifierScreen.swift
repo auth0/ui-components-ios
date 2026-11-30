@@ -132,8 +132,11 @@ extension LoginChannel {
     }
 
     /// The same, for a number whose code goes by call: the button says what will happen.
-    func sendCodeTitle(by method: CodeMethod?) -> String {
-        self == .phone && method == .voice ? "Call me with a code" : sendCodeTitle
+    func sendCodeTitle(by method: CodeDelivery?) -> String {
+        switch method {
+        case .voice?: return self == .phone ? "Call me with a code" : sendCodeTitle
+        case .text?, .email?, nil: return sendCodeTitle
+        }
     }
 
     /// The asset behind `continueIcon`. A name that matches no asset draws nothing, so a test checks each exists.

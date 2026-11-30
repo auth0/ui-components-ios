@@ -10,7 +10,7 @@ enum LoginStep: Equatable {
     /// (`(4**)***-*900`), when it says; otherwise the screen shows `identifier`. `canUsePassword` is whether the server
     /// also offers a password for them, which the screen then offers instead. `method` is how a phone's code was sent.
     case collectOTPCode(identifier: LoginIdentifier, sentTo: String? = nil, canUsePassword: Bool = false,
-                        method: CodeMethod = .text)
+                        method: CodeDelivery = .text)
     /// A phone number that takes a text and a call: the user chooses how to get the code, and Continue sends it. Shown
     /// instead of sending at once. `canUsePassword` is as on the code screen.
     case chooseCodeDelivery(identifier: LoginIdentifier, choice: DeliveryChoice, canUsePassword: Bool = false)
@@ -47,7 +47,7 @@ enum LoginEvent: Equatable {
     /// "Email me a code", on the password screen of an email or number that was also offered a code.
     case sendCodeInstead
     /// Continue on the delivery screen: send the code this way.
-    case chooseCodeDelivery(CodeMethod)
+    case chooseCodeDelivery(CodeDelivery)
     /// "Continue with a password", on the code or delivery screen of an email or number that was also offered a
     /// password.
     case usePasswordInstead

@@ -1,29 +1,29 @@
 import SwiftUI
 
 /// Asked once a phone number is accepted, when it takes both a text and a call: how does the user want the code?
-/// Continue sends it that way. With a password on offer too, "OR" and a button for it sit under Continue, as on the
-/// code screen. Whichever button was tapped shows the progress.
+/// Continue sends it that way. Shared by sign-in and sign-up. With a password on offer too (sign-in), "OR" and a button
+/// for it sit under Continue, as on the code screen. Whichever button was tapped shows the progress.
 struct LoginCodeDeliveryScreen: View {
     /// The number as the server masked it.
     let sentTo: String
-    let ways: [CodeMethod]
+    let ways: [CodeDelivery]
     let isLoading: Bool
     /// Why the code couldn't be sent, under the choices.
     let errorMessage: String?
     let onEdit: (() -> Void)?
-    let onContinue: (CodeMethod) -> Void
+    let onContinue: (CodeDelivery) -> Void
     /// `nil` hides the way to a password.
     let onUsePassword: (() -> Void)?
     let usePasswordIcon: Image?
 
     @Environment(\.auth0Theme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var selected: CodeMethod
+    @State private var selected: CodeDelivery
     /// The last tap was the password button, so it, not Continue, answers the request in flight.
     @State private var isUsingPassword = false
 
-    init(sentTo: String, ways: [CodeMethod], isLoading: Bool = false, errorMessage: String? = nil,
-         onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeMethod) -> Void,
+    init(sentTo: String, ways: [CodeDelivery], isLoading: Bool = false, errorMessage: String? = nil,
+         onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeDelivery) -> Void,
          onUsePassword: (() -> Void)? = nil, usePasswordIcon: Image? = nil) {
         self.sentTo = sentTo
         self.ways = ways
@@ -39,8 +39,8 @@ struct LoginCodeDeliveryScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LoginScreenHeader(title: "Choose how to get your code",
-                              subtitle: "We'll send a code to \(sentTo)", subtitleLineLimit: nil,
-                              isEditEnabled: !isLoading, onEdit: onEdit)
+                              subtitle: "We’ll send a code to \(sentTo)", subtitleLineLimit: nil,
+                              isEditEnabled: !isLoading, onEdit: onEdit, editColor: theme.colors.foreground.linkPrimary)
 
             let question = "How do you want to receive the code?"
             LoginFieldLabel(question)
@@ -85,6 +85,17 @@ struct LoginCodeDeliveryScreen: View {
         }
         .announcing(errorMessage)
         .embeddedScreenChrome(theme: theme, scrolls: true)
+    }
+}
+
+extension CodeDelivery {
+    /// The choice's name on its button.
+    var choiceTitle: String {
+        switch self {
+        case .email: return "Email"
+        case .text: return "Text message"
+        case .voice: return "Voice call"
+        }
     }
 }
 
