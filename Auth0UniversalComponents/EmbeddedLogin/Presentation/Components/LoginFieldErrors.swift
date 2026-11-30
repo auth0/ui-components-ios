@@ -19,4 +19,12 @@ struct LoginFieldErrors: Equatable {
     mutating func serverReported() {
         isServerErrorHidden = false
     }
+
+    /// What VoiceOver reads as a field's value: what was typed, then "invalid" and the message while an error shows.
+    /// Without an error it is only what was typed, as it would read on its own.
+    static func accessibilityValue(text: String, error: String?) -> String {
+        guard let error else { return text }
+        let invalid = "invalid, \(error)"
+        return text.isEmpty ? invalid : "\(text), \(invalid)"
+    }
 }
