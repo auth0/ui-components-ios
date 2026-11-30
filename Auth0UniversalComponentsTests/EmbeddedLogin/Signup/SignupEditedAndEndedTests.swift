@@ -11,11 +11,7 @@ import Testing
     private let email = SignupHarness.email
     private let phone = SignupHarness.phone
     private let otherEmail = SignupIdentifierValue(kind: .email, value: "sarah@example.com")
-    private let emailIdentify = StubEmbeddedAuthClient.Call.identify("sarah.doe@example.com", type: .email)
-
-    private func count(_ harness: SignupHarness, of call: StubEmbeddedAuthClient.Call) -> Int {
-        harness.client.calls.filter { $0 == call }.count
-    }
+    private let emailIdentify = SignupHarness.emailIdentify
 
     /// The email's code is on screen, Edit has taken the user back to the form, and the phone waits.
     private func editing() async -> SignupHarness {
@@ -52,8 +48,8 @@ import Testing
 
         guard case let .collectCode(code) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(code.identifier == email)
-        #expect(count(harness, of: emailIdentify) == 2, "a new code was asked for, not the dead screen brought back")
-        #expect(count(harness, of: .challengeEmail(index: 1)) == 2)
+        #expect(harness.count(of: emailIdentify) == 2, "a new code was asked for, not the dead screen brought back")
+        #expect(harness.count(of: .challengeEmail(index: 1)) == 2)
     }
 
     @Test func anEditWhoseCodeCouldntBeSent_thenTheOldEmailTypedBack_isSentAgain() async {
@@ -71,7 +67,7 @@ import Testing
 
         guard case let .collectCode(code) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(code.identifier == email)
-        #expect(count(harness, of: emailIdentify) == 2)
+        #expect(harness.count(of: emailIdentify) == 2)
     }
 
     /// The server never heard the edit, so the code the user holds is still good: this is the case kept.
@@ -97,7 +93,7 @@ import Testing
         #expect(harness.sut.verified.isEmpty)
         #expect(harness.sut.leftStep == nil)
         #expect(!harness.sut.planPending)
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
     }
 
     @Test func anAccountCreated_wipesWhatWasTyped() async {
@@ -156,7 +152,7 @@ import Testing
         await harness.sut.send(.start)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
         #expect(harness.sut.entered == phone)
         #expect(harness.sut.planPending)
         #expect(harness.sut.held == [phone])

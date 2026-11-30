@@ -3,7 +3,8 @@ import Foundation
 /// What the sign-up coordinator asks the screens to show.
 enum SignupStep: Equatable {
     case loading
-    /// Asks for one identifier. The first screen, and where Edit and Back from the code screen return to.
+    /// Asks for one identifier. With one identifier, the first screen, and where Edit and Back from the code screen
+    /// return to. With more, only what the server asks for after the form.
     case collectIdentifier(SignupIdentifierKind)
     /// Asks for every identifier at once, when the sign-up has more than one. The first screen, and where Edit and Back
     /// from a code screen return to.
@@ -91,7 +92,8 @@ enum SignupEvent: Equatable {
     case submitIdentifier(SignupIdentifierValue)
     /// Continue, or Skip for now, on the form: the values it holds, without an optional field left out.
     case submitForm([SignupIdentifierValue])
-    /// Skip for now on a code screen: create the account without verifying this identifier.
+    /// Skip for now on a code or delivery screen, or the way out of a failure on an optional identifier: create the
+    /// account without verifying this identifier.
     case skip
     case submitCode(String)
     /// A new code, the way the last one went.

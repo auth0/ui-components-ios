@@ -5,9 +5,10 @@ import Foundation
 extension SignupFlowCoordinator {
 
     /// The first screen of a sign-up with more than one identifier: the form, unless the server offers nothing.
-    func openForm(after menu: SignupMenu) throws -> SignupStep {
-        let stuck = SignupPlan.next(menu: menu, held: []) == .stuck
-        if stuck { return .failed(message: Self.somethingWentWrong, canRetry: false) }
+    func openForm(after menu: SignupMenu) -> SignupStep {
+        if SignupPlan.next(menu: menu, held: []) == .stuck {
+            return .failed(message: Self.somethingWentWrong, canRetry: false)
+        }
         lastMenu = menu
         return formStep()
     }
@@ -103,6 +104,7 @@ extension SignupFlowCoordinator {
 
     /// Records what the server now has, and the menu it answered with.
     func didSend(_ value: SignupIdentifierValue, menu: SignupMenu) {
+        guard hasSeveralIdentifiers else { return }
         sent.removeAll { $0.kind == value.kind }
         sent.append(value)
         held.removeAll { $0.kind == value.kind }

@@ -12,25 +12,11 @@ import Testing
     typealias Fixtures = EmbeddedAuthFixtures
     private let email = SignupHarness.email
     private let phone = SignupHarness.phone
-    private let phoneIdentify = StubEmbeddedAuthClient.Call.identify("+15551234567", type: .phone)
-
-    private func count(_ harness: SignupHarness, where matches: (StubEmbeddedAuthClient.Call) -> Bool) -> Int {
-        harness.client.calls.filter(matches).count
-    }
-
-    private func isVerify(_ call: StubEmbeddedAuthClient.Call) -> Bool {
-        if case .verifyOtp = call { return true } else { return false }
-    }
-
-    private func isChallengePhone(_ call: StubEmbeddedAuthClient.Call) -> Bool {
-        if case .challengePhone = call { return true } else { return false }
-    }
+    private let phoneIdentify = SignupHarness.phoneIdentify
 
     /// Email required, phone optional, up to the phone failing in one of the ways the tests give it.
     private func harness(_ pair: SignupHarness.Pair = .emailRequiredPhoneOptional) async -> SignupHarness {
-        let harness = SignupHarness(pair: pair)
-        await harness.sut.send(.start)
-        return harness
+        await SignupHarness.opened(pair)
     }
 
     private func expectFailed(_ harness: SignupHarness, canRetry: Bool = true) {
@@ -41,11 +27,11 @@ import Testing
     /// The bypass isn't offered, and asking for it does nothing.
     private func expectNoBypass(_ harness: SignupHarness) async {
         let screen = harness.sut.step
-        let confirms = count(harness) { $0 == .confirmSignup }
-        #expect(!harness.sut.canBypassFailure)
+        let confirms = harness.count { $0 == .confirmSignup }
+        #expect(harness.sut.bypassKind == nil)
         await harness.sut.send(.skip)
         #expect(harness.sut.step == screen)
-        #expect(count(harness) { $0 == .confirmSignup } == confirms)
+        #expect(harness.count { $0 == .confirmSignup } == confirms)
     }
 
     // MARK: An optional phone the server turns down
@@ -63,8 +49,8 @@ import Testing
         await harness.sut.send(.submitForm([email]))    // Skip for now on the form
 
         #expect(harness.sut.step == .authenticated)
-        #expect(count(harness) { $0 == phoneIdentify } == 1, "the number isn't sent again")
-        #expect(count(harness) { $0 == .confirmSignup } == 1)
+        #expect(harness.count { $0 == phoneIdentify } == 1, "the number isn't sent again")
+        #expect(harness.count { $0 == .confirmSignup } == 1)
     }
 
     // MARK: A failure on the optional phone
@@ -76,14 +62,14 @@ import Testing
 
         await harness.sut.send(.submitCode("111111"))
         expectFailed(harness)
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
 
         await harness.sut.send(.skip)
 
         #expect(harness.sut.step == .authenticated)
         #expect(harness.delivered.credentials.count == 1)
-        #expect(count(harness) { $0 == .confirmSignup } == 1)
-        #expect(count(harness, where: isChallengePhone) == 0, "the number never got a code")
+        #expect(harness.count { $0 == .confirmSignup } == 1)
+        #expect(harness.count(where: \.isChallengePhone) == 0, "the number never got a code")
     }
 
     @Test func aLostConnectionSendingTheOptionalPhonesCode_canBeBypassed() async {
@@ -96,13 +82,13 @@ import Testing
 
         await harness.sut.send(.submitCode("111111"))
         expectFailed(harness)
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
 
         await harness.sut.send(.skip)
 
         #expect(harness.sut.step == .authenticated)
-        #expect(count(harness) { $0 == .confirmSignup } == 1)
-        #expect(count(harness, where: isVerify) == 1, "only the email was verified")
+        #expect(harness.count { $0 == .confirmSignup } == 1)
+        #expect(harness.count(where: \.isVerify) == 1, "only the email was verified")
     }
 
     @Test func aLostConnectionVerifyingTheOptionalPhonesCode_canBeBypassed() async {
@@ -114,12 +100,12 @@ import Testing
 
         await harness.sut.send(.submitCode("222222"))
         expectFailed(harness)
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
 
         await harness.sut.send(.skip)
 
         #expect(harness.sut.step == .authenticated)
-        #expect(count(harness) { $0 == .confirmSignup } == 1)
+        #expect(harness.count { $0 == .confirmSignup } == 1)
     }
 
     @Test func theBypass_isAnsweredByTheNextRequest_andGoneAfterTryAgain() async {
@@ -130,11 +116,11 @@ import Testing
         script.identifyResults.append(Fixtures.needs([challenge, Fixtures.identifyPhone, Fixtures.confirmSignup]))
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
 
         await harness.sut.send(.retry)
 
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
         guard case .chooseDelivery = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
     }
 
@@ -198,12 +184,12 @@ import Testing
 
         await harness.sut.send(.skip)
         expectFailed(harness)
-        #expect(!harness.sut.canBypassFailure, "the account is what failed")
+        #expect(harness.sut.bypassKind == nil, "the account is what failed")
 
         await harness.sut.send(.retry)
 
         #expect(harness.sut.step == .authenticated)
-        #expect(count(harness) { $0 == .confirmSignup } == 2)
-        #expect(count(harness, where: isVerify) == 1)
+        #expect(harness.count { $0 == .confirmSignup } == 2)
+        #expect(harness.count(where: \.isVerify) == 1)
     }
 }

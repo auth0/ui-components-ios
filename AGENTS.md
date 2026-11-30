@@ -36,9 +36,9 @@ ui-components-ios/
 │   ├── SaveAuthenticators/             # Manage saved factors
 │   │   ├── Domain/                     # DeleteAuthMethodUseCase
 │   │   └── Presentation/               # SavedAuthenticatorsScreen(ViewModel)
-│   ├── EmbeddedLogin/                  # Native Email or SMS OTP, or username and password, sign-in and email sign-up; hands over to MFA when the tenant asks for more
+│   ├── EmbeddedLogin/                  # Native Email or SMS OTP, or username and password, sign-in and sign-up (email, phone, or both on one form); hands over to MFA when the tenant asks for more
 │   │   ├── Domain/                     # LoginFlowCoordinator, AdditionalStep contract (no MFA types)
-│   │   ├── Signup/                     # Email or phone sign-up: coordinator, interactor, host view and its screens (no MFA types)
+│   │   ├── Signup/                     # Email, phone, or both on one form (`SignupFormScreen`): coordinator, interactor, host view and its screens (no MFA types)
 │   │   ├── Mfa/                        # Adapter: EmbeddedMfaStep + one binding per factor (knows both sides)
 │   │   └── Presentation/               # EmbeddedLoginView, login screens, Entry/ (composable first screen), shared factor-screen pieces
 │   ├── MFA/                            # Multi-factor engine (no login, no Auth0, no factor names)
@@ -218,7 +218,10 @@ the end).
 
 - Use the button's loader: `LoginPrimaryButton(_, isLoading:)` (`MfaPrimaryButton` in MFA screens). The shared
   `CodeEntryForm(isVerifying:)` already does this, and also locks the digit boxes.
-- Lock what the request makes meaningless (inputs, the other actions on the screen) instead of hiding it.
+- A text action carries its own spinner: `LoginSkipButton(isLoading:)`.
+- A screen with several actions records which one was tapped, so only that one spins.
+- Lock what the request makes meaningless (inputs, the other actions on the screen) instead of hiding it. A field
+  locked by a request ignores input (`ignoresInput`) instead of being disabled, so it keeps the focus.
 - Don't replace a screen's content with a full-screen or centered spinner, and don't add a "verifying" body or view for
   an action. A new factor's code screen is `CodeEntryForm` with `isVerifying` bound to the model.
 - Existing exceptions are not action loaders and stay as they are: the Core's `MfaLoadingScreen` (a step with nothing
@@ -573,6 +576,8 @@ There is one toast: `Auth0ToastView` and `.auth0Toast(_:edge:)` in `Toast/`. It 
 - **Time** is 4 s (5 s when the message wraps, at least 6 s with VoiceOver). A message's `duration:` is kept between 0 and 60 s. Keep it that way: don't ask for a toast that stays.
 - **Structure:** the rules are in `ToastBehavior` and the life of a toast (announcement, timer, drag, replace, the screen leaving) is in `ToastPresenter`, both pure and tested on `ManualToastClock`. `Auth0ToastModifier` only draws and forwards events. A change to timing or lifecycle goes in the presenter with a test, not in the modifier.
 - A toast is for a step that needs no decision. Errors and anything the user must read or act on use inline errors or `ErrorScreen`.
+- **A flow host that swaps screens** owns a toast meant for the incoming screen, so it outlives the change. When that screen speaks the same words (after its heading), the host sets `isAnnounced = false` on the message, so VoiceOver hears them once.
+- **Heading focus** (`ScreenHeadingFocus`): after a screen change, a host bumps `screenHeadingFocusRequest`, and a heading that opts in with `.screenHeadingFocus()` takes VoiceOver's focus.
 
 ## Security Guidelines
 

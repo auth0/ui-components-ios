@@ -16,6 +16,10 @@ struct SignupRenderingHostView: View {
     /// Asks the headings to take VoiceOver's focus, once the new screen is up.
     @State private var headingFocusRequest = 0
     @State private var announcement: Task<Void, Never>?
+    /// How long the heading focus and the announcements wait after a screen change. It outlasts the screen transition
+    /// animation: until the new screen is up there is no heading to move to, and an announcement posted earlier is
+    /// dropped.
+    private static let headingFocusDelay: Duration = .milliseconds(500)
     /// "Email verified" and the like, over whichever screen follows: the toast is the host's, so it stays through the
     /// screen change.
     @State private var toast: Auth0ToastMessage?
@@ -81,23 +85,21 @@ struct SignupRenderingHostView: View {
             formScreen(form)
 
         case let .chooseDelivery(choice):
+            let skip = skipOffer(for: choice.identifier.kind, when: choice.canSkip)
             LoginCodeDeliveryScreen(sentTo: choice.challenge.sentTo ?? choice.identifier.value,
                                     ways: choice.challenge.deliveries, isLoading: coordinator.isSubmitting,
                                     errorMessage: coordinator.inputError?.message(for: choice.identifier.kind),
                                     onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) },
-                                    skipTitle: choice.canSkip ? "Skip for now" : nil,
-                                    onSkip: choice.canSkip ? { send(.skip) } : nil,
-                                    skipHint: choice.canSkip ? choice.identifier.kind.skipHint : nil)
+                                    skipTitle: skip?.title, onSkip: skip?.action, skipHint: skip?.hint)
 
         case let .collectCode(code):
+            let skip = skipOffer(for: code.identifier.kind, when: code.canSkip)
             LoginCodeScreen(title: code.identifier.kind.codeTitle, subtitle: code.subtitle, subtitleLineLimit: nil,
                             fieldLabel: code.identifier.kind.codeFieldLabel, isLoading: coordinator.isSubmitting,
                             errorMessage: coordinator.inputError?.message(for: code.identifier.kind),
                             isCodeExpired: code.isExpired, onVerify: { send(.submitCode($0)) },
                             onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle,
-                            skipTitle: code.canSkip ? "Skip for now" : nil,
-                            onSkip: code.canSkip ? { send(.skip) } : nil,
-                            skipHint: code.canSkip ? code.identifier.kind.skipHint : nil)
+                            onSkip: skip?.action, skipHint: skip?.hint)
 
         case .authenticated:
             LoginSuccessScreen()
@@ -110,15 +112,22 @@ struct SignupRenderingHostView: View {
             LoginErrorScreen(message: message, title: "Sign-up couldn't be completed.",
                              retryTitle: canRetry ? "Try again" : "Start over",
                              onRetry: { send(canRetry ? .retry : .restart) },
-                             secondaryTitle: coordinator.canBypassFailure ? bypassTitle : nil,
-                             onSecondary: coordinator.canBypassFailure ? { send(.skip) } : nil,
+                             secondaryTitle: coordinator.bypassKind.map { "Continue without the \($0.fullNoun)" },
+                             onSecondary: coordinator.bypassKind == nil ? nil : { send(.skip) },
                              isSecondaryLoading: coordinator.isSubmitting)
         }
     }
 
-    /// What the way out of a failed optional identifier says.
-    private var bypassTitle: String {
-        "Continue without \(coordinator.entered.map { "the \($0.kind.fullNoun)" } ?? "it")"
+    /// "Skip for now" on a code or delivery screen: its words, its action, and what VoiceOver adds after them.
+    private struct SkipOffer {
+        let title = "Skip for now"
+        let action: () -> Void
+        let hint: String
+    }
+
+    /// The skip action for `kind`'s screen, or `nil` when it can't be skipped.
+    private func skipOffer(for kind: SignupIdentifierKind, when canSkip: Bool) -> SkipOffer? {
+        canSkip ? SkipOffer(action: { send(.skip) }, hint: kind.skipHint) : nil
     }
 
     /// The login's own entry screen for the kind's field, with sign-up's words.
@@ -134,16 +143,15 @@ struct SignupRenderingHostView: View {
                               })
     }
 
-    /// The form for a sign-up with more than one identifier. Skip for now sends the values without the optional field,
-    /// which the form leaves out of what it hands over.
+    /// The form for a sign-up with more than one identifier. Continue and Skip for now both send what the form hands
+    /// over; for Skip for now, that leaves the optional field out.
     private func formScreen(_ form: SignupFormStep) -> some View {
         SignupFormScreen(fields: form.fields.map { field in
                              SignupFormField(kind: field.kind, isRequired: field.isRequired, initialValue: field.value,
                                              isLocked: field.isLocked,
                                              errorMessage: formError(for: field)?.message(for: field.kind))
                          },
-                         isLoading: coordinator.isSubmitting,
-                         onContinue: { send(.submitForm($0)) }, onSkip: { send(.submitForm($0)) })
+                         isLoading: coordinator.isSubmitting, onSubmit: { send(.submitForm($0)) })
     }
 
     /// A failure of the value just sent, or the server's word on one that was sent for the user.
@@ -187,7 +195,7 @@ struct SignupRenderingHostView: View {
     private func announceScreenChange(to step: SignupStep, alsoSaying extra: String? = nil) {
         announcement?.cancel()
         announcement = Task {
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: Self.headingFocusDelay)
             guard !Task.isCancelled else { return }
             headingFocusRequest += 1
             for spoken in [extra, step.spokenAfterHeading].compactMap({ $0 }) { Self.announce(spoken) }

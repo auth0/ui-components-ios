@@ -12,15 +12,7 @@ import Testing
     private let email = SignupHarness.email
     private let phone = SignupHarness.phone
     private let emptyPhone = SignupIdentifierValue(kind: .phone, value: "")
-    private let phoneIdentify = StubEmbeddedAuthClient.Call.identify("+15551234567", type: .phone)
-
-    private func count(_ harness: SignupHarness, where matches: (StubEmbeddedAuthClient.Call) -> Bool) -> Int {
-        harness.client.calls.filter(matches).count
-    }
-
-    private func isChallengePhone(_ call: StubEmbeddedAuthClient.Call) -> Bool {
-        if case .challengePhone = call { return true } else { return false }
-    }
+    private let phoneIdentify = SignupHarness.phoneIdentify
 
     // MARK: What the server leaves out
 
@@ -33,7 +25,7 @@ import Testing
         await harness.sut.send(.submitCode("111111"))
 
         #expect(harness.sut.step == .authenticated, "no Start over for a number nobody asked for")
-        #expect(count(harness) { $0 == phoneIdentify } == 0)
+        #expect(harness.count { $0 == phoneIdentify } == 0)
         #expect(harness.client.calls.last == .confirmSignup)
     }
 
@@ -51,9 +43,9 @@ import Testing
         await harness.sut.send(.submitForm([email, emptyPhone]))
 
         #expect(harness.sut.step == .authenticated)
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
         #expect(harness.client.calls.last == .confirmSignup)
-        #expect(count(harness) { $0 == self.phoneIdentify } == 1, "the number isn't sent again")
+        #expect(harness.count { $0 == self.phoneIdentify } == 1, "the number isn't sent again")
     }
 
     // MARK: A sign-up that fails to open
@@ -64,7 +56,7 @@ import Testing
 
         await harness.sut.send(.start)
         guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
 
         await harness.sut.send(.retry)
 
@@ -86,7 +78,7 @@ import Testing
         #expect(harness.sut.step == .authenticated)
         #expect(harness.delivered.credentials.map(\.accessToken) == ["at"])
         #expect(!harness.client.calls.contains(.confirmSignup), "the server signed that user in")
-        #expect(count(harness) { $0 == self.phoneIdentify } == 0)
+        #expect(harness.count { $0 == self.phoneIdentify } == 0)
         #expect(harness.sut.typed.isEmpty)
     }
 
@@ -110,7 +102,7 @@ import Testing
 
         guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(harness.sut.lastMenu == nil, "the menu described a sign-up the server dropped")
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
         await harness.sut.send(.skip)
         #expect(!harness.client.calls.contains(.confirmSignup))
     }

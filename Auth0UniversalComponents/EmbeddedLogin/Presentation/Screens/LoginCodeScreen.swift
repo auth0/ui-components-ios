@@ -24,8 +24,8 @@ public struct LoginCodeScreen: View {
     let onUsePassword: (() -> Void)?
     let usePasswordTitle: String
     let usePasswordIcon: Image?
-    /// The words of the "skip" action under Resend, e.g. "Skip for now". `nil` hides it.
-    let skipTitle: String?
+    /// The words of the "skip" action under Resend.
+    let skipTitle: String
     /// Called when the user skips the code. `nil` hides the action.
     let onSkip: (() -> Void)?
     /// What VoiceOver adds after the skip action's title. `nil` adds nothing.
@@ -59,9 +59,9 @@ public struct LoginCodeScreen: View {
     ///   - onUsePassword: Called when the user chooses a password instead. `nil` hides the way to a password.
     ///   - usePasswordTitle: The words of the button for a password.
     ///   - usePasswordIcon: The icon on the button for a password. `nil` shows none.
-    ///   - skipTitle: The words of the "skip" action under Resend, e.g. "Skip for now". `nil` hides the action.
+    ///   - skipTitle: The words of the "skip" action under Resend.
     ///   - onSkip: Called when the user skips the code, for example to create the account without verifying this
-    ///     identifier. `nil` hides the action. It needs `skipTitle` as well, and is off while `isLoading`.
+    ///     identifier. `nil` hides the action, which is off while `isLoading`.
     ///   - skipHint: What VoiceOver adds after the skip title, in plain words and naming what is left out, e.g.
     ///     "Creates your account without verifying your phone number". `nil` adds nothing.
     public init(title: String = "Enter the 6-digit code",
@@ -79,7 +79,7 @@ public struct LoginCodeScreen: View {
                 onUsePassword: (() -> Void)? = nil,
                 usePasswordTitle: String = "Continue with a password",
                 usePasswordIcon: Image? = nil,
-                skipTitle: String? = nil,
+                skipTitle: String = "Skip for now",
                 onSkip: (() -> Void)? = nil,
                 skipHint: String? = nil) {
         self.title = title
@@ -134,7 +134,7 @@ public struct LoginCodeScreen: View {
                             onUsePassword()
                         }
                     }
-                    if let onSkip, let skipTitle {
+                    if let onSkip {
                         LoginSkipButton(skipTitle, hint: skipHint, isLoading: isLoading && pending == .skip,
                                         isEnabled: !isLoading) {
                             pending = .skip
@@ -178,11 +178,10 @@ public struct LoginCodeScreen: View {
 
 #Preview("Code – skip for now") {
     LoginCodeScreen(subtitle: "Sent to +1 ***-***-4567", onVerify: { _ in }, onEdit: {}, onResend: {},
-                    skipTitle: "Skip for now", onSkip: {},
-                    skipHint: "Creates your account without verifying your phone number")
+                    onSkip: {}, skipHint: "Creates your account without verifying your phone number")
 }
 
 #Preview("Code – skip for now, verifying") {
     LoginCodeScreen(subtitle: "Sent to +1 ***-***-4567", isLoading: true, onVerify: { _ in }, onEdit: {},
-                    onResend: {}, skipTitle: "Skip for now", onSkip: {})
+                    onResend: {}, onSkip: {})
 }

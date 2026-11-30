@@ -25,21 +25,21 @@ import Testing
 
     @Test func theBypass_staysOnScreenWhileItsRequestRuns_andGoesWhenItEnds() async {
         let harness = await failedOnTheOptionalPhone()
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
         harness.gate.holds = [.confirm]
 
         let request = Task { await harness.sut.send(.skip) }
         await harness.gate.untilHolding()
 
         #expect(harness.sut.isSubmitting)
-        #expect(harness.sut.canBypassFailure, "its button, with the spinner, is on screen until the request ends")
+        #expect(harness.sut.bypassKind != nil, "its button, with the spinner, is on screen until the request ends")
         guard case .failed = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
 
         harness.gate.release()
         await request.value
 
         #expect(harness.sut.step == .authenticated)
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
         #expect(!harness.sut.isSubmitting)
     }
 
@@ -50,7 +50,7 @@ import Testing
         await harness.sut.send(.skip)
 
         guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
-        #expect(!harness.sut.canBypassFailure, "the account is what failed, and Try again creates it")
+        #expect(harness.sut.bypassKind == nil, "the account is what failed, and Try again creates it")
     }
 
     @Test func aRequestOtherThanTheBypass_clearsItAtOnce() async {
@@ -61,7 +61,7 @@ import Testing
 
         await harness.sut.send(.retry)
 
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
     }
 
     // MARK: A screen that goes away

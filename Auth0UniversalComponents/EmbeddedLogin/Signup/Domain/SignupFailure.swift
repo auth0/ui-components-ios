@@ -50,8 +50,7 @@ private extension SignupFailure {
         case .codeNotSent:
             return "We couldn't send your code. Please confirm the \(kind.fullNoun) is correct and try again."
         case .codeExpired:
-            return kind.recoversExpiredCode ? "The code expired. Send a new one to continue."
-                                            : "This code has expired. Please start again."
+            return Self.codeExpiredMessage(recovering: kind.recoversExpiredCode)
         default:
             return "Invalid code. Please double check your code that was sent to your \(kind.noun)."
         }
@@ -59,6 +58,12 @@ private extension SignupFailure {
 }
 
 extension SignupFailure {
+    /// What a code that timed out says. `recovering` is a code the code screen can replace; without it, only starting
+    /// again helps, whatever the identifier.
+    static func codeExpiredMessage(recovering: Bool) -> String {
+        recovering ? "The code expired. Send a new one to continue." : "This code has expired. Please start again."
+    }
+
     /// Reads the server's answer, and nil when the sign-up goes on. Auth0.swift has no reason of its own for
     /// `invalid_email` or `invalid_phone` (they come as a plain continuation) or for `too_many_resend_attempts` (it is
     /// folded into `accessDenied`): `error_description` is the only thing that tells them apart, and it is read here

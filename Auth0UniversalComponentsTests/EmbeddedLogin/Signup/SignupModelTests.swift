@@ -4,25 +4,21 @@ import Testing
 
 @Suite struct SignupOfferTests {
 
-    private func offer(_ identifiers: (IdentifierType, Bool)...) -> SignupOffer {
-        SignupOffer(identifiers.map { SignupIdentifier(type: $0.0, isRequired: $0.1) })
-    }
-
     @Test func aRequiredEmail_isSupported() {
-        #expect(offer((.email, true)).isSupported)
+        #expect(SignupOffer.of((.email, true)).isSupported)
     }
 
     @Test func anOptionalPhone_besideARequiredEmail_isLeftOut_butSupported() {
-        #expect(offer((.email, true), (.phone, false)).isSupported)
+        #expect(SignupOffer.of((.email, true), (.phone, false)).isSupported)
     }
 
     @Test func aRequiredPhone_isSupported() {
-        #expect(offer((.phone, true)).isSupported)
-        #expect(offer((.email, false), (.phone, true)).required == [.phone])
+        #expect(SignupOffer.of((.phone, true)).isSupported)
+        #expect(SignupOffer.of((.email, false), (.phone, true)).required == [.phone])
     }
 
     @Test func twoRequired_areSupported() {
-        #expect(offer((.email, true), (.phone, true)).isSupported)
+        #expect(SignupOffer.of((.email, true), (.phone, true)).isSupported)
     }
 
     @Test(arguments: [

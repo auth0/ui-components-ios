@@ -9,8 +9,7 @@ final class Auth0SignupInteractor: SignupInteracting {
     private let client: EmbeddedAuthClient
     private let credentialsDelivery: CredentialsDelivering
     private let connection: String?
-    /// The kinds this sign-up requires, so a menu that asks for more than one starts on a required one.
-    private var required: [SignupIdentifierKind] = []
+    /// What this sign-up asks for. A menu that asks for more than one kind starts on a required one.
     private(set) var roles = SignupRoles(required: [])
 
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil) {
@@ -40,12 +39,10 @@ final class Auth0SignupInteractor: SignupInteracting {
 
     func open() async throws -> SignupMenu {
         // What an earlier open read doesn't carry over: a sign-up that fails to open has no roles.
-        required = []
         roles = SignupRoles(required: [])
         guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
         let initial = try await nextActions { try await client.authorize(connection: connection) }
         guard let offer = SignupOffer(in: initial), offer.isSupported else { throw SignupUnavailable() }
-        required = offer.required
         roles = offer.roles
         return menu(try await nextActions { try await client.signup() })
     }
@@ -91,7 +88,7 @@ final class Auth0SignupInteractor: SignupInteracting {
     // MARK: Helpers
 
     private func menu(_ actions: [NextAction]) -> SignupMenu {
-        SignupMenu(actions, preferring: required)
+        SignupMenu(actions, preferring: roles.required)
     }
 
     /// Runs one step that always answers with the next menu, and returns it.

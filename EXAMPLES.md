@@ -248,7 +248,7 @@ The same `EmbeddedSignupView` signs a user up with a phone number when the conne
 
 ### Sign up with an Email and a Phone Number
 
-When the connection asks for both, the same `EmbeddedSignupView` shows one form with an **Email** and a **Phone number** field, nothing changes in your code. Each field is marked `*` (required) or "(Optional)". **Continue** is on once every required field is valid and any optional one that is filled is valid too.
+When the connection asks for both, the same `EmbeddedSignupView` shows one form with an **Email** and a **Phone number** field; nothing changes in your code. Each field is marked `*` (required) or "(Optional)". **Continue** is on once every required field is valid and any optional one that is filled is valid too.
 
 - Continue sends the first identifier (required before optional, email before phone) and asks for its code. The other is held on the device: once the code is verified it is sent without a tap, and its code is asked for next. A phone that takes both a text and a call asks which first.
 - The account is created when the server says every required identifier is verified, and the credentials go to `onAuthenticated` once. If the optional one is left empty, that is right after the first code.
@@ -263,7 +263,7 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 
 ### Say "Account created" on Your Next Screen
 
-The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and show the toast yourself. It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, and not when `onAuthenticated` threw.
+The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and [show the toast yourself](#toast). It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, and not when `onAuthenticated` threw.
 
 Keep the message somewhere both screens can reach, and show it with `.auth0Toast(_:edge:)` on the screen the user lands on. A toast set while that screen is being pushed appears once it is on screen:
 
@@ -278,18 +278,26 @@ struct HomeScreen: View {
     @EnvironmentObject private var toasts: ToastCenter
 
     var body: some View {
-        content
+        Text("Welcome")    // your signed-in content
             .auth0Toast($toasts.message)
     }
 }
 
 // The sign-up, below the same `.environmentObject(toastCenter)`:
-EmbeddedSignupView(connection: "Username-Password-Authentication", onAccountCreated: {
-    toasts.message = Auth0ToastMessage("Account created")
-}, onAuthenticated: { credentials in
-    try credentialsManager.store(credentials: credentials)
-    router.navigate(to: .home)    // push the signed-in screen
-})
+struct CreateAccountScreen: View {
+    @EnvironmentObject private var toasts: ToastCenter
+    let credentialsManager: CredentialsManager
+    let showHome: () -> Void    // pushes `HomeScreen`
+
+    var body: some View {
+        EmbeddedSignupView(connection: "Username-Password-Authentication", onAccountCreated: {
+            toasts.message = Auth0ToastMessage("Account created")
+        }, onAuthenticated: { credentials in
+            try credentialsManager.store(credentials: credentials)
+            showHome()
+        })
+    }
+}
 ```
 
 ### Sign in with a Phone Number
@@ -645,8 +653,8 @@ struct CustomCodeStep: View {
             onVerify: { code in /* verify `code` */ },
             onEdit: { /* return to email or phone entry */ },
             onResend: { /* resend the code */ },
-            // Optional: a "Skip for now" under Resend, for a code the user may leave unverified.
-            skipTitle: "Skip for now",
+            // Optional: "Skip for now" under Resend, for a code the user may leave unverified. `skipTitle` changes
+            // its words.
             onSkip: { /* go on without verifying this identifier */ },
             skipHint: "Creates your account without verifying your phone number"   // read by VoiceOver
         )

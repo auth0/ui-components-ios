@@ -15,13 +15,13 @@ import Testing
     private let otherEmail = SignupIdentifierValue(kind: .email, value: "sarah@example.com")
     private let otherPhone = SignupIdentifierValue(kind: .phone, value: "+15559876543")
 
-    private static let phoneIdentify = StubEmbeddedAuthClient.Call.identify("+15551234567", type: .phone)
-    private static let emailIdentify = StubEmbeddedAuthClient.Call.identify("sarah.doe@example.com", type: .email)
+    private static let phoneIdentify = SignupHarness.phoneIdentify
+    private static let emailIdentify = SignupHarness.emailIdentify
 
     // MARK: Both required
 
     @Test func bothRequired_runFromTheFormToACreatedAccount_withoutATapBetweenTheCodes() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         let sut = harness.sut
 
         #expect(fields(harness).map(\.kind) == [.email, .phone])
@@ -55,7 +55,7 @@ import Testing
 
     /// The server offers to create the account here, so what holds Skip for now back is that the email is required.
     @Test func aRequiredIdentifier_neverOffersSkipForNow_andSkipIsIgnored() async {
-        let harness = await opened(.emailRequiredPhoneOptional)
+        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
         harness.client.scripted.identifyResults[0] = Fixtures.needs([Fixtures.challengeEmail, Fixtures.identifyEmail,
                                                                      Fixtures.identifyPhone, Fixtures.confirmSignup])
         await harness.sut.send(.submitForm([email]))
@@ -71,7 +71,7 @@ import Testing
     // MARK: One required, one optional
 
     @Test func anOptionalPhoneLeftEmpty_createsTheAccountRightAfterTheEmail() async {
-        let harness = await opened(.emailRequiredPhoneOptional)
+        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
         #expect(fields(harness).map(\.isRequired) == [true, false])
 
         await harness.sut.send(.submitForm([email, SignupIdentifierValue(kind: .phone, value: "")]))
@@ -85,7 +85,7 @@ import Testing
     }
 
     @Test func anOptionalPhone_canBeSkippedOnItsCodeScreen_andTheAccountIsCreated() async {
-        let harness = await opened(.emailRequiredPhoneOptional)
+        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         await harness.sut.send(.chooseDelivery(.text))
@@ -102,7 +102,7 @@ import Testing
     }
 
     @Test func anOptionalPhone_thatIsVerified_createsTheAccount() async {
-        let harness = await opened(.emailRequiredPhoneOptional)
+        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         await harness.sut.send(.chooseDelivery(.text))
@@ -114,7 +114,7 @@ import Testing
     }
 
     @Test func anOptionalEmail_withARequiredPhone_startsWithThePhone() async {
-        let harness = await opened(.emailOptionalPhoneRequired)
+        let harness = await SignupHarness.opened(.emailOptionalPhoneRequired)
         #expect(fields(harness).map(\.kind) == [.email, .phone], "the form keeps the kinds' own order")
         #expect(fields(harness).map(\.isRequired) == [false, true])
 
@@ -136,7 +136,7 @@ import Testing
     // MARK: Edit and Back
 
     @Test func editingOnlyThePhone_afterTheEmailCode_sendsNothingForTheEmail() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         await harness.sut.send(.submitForm([email, phone]))
         let emailCode = harness.sut.step
         let sentSoFar = calls(harness)
@@ -153,7 +153,7 @@ import Testing
     }
 
     @Test func editingTheEmail_sendsTheNewOne_andHoldsThePhone() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         let script = harness.client.scripted
         script.identifyResults.insert(Fixtures.needs([Fixtures.challengeEmail, Fixtures.identifyEmail,
                                                       Fixtures.identifyPhone]), at: 1)
@@ -171,7 +171,7 @@ import Testing
     }
 
     @Test func back_fromThePhoneCode_returnsToTheForm_withTheEmailReadOnly() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         await harness.sut.send(.chooseDelivery(.text))
@@ -185,7 +185,7 @@ import Testing
     }
 
     @Test func back_fromTheDeliveryChoice_returnsToTheForm() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
 
@@ -195,7 +195,7 @@ import Testing
     }
 
     @Test func aVerifiedEmail_isNeverSentAgain_whenThePhoneIsEdited() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         await harness.sut.send(.chooseDelivery(.text))
@@ -216,7 +216,7 @@ import Testing
     // MARK: A held number the server turns down
 
     @Test func aHeldPhoneTheServerRejects_returnsToTheForm_withTheErrorOnThePhone() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         let script = harness.client.scripted
         script.identifyResults[1] = Fixtures.needs([Fixtures.identifyPhone], subReason: "invalid_phone")
         await harness.sut.send(.submitForm([email, phone]))
@@ -239,7 +239,7 @@ import Testing
     }
 
     @Test func aFirstIdentifierTheServerRejects_staysOnTheForm_withTheMessage() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         harness.client.scripted.identifyResults = [Fixtures.needs([Fixtures.identifyEmail, Fixtures.identifyPhone],
                                                                  subReason: "invalid_email")]
 
@@ -253,7 +253,7 @@ import Testing
     // MARK: A lost connection and a lost code
 
     @Test func aLostConnectionAtConfirm_isRetriedWithoutAskingForTheCodeAgain() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         harness.client.scripted.confirmSignupResults = [.failure(Fixtures.network), .success(Credentials())]
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
@@ -270,7 +270,7 @@ import Testing
     }
 
     @Test func aLostConnectionSendingTheHeldPhone_isRetriedFromTheVerifiedEmail() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         let script = harness.client.scripted
         let challenge = Fixtures.challengePhone(index: 1, masked: SignupHarness.maskedPhone)
         script.identifyResults.insert(Fixtures.network, at: 1)
@@ -289,7 +289,7 @@ import Testing
     }
 
     @Test func anExpiredPhoneCode_afterTheEmailIsVerified_endsTheSignup() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         harness.client.scripted.verifyOtpResults[1] = .failure(Fixtures.terminal("access_denied",
                                                                                  description: "challenge_expired"))
         await harness.sut.send(.submitForm([email, phone]))
@@ -321,7 +321,7 @@ import Testing
     }
 
     @Test func startingOver_afterTheSignupEnds_opensTheFormAgain() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         harness.client.scripted.authorizeResults = [Fixtures.needs([Fixtures.signup(email: true, phone: true)])]
@@ -337,12 +337,6 @@ import Testing
 private extension SignupMultipleIdentifierFlowTests {
 
     private func calls(_ harness: SignupHarness) -> [StubEmbeddedAuthClient.Call] { harness.client.calls }
-
-    private func opened(_ pair: SignupHarness.Pair) async -> SignupHarness {
-        let harness = SignupHarness(pair: pair)
-        await harness.sut.send(.start)
-        return harness
-    }
 
     /// The form's fields as the screen shows them: what each is, whether it is read-only, and what it says.
     private func fields(_ harness: SignupHarness) -> [SignupFormStep.Field] {

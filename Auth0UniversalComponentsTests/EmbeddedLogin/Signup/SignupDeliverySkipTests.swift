@@ -87,7 +87,7 @@ import Testing
 
         await harness.sut.send(.chooseDelivery(.text))
         guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
 
         await harness.sut.send(.skip)
 
@@ -104,6 +104,6 @@ import Testing
         await harness.sut.send(.retry)
 
         #expect(choice(harness)?.identifier == phone)
-        #expect(!harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind == nil)
     }
 }

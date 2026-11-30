@@ -12,12 +12,6 @@ import Testing
     private let email = SignupHarness.email
     private let phone = SignupHarness.phone
 
-    private func opened(_ pair: SignupHarness.Pair) async -> SignupHarness {
-        let harness = SignupHarness(pair: pair)
-        await harness.sut.send(.start)
-        return harness
-    }
-
     private func expectToldOnce(_ harness: SignupHarness) {
         #expect(harness.sut.step == .authenticated)
         // One notice, and the credentials were already with the app when it came.
@@ -49,7 +43,7 @@ import Testing
     }
 
     @Test func theFormWithBothIdentifiers_tellsTheApp_afterTheLastCode() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         #expect(harness.delivered.credentialsAtAccountCreated.isEmpty)
@@ -61,7 +55,7 @@ import Testing
     }
 
     @Test func skipForNow_onTheOptionalPhonesCode_tellsTheApp() async {
-        let harness = await opened(.emailRequiredPhoneOptional)
+        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         await harness.sut.send(.chooseDelivery(.text))
@@ -72,11 +66,11 @@ import Testing
     }
 
     @Test func goingOnWithoutTheOptionalPhone_afterAFailure_tellsTheApp() async {
-        let harness = await opened(.emailRequiredPhoneOptional)
+        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
         harness.client.scripted.identifyResults[1] = Fixtures.network
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
-        #expect(harness.sut.canBypassFailure)
+        #expect(harness.sut.bypassKind != nil)
 
         await harness.sut.send(.skip)
 
@@ -112,7 +106,7 @@ import Testing
     }
 
     @Test func anExistingAccount_atTheFormsFirstCode_doesNotTellTheApp() async {
-        let harness = await opened(.bothRequired)
+        let harness = await SignupHarness.opened(.bothRequired)
         harness.client.scripted.verifyOtpResults = [.success(Credentials())]
         await harness.sut.send(.submitForm([email, phone]))
 

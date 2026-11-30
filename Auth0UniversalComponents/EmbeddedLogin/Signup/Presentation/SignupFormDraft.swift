@@ -112,8 +112,8 @@ struct SignupFormDraft {
     func validationMessage(for field: SignupFormField) -> String? {
         guard case .invalid = entry(for: field) else { return nil }
         switch field.kind {
-        case .email: return "Please enter a valid email address."
-        case .phone: return "Please enter a valid phone number."
+        case .email: return SignupFailure.invalidEmail.message(for: .email)
+        case .phone: return SignupFailure.invalidPhone.message(for: .phone)
         }
     }
 
@@ -165,8 +165,7 @@ struct SignupFormDraft {
     /// What VoiceOver adds to "Skip for now" on the form, naming what is left out: "Continues without the phone
     /// number". `nil` when no field can be left out.
     var skipHint: String? {
-        fields.first { !$0.isRequired && !$0.isLocked }
-            .map { "Continues without the \($0.kind.channel.fieldLabel.lowercased())" }
+        fields.first { !$0.isRequired && !$0.isLocked }.map { "Continues without the \($0.kind.fullNoun)" }
     }
 
     /// What VoiceOver adds to Continue while it is off.

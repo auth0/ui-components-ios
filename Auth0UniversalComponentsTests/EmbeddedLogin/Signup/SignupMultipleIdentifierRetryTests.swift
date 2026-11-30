@@ -13,11 +13,7 @@ import Testing
     private let phone = SignupHarness.phone
     private let otherEmail = SignupIdentifierValue(kind: .email, value: "sarah@example.com")
     private let otherPhone = SignupIdentifierValue(kind: .phone, value: "+15559876543")
-    private let phoneIdentify = StubEmbeddedAuthClient.Call.identify("+15551234567", type: .phone)
-
-    private func count(_ harness: SignupHarness, of call: StubEmbeddedAuthClient.Call) -> Int {
-        harness.client.calls.filter { $0 == call }.count
-    }
+    private let phoneIdentify = SignupHarness.phoneIdentify
 
     private func fieldValues(_ harness: SignupHarness) -> [String] {
         guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return [] }
@@ -53,9 +49,9 @@ import Testing
 
         guard case let .collectCode(code) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(code.identifier == phone, "the number is still the one being verified")
-        #expect(count(harness, of: phoneIdentify) == 2, "no code was sent, so identifying it again costs nothing")
-        #expect(count(harness, of: .confirmSignup) == 0, "an unverified number never creates the account")
-        #expect(count(harness, of: .verifyOtp(code: "111111", type: .oob)) == 1)
+        #expect(harness.count(of: phoneIdentify) == 2, "no code was sent, so identifying it again costs nothing")
+        #expect(harness.count(of: .confirmSignup) == 0, "an unverified number never creates the account")
+        #expect(harness.count(of: .verifyOtp(code: "111111", type: .oob)) == 1)
     }
 
     // MARK: The form after a lost connection
@@ -89,6 +85,6 @@ import Testing
         await harness.sut.send(.submitForm([email, phone]))
 
         #expect(harness.sut.step == emailCode, "the first email is unchanged: back to its code")
-        #expect(count(harness, of: .identify(email.value, type: .email)) == 1, "it isn't identified again")
+        #expect(harness.count(of: .identify(email.value, type: .email)) == 1, "it isn't identified again")
     }
 }

@@ -11,7 +11,13 @@ public struct LoginErrorScreen: View {
     let onSecondary: (() -> Void)?
     let isSecondaryLoading: Bool
 
+    /// Creates the error screen.
+    ///
     /// - Parameters:
+    ///   - message: What went wrong, under the title. Empty shows a general message.
+    ///   - title: The heading.
+    ///   - retryTitle: The words of the main action.
+    ///   - onRetry: Called when the user takes the main action.
     ///   - secondaryTitle: The words of a second action under "Try again". `nil` hides it.
     ///   - onSecondary: Called when the user takes the second action. `nil` hides it.
     ///   - isSecondaryLoading: The second action's request is on its way: a spinner takes the place of its title, and
