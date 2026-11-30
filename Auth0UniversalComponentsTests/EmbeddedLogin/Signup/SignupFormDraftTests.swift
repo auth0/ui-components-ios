@@ -190,6 +190,8 @@ struct SignupFormDraftTests {
         #expect(draft(bothRequired).returnKey(for: bothRequired[1]) == .continue)
         #expect(draft(bothRequired).nextEditableField(after: bothRequired[0])?.kind == .phone)
         #expect(draft(bothRequired).nextEditableField(after: bothRequired[1]) == nil)
+        #expect(SignupFormDraft.ReturnKey.next.title == "Next")
+        #expect(SignupFormDraft.ReturnKey.continue.title == "Continue")
     }
 
     @Test func returnKey_passesOverAVerifiedFieldAfterIt() {
@@ -223,7 +225,7 @@ struct SignupFormDraftTests {
 
     @Test func skipHint_namesTheFieldThatIsLeftOut() {
         #expect(draft(phoneOptional).skipHint == "Continues without the phone number")
-        #expect(draft(emailOptional).skipHint == "Continues without the email address")
+        #expect(draft(emailOptional).skipHint == "Continues without the email")
         #expect(draft(bothRequired).skipHint == nil)
     }
 
@@ -249,13 +251,13 @@ struct SignupFormDraftTests {
     }
 
     @Test func codeScreen_passesItsSkipWordsOn_andDefaultsToNone() {
-        let skipping = LoginCodeScreen(onVerify: { _ in }, skipTitle: "Not now", onSkip: {},
+        let skipping = LoginCodeScreen(onVerify: { _ in }, skipTitle: "Skip for now", onSkip: {},
                                        skipHint: "Creates your account without verifying your phone number")
-        #expect(skipping.skipTitle == "Not now")
+        #expect(skipping.skipTitle == "Skip for now")
         #expect(skipping.onSkip != nil)
         #expect(skipping.skipHint == "Creates your account without verifying your phone number")
         let plain = LoginCodeScreen(onVerify: { _ in })
-        #expect(plain.skipTitle == "Skip for now", "shown only with onSkip")
+        #expect(plain.skipTitle == nil)
         #expect(plain.onSkip == nil)
         #expect(plain.skipHint == nil)
     }
