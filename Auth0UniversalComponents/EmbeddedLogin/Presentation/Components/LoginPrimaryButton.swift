@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Full-width primary button with an in-place loader.
+/// Full-width primary button with an in-place loader. It grows with large text instead of clipping its title.
 public struct LoginPrimaryButton: View {
     let title: String
     let isLoading: Bool
@@ -28,10 +28,14 @@ public struct LoginPrimaryButton: View {
                     Text(title)
                         .auth0TextStyle(theme.typography.label)
                         .foregroundStyle(theme.colors.text.onPrimary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: theme.sizes.tapTarget)
+            // At least a tap target tall, and taller when large text wraps the title, so it never spills out.
+            .padding(.vertical, theme.spacing.xs)
+            .padding(.horizontal, theme.spacing.xs)
+            .frame(maxWidth: .infinity, minHeight: theme.sizes.tapTarget)
             .background(fill, in: shape)
             .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0.04)],
                                                startPoint: .top, endPoint: .bottom)))

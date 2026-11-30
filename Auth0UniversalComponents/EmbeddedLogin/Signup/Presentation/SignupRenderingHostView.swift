@@ -11,6 +11,13 @@ struct SignupRenderingHostView: View {
 
     /// Held locally so screen changes can be committed inside `withAnimation`.
     @State private var displayed: SignupStep = .loading
+    /// Names `displayed`, and changes only for another screen: a failure after a failure counts as one.
+    @State private var displayedIdentity = ""
+    /// Asks the headings to take VoiceOver's focus, once the new screen is up.
+    @State private var headingFocusRequest = 0
+    @State private var announcement: Task<Void, Never>?
+    /// The requests the screen started, to cancel if it goes away before they end.
+    @State private var requests = RequestTasks()
     @State private var transition = ScreenTransition()
     private let motion = ScreenMotion()
 
@@ -28,7 +35,8 @@ struct SignupRenderingHostView: View {
         ZStack {
             theme.colors.background.layerBase.ignoresSafeArea()
             screen(for: displayed)
-                .id(displayed.identity)
+                .environment(\.screenHeadingFocusRequest, headingFocusRequest)
+                .id(displayedIdentity)
                 .transition(transition.transition)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -40,9 +48,16 @@ struct SignupRenderingHostView: View {
         .task { await coordinator.send(.start) }
         .onAppear {
             displayed = coordinator.step
+            displayedIdentity = coordinator.step.screenIdentity(failures: coordinator.failureCount)
             transition.start(at: displayed.depth)
         }
+        .onDisappear {
+            requests.cancelAll()
+            announcement?.cancel()
+        }
         .onChangeCompat(of: coordinator.step) { syncDisplay(to: $0) }
+        // A failure that says what the last one said is still a new screen.
+        .onChangeCompat(of: coordinator.failureCount) { _ in syncDisplay(to: coordinator.step) }
     }
 
     // MARK: Screens
@@ -56,17 +71,27 @@ struct SignupRenderingHostView: View {
         case let .collectIdentifier(kind):
             identifierScreen(kind)
 
+        case let .collectForm(form):
+            formScreen(form)
+
         case let .chooseDelivery(choice):
             LoginCodeDeliveryScreen(sentTo: choice.challenge.sentTo ?? choice.identifier.value,
                                     ways: choice.challenge.deliveries, isLoading: coordinator.isSubmitting,
                                     errorMessage: coordinator.inputError?.message(for: choice.identifier.kind),
-                                    onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) })
+                                    onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) },
+                                    skipTitle: choice.canSkip ? "Skip for now" : nil,
+                                    onSkip: choice.canSkip ? { send(.skip) } : nil,
+                                    skipHint: choice.canSkip ? choice.identifier.kind.skipHint : nil)
 
         case let .collectCode(code):
-            LoginCodeScreen(subtitle: code.subtitle, subtitleLineLimit: nil, isLoading: coordinator.isSubmitting,
+            LoginCodeScreen(title: code.identifier.kind.codeTitle, subtitle: code.subtitle, subtitleLineLimit: nil,
+                            fieldLabel: code.identifier.kind.codeFieldLabel, isLoading: coordinator.isSubmitting,
                             errorMessage: coordinator.inputError?.message(for: code.identifier.kind),
                             isCodeExpired: code.isExpired, onVerify: { send(.submitCode($0)) },
-                            onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
+                            onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle,
+                            skipTitle: code.canSkip ? "Skip for now" : nil,
+                            onSkip: code.canSkip ? { send(.skip) } : nil,
+                            skipHint: code.canSkip ? code.identifier.kind.skipHint : nil)
 
         case .authenticated:
             LoginSuccessScreen()
@@ -77,8 +102,17 @@ struct SignupRenderingHostView: View {
 
         case let .failed(message, canRetry):
             LoginErrorScreen(message: message, title: "Sign-up couldn't be completed.",
-                             retryTitle: canRetry ? "Try again" : "Start over") { send(canRetry ? .retry : .restart) }
+                             retryTitle: canRetry ? "Try again" : "Start over",
+                             onRetry: { send(canRetry ? .retry : .restart) },
+                             secondaryTitle: coordinator.canBypassFailure ? bypassTitle : nil,
+                             onSecondary: coordinator.canBypassFailure ? { send(.skip) } : nil,
+                             isSecondaryLoading: coordinator.isSubmitting)
         }
+    }
+
+    /// What the way out of a failed optional identifier says.
+    private var bypassTitle: String {
+        "Continue without \(coordinator.entered.map { "the \($0.kind.fullNoun)" } ?? "it")"
     }
 
     /// The login's own entry screen for the kind's field, with sign-up's words.
@@ -94,30 +128,58 @@ struct SignupRenderingHostView: View {
                               })
     }
 
+    /// The form for a sign-up with more than one identifier. Skip for now sends the values without the optional field,
+    /// which the form leaves out of what it hands over.
+    private func formScreen(_ form: SignupFormStep) -> some View {
+        SignupFormScreen(fields: form.fields.map { field in
+                             SignupFormField(kind: field.kind, isRequired: field.isRequired, initialValue: field.value,
+                                             isLocked: field.isLocked,
+                                             errorMessage: formError(for: field)?.message(for: field.kind))
+                         },
+                         isLoading: coordinator.isSubmitting,
+                         onContinue: { send(.submitForm($0)) }, onSkip: { send(.submitForm($0)) })
+    }
+
+    /// A failure of the value just sent, or the server's word on one that was sent for the user.
+    private func formError(for field: SignupFormStep.Field) -> SignupFailure? {
+        coordinator.entered?.kind == field.kind ? coordinator.inputError ?? field.error : field.error
+    }
+
     // MARK: Transitions
 
     /// A new screen animates as push or pop; a change inside the same screen updates in place (keeps focus).
     private func syncDisplay(to target: SignupStep) {
-        guard target.identity != displayed.identity else {
+        let identity = target.screenIdentity(failures: coordinator.failureCount)
+        guard identity != displayedIdentity else {
             displayed = target
             return
         }
         transition.move(to: target.depth)
-        withAnimation(motion.animation) { displayed = target }
+        withAnimation(motion.animation) {
+            displayed = target
+            displayedIdentity = identity
+        }
         announceScreenChange(to: target)
     }
 
-    /// Moves VoiceOver to the new screen. The failure and success screens have no field to take focus, so
-    /// without this it stays on a control that is gone, and an outcome is never read out.
+    /// Moves VoiceOver to the new screen's heading, and then reads what the heading doesn't say. Both wait for the new
+    /// screen to be on the screen, since until then there is no heading to move to, and an announcement made before
+    /// it is often dropped. Without this, VoiceOver stays on a control that is gone, or lands on Back.
     private func announceScreenChange(to step: SignupStep) {
-        #if canImport(UIKit)
-        UIAccessibility.post(notification: .screenChanged, argument: nil)
-        switch step {
-        case let .failed(message, _): UIAccessibility.post(notification: .announcement, argument: message)
-        case .unavailable: UIAccessibility.post(notification: .announcement, argument: "Sign-up isn't available")
-        case .authenticated: UIAccessibility.post(notification: .announcement, argument: "You're signed in")
-        default: break
+        announcement?.cancel()
+        announcement = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            headingFocusRequest += 1
+            if let spoken = step.spokenAfterHeading { Self.announce(spoken) }
         }
+    }
+
+    /// Queued behind what VoiceOver is saying (the heading it just moved to), instead of cutting it off.
+    private static func announce(_ text: String) {
+        #if canImport(UIKit)
+        let queued = NSAttributedString(string: text, attributes: [.accessibilitySpeechQueueAnnouncement: true])
+        UIAccessibility.post(notification: .announcement, argument: queued)
         #endif
     }
 
@@ -136,17 +198,40 @@ struct SignupRenderingHostView: View {
     }
 
     private func send(_ event: SignupEvent) {
-        Task { await coordinator.send(event) }
+        requests.run { [coordinator] in await coordinator.send(event) }
     }
 }
 
-private extension SignupStep {
-    /// Names the screen, ignoring what it carries, so a change in its payload doesn't transition.
+/// The requests a screen started and that haven't ended, so they can be cancelled when it goes away: a request that
+/// outlives its screen would still hand the app credentials.
+@MainActor
+private final class RequestTasks {
+    private var tasks: [UUID: Task<Void, Never>] = [:]
+
+    func run(_ work: @escaping @MainActor () async -> Void) {
+        let id = UUID()
+        tasks[id] = Task { [weak self] in
+            await work()
+            self?.tasks[id] = nil
+        }
+    }
+
+    func cancelAll() {
+        tasks.values.forEach { $0.cancel() }
+        tasks = [:]
+    }
+}
+
+extension SignupStep {
+    /// Names the screen, ignoring what it carries, so a change in its payload doesn't transition. A code screen is
+    /// named for its identifier, so the second of two code screens is a new screen: the first one's digits, cooldown
+    /// and focus don't carry over, and VoiceOver is told.
     var identity: String {
         switch self {
         case .loading: return "loading"
         case let .collectIdentifier(kind): return "identifier.\(kind)"
-        case .collectCode: return "code"
+        case .collectForm: return "form"
+        case let .collectCode(code): return "code.\(code.identifier.kind)"
         case .chooseDelivery: return "delivery"
         case .authenticated: return "authenticated"
         case .unavailable: return "unavailable"
@@ -154,11 +239,18 @@ private extension SignupStep {
         }
     }
 
+    /// `identity`, with the count of failures for a failure screen, so one that follows another (the same words, again)
+    /// is a new screen.
+    func screenIdentity(failures: Int) -> String {
+        if case .failed = self { return "\(identity).\(failures)" }
+        return identity
+    }
+
     /// Compared across a change to pick a push (deeper) or pop (shallower).
     var depth: Int {
         switch self {
         case .loading: return 0
-        case .collectIdentifier: return 1
+        case .collectIdentifier, .collectForm: return 1
         case .chooseDelivery: return 2
         case .collectCode: return 3
         case .authenticated, .unavailable, .failed: return 4

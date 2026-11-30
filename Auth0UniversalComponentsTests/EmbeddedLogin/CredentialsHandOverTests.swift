@@ -45,6 +45,44 @@ struct CredentialsHandOverTests {
         #expect(throws: Refused()) { try sut.deliver(credentials: Credentials()) }
     }
 
+    // MARK: Delivering once
+
+    @Test func aHandOverThatDeliversOnce_refusesASecondDelivery() throws {
+        var calls = 0
+        let sut = CredentialsHandOver({ _ in calls += 1 }, deliversOnce: true)
+
+        try sut.deliver(credentials: Credentials(accessToken: "first"))
+
+        #expect(throws: CredentialsNotSavedError()) { try sut.deliver(credentials: Credentials(accessToken: "second")) }
+        #expect(calls == 1, "the app's closure isn't called a second time")
+    }
+
+    @Test func aRefusalByTheApp_doesNotUseUpTheOneDelivery() throws {
+        var refuse = true
+        var received: [String] = []
+        let sut = CredentialsHandOver({ credentials in
+            if refuse { throw Refused() }
+            received.append(credentials.accessToken)
+        }, deliversOnce: true)
+
+        #expect(throws: Refused()) { try sut.deliver(credentials: Credentials(accessToken: "first")) }
+        refuse = false
+        try sut.deliver(credentials: Credentials(accessToken: "second"))
+
+        #expect(received == ["second"])
+    }
+
+    /// The login's hand-over isn't limited: an app can keep the view and sign in again.
+    @Test func byDefault_everyDeliveryReachesTheApp() throws {
+        var calls = 0
+        let sut = CredentialsHandOver { _ in calls += 1 }
+
+        try sut.deliver(credentials: Credentials())
+        try sut.deliver(credentials: Credentials())
+
+        #expect(calls == 2)
+    }
+
     // MARK: The email-code sign-in
 
     private func signIn(through handOver: CredentialsHandOver) async -> LoginFlowCoordinator {

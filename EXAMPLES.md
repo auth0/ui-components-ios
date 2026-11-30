@@ -234,7 +234,7 @@ struct CreateAccountScreen: View {
 ```
 
 - `EmbeddedLoginView` already links to this flow when the tenant offers sign-up, so a button of your own is only needed to start sign-up from somewhere else.
-- The server decides what it asks for. A connection that requires something this view can't ask for yet, such as two identifiers, shows "Sign-up isn't available".
+- The server decides what it asks for. A connection that requires something this view can't ask for yet shows "Sign-up isn't available".
 - If the email already has an account, the server signs that user in, and `onAuthenticated` is called the same way.
 - A wrong code stays on the code screen. Too many wrong codes, or too many codes requested, end the sign-up with **Start over**.
 
@@ -245,6 +245,20 @@ The same `EmbeddedSignupView` signs a user up with a phone number when the conne
 - A connection that requires a phone number and allows an email starts on the phone number.
 - A code that timed out stays on the screen with "The code expired. Send a new one to continue." and **Resend Code** comes on at once. A new code starts the sign-up again for the same number, so the user doesn't type it again.
 - A number the server rejects stays on the entry screen with "Please enter a valid phone number."
+
+### Sign up with an Email and a Phone Number
+
+When the connection asks for both, the same `EmbeddedSignupView` shows one form with an **Email** and a **Phone number** field, nothing changes in your code. Each field is marked `*` (required) or "(Optional)". **Continue** is on once every required field is valid and any optional one that is filled is valid too.
+
+- Continue sends the first identifier (required before optional, email before phone) and asks for its code. The other is held on the device: once the code is verified it is sent without a tap, and its code is asked for next. A phone that takes both a text and a call asks which first.
+- The account is created when the server says every required identifier is verified, and the credentials go to `onAuthenticated` once. If the optional one is left empty, that is right after the first code.
+- **Skip for now** on the form goes on without the optional field. On the code screen of an optional identifier, and on the screen that asks whether to get an optional phone number's code by text or by call, it creates the account at once, and the identifier stays unverified. A required identifier never has it.
+- **Edit** (or Back) on a code screen returns to the form with what was typed. A verified identifier is read-only there and is never sent again; only a value that changed is sent, and when nothing did, Continue returns to the code screen it left without sending anything.
+- A value the server turns down when it is sent for the user brings them back to the form, with the message under the field.
+- If an Edit reaches the server (the new value is sent) and its code can't be sent or the server turns the value down, the code the user had is gone: typing the old value back sends it again instead of returning to the old code screen. A lost connection before the server answers keeps the code the user holds.
+- Each code screen names what it verifies ("Verify your email", "Verify your phone number"), so the second code screen is a new screen for VoiceOver, which moves to its heading.
+- If the optional identifier fails after the required one is verified (a lost connection when it is sent, when its code is sent by text or call, or when its code is checked), the error screen offers **Try again** and **Continue without the phone number** (or **email address**). The second creates the account without it, and keeps its button, with a spinner, while it runs. It is never offered for a required identifier, for a failure that ends the sign-up (which only offers **Start over**), or when creating the account is what failed (**Try again** creates it).
+- If the code of the second identifier times out after the first was verified, the sign-up ends with **Start over**, since a new code would start it again.
 
 ### Sign in with a Phone Number
 
@@ -610,7 +624,7 @@ struct CustomCodeStep: View {
 
 The other screens and building blocks are also public and work the same way:
 
-- **Screens:** `LoginLoadingScreen`, `LoginErrorScreen`, `LoginSuccessScreen`, `LoginNoMethodsScreen`.
+- **Screens:** `LoginLoadingScreen`, `LoginErrorScreen`, `LoginSuccessScreen`, `LoginNoMethodsScreen`. `LoginErrorScreen` can show a second, quieter action under **Try again**: pass `secondaryTitle` and `onSecondary` (both `nil` by default, which hides it), and `isSecondaryLoading` while its request runs, which puts a spinner on it and turns **Try again** off. It scrolls when the text is large.
 - **Building blocks:** `LoginScreenHeader` (with `isEditEnabled`), `LoginInputField`, `LoginCodeField` (with `isEnabled`), `LoginPrimaryButton`, `LoginResendButton` (with `isAvailableNow`).
 
 ## Toast

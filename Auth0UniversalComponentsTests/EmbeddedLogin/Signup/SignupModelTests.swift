@@ -21,9 +21,12 @@ import Testing
         #expect(offer((.email, false), (.phone, true)).required == [.phone])
     }
 
+    @Test func twoRequired_areSupported() {
+        #expect(offer((.email, true), (.phone, true)).isSupported)
+    }
+
     @Test(arguments: [
         [(IdentifierType.username, true)],                    // a kind with no screens
-        [(IdentifierType.email, true), (.phone, true)],       // two required: not before several are supported
         [(IdentifierType.email, false)],                      // nothing required
         []
     ] as [[(IdentifierType, Bool)]])

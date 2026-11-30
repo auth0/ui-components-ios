@@ -22,7 +22,7 @@ public struct EmbeddedSignupView: View {
                 onAuthenticated: @escaping @MainActor (Credentials) throws -> Void) {
         self.connection = connection
         self.onAuthenticated = onAuthenticated
-        _handOver = StateObject(wrappedValue: CredentialsHandOver(onAuthenticated))
+        _handOver = StateObject(wrappedValue: CredentialsHandOver(onAuthenticated, deliversOnce: true))
     }
 
     public var body: some View {

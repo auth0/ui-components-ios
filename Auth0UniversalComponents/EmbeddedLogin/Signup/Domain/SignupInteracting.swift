@@ -4,6 +4,9 @@ protocol SignupInteracting {
     /// Opens a sign-up: `authorize`, then `signup()`. Throws `SignupUnavailable` when the connection offers none this
     /// flow can finish.
     func open() async throws -> SignupMenu
+    /// Which identifiers the sign-up asks for, and which are required. Read from the first answer by `open()`, so it
+    /// is empty until then.
+    var roles: SignupRoles { get }
     func identify(_ identifier: SignupIdentifierValue) async throws -> SignupMenu
     /// Sends a code the way given. A code sent again is the same call.
     func sendCode(_ challenge: SignupChallenge, via delivery: CodeDelivery) async throws

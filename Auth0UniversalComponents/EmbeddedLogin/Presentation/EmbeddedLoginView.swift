@@ -71,8 +71,13 @@ public struct EmbeddedLoginView: View {
                                                     offersSignup: signup == .offered),
             additionalStep: additionalStep,
             makeSignup: signup == .offered ? { backToLogin in
+                // One sign-up hands over once, whatever the login does with the same closure afterwards.
                 AnyView(SignupRenderingHostView(
-                    interactor: Auth0SignupInteractor(credentialsDelivery: handOver, connection: connection),
+                    interactor: Auth0SignupInteractor(
+                        credentialsDelivery: CredentialsHandOver({ [handOver] in
+                            try handOver.deliver(credentials: $0)
+                        }, deliversOnce: true),
+                        connection: connection),
                     backToLogin: backToLogin))
             } : nil)
     }

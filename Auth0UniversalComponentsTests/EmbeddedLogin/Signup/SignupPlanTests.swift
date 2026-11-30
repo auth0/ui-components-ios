@@ -20,12 +20,6 @@ import Testing
                               SignupIdentifier(type: .phone, isRequired: phone)])
     }
 
-    /// The roles the first answer carries, as the interactor reads them.
-    private func readRoles(in actions: [NextAction]) -> SignupRoles? {
-        for case let .signup(identifiers) in actions { return SignupRoles(identifiers) }
-        return nil
-    }
-
     private func menu(_ actions: [NextAction], roles: SignupRoles) -> SignupMenu {
         SignupMenu(actions, preferring: roles.required)
     }
@@ -34,7 +28,7 @@ import Testing
 
     @Test func bothRequired_replaysTheServersListsStepByStep() throws {
         let initial = [offer(email: true, phone: true), .identifyEmail, .identifyPhone]
-        let roles = try #require(readRoles(in: initial))
+        let roles = try #require(SignupOffer(in: initial)).roles
         #expect(roles == SignupRoles(required: [.email, .phone]))
 
         // open: Continue sends the first value, the other is held
@@ -78,7 +72,7 @@ import Testing
 
     @Test func emailRequired_phoneOptionalAndLeftEmpty_confirmsRightAfterTheEmail() throws {
         let initial = [offer(email: true, phone: false), .identifyEmail, .identifyPhone]
-        let roles = try #require(readRoles(in: initial))
+        let roles = try #require(SignupOffer(in: initial)).roles
         #expect(roles == SignupRoles(required: [.email], optional: [.phone]))
 
         var held = SignupForm.queue([email, SignupIdentifierValue(kind: .phone, value: "")], roles: roles)
@@ -94,7 +88,7 @@ import Testing
 
     @Test func emailRequired_phoneOptionalAndHeld_sendsThePhone_thenConfirmsAfterItsCode() throws {
         let initial = [offer(email: true, phone: false), .identifyEmail, .identifyPhone]
-        let roles = try #require(readRoles(in: initial))
+        let roles = try #require(SignupOffer(in: initial)).roles
 
         var held = SignupForm.queue([phone, email], roles: roles)
         #expect(held == [email, phone])
@@ -117,7 +111,7 @@ import Testing
 
     @Test func emailOptional_phoneRequired_startsOnThePhone() throws {
         let initial = [offer(email: false, phone: true), .identifyEmail, .identifyPhone]
-        let roles = try #require(readRoles(in: initial))
+        let roles = try #require(SignupOffer(in: initial)).roles
         let queue = SignupForm.queue([email, phone], roles: roles)
         #expect(queue == [phone, email])
         // the server lists the email first; the sign-up still asks for what it requires
