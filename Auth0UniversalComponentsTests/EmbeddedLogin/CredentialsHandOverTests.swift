@@ -83,6 +83,58 @@ struct CredentialsHandOverTests {
         #expect(calls == 2)
     }
 
+    // MARK: A sign-up opened from the login
+
+    @Test func aSignupHandOver_deliversToTheLoginsCurrentClosure() throws {
+        var received: [String] = []
+        let login = CredentialsHandOver { received.append("login:\($0.accessToken)") }
+        let signup = login.forSignup()
+
+        try signup.deliver(credentials: Credentials(accessToken: "at"))
+
+        #expect(received == ["login:at"])
+    }
+
+    @Test func aSignupHandOver_refusesASecondDelivery() throws {
+        var count = 0
+        let login = CredentialsHandOver { _ in count += 1 }
+        let signup = login.forSignup()
+
+        try signup.deliver(credentials: Credentials(accessToken: "first"))
+        #expect(throws: CredentialsNotSavedError.self) {
+            try signup.deliver(credentials: Credentials(accessToken: "second"))
+        }
+        #expect(count == 1)
+        // The login's own hand-over still delivers: only the sign-up's is once only.
+        try login.deliver(credentials: Credentials(accessToken: "login"))
+        #expect(count == 2)
+    }
+
+    @Test func aSignupHandOver_forwardsAccountCreated_toTheLogin() {
+        var created = 0
+        let login = CredentialsHandOver { _ in }
+        login.onAccountCreated = { created += 1 }
+
+        login.forSignup().accountCreated()
+
+        #expect(created == 1)
+    }
+
+    /// The view replaces the login's closures on every render, after the sign-up's hand-over was made.
+    @Test func aSignupHandOver_usesClosuresTheAppReplacedAfterItWasMade() throws {
+        var calls: [String] = []
+        let login = CredentialsHandOver { _ in calls.append("old handler") }
+        login.onAccountCreated = { calls.append("old created") }
+        let signup = login.forSignup()
+
+        login.handler = { _ in calls.append("new handler") }
+        login.onAccountCreated = { calls.append("new created") }
+        try signup.deliver(credentials: Credentials(accessToken: "at"))
+        signup.accountCreated()
+
+        #expect(calls == ["new handler", "new created"])
+    }
+
     // MARK: The email-code sign-in
 
     private func signIn(through handOver: CredentialsHandOver) async -> LoginFlowCoordinator {

@@ -79,13 +79,9 @@ public struct EmbeddedLoginView: View {
                                                     offersSignup: signup == .offered),
             additionalStep: additionalStep,
             makeSignup: signup == .offered ? { backToLogin in
-                // One sign-up hands over once, whatever the login does with the same closure afterwards.
-                let signupHandOver = CredentialsHandOver({ [handOver] in try handOver.deliver(credentials: $0) },
-                                                         deliversOnce: true)
-                // Through the login's hand-over, so the app's latest closure is the one told.
-                signupHandOver.onAccountCreated = { [handOver] in handOver.accountCreated() }
-                return AnyView(SignupRenderingHostView(
-                    interactor: Auth0SignupInteractor(credentialsDelivery: signupHandOver, connection: connection),
+                AnyView(SignupRenderingHostView(
+                    interactor: Auth0SignupInteractor(credentialsDelivery: handOver.forSignup(),
+                                                      connection: connection),
                     backToLogin: backToLogin))
             } : nil)
     }

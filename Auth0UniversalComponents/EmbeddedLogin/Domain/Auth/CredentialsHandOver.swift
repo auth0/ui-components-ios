@@ -33,3 +33,13 @@ final class CredentialsHandOver: ObservableObject, CredentialsDelivering {
         onAccountCreated?()
     }
 }
+
+extension CredentialsHandOver {
+    /// A hand-over for one sign-up opened from the login: it delivers once only, and goes through this one, so the
+    /// app's latest closures (`handler` and `onAccountCreated`, replaced on every render) are the ones called.
+    func forSignup() -> CredentialsHandOver {
+        let signup = CredentialsHandOver({ [self] in try self.deliver(credentials: $0) }, deliversOnce: true)
+        signup.onAccountCreated = { [self] in self.accountCreated() }
+        return signup
+    }
+}
