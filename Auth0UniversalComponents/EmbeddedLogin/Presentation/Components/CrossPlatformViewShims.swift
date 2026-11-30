@@ -126,27 +126,4 @@ extension View {
         self
         #endif
     }
-
-    /// A button over the keyboard that does what Return does, for a keypad that has no Return key (the phone keypad).
-    /// Shown only while `isShown`, since the keyboard's toolbar belongs to the whole screen. Nothing when `title` is
-    /// `nil`, and on macOS and visionOS, which have no keyboard toolbar.
-    @ViewBuilder
-    func keyboardReturnButton(_ title: String?, isShown: Bool, action: @escaping () -> Void) -> some View {
-        #if os(iOS)
-        if let title {
-            self.toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    if isShown {
-                        Spacer()
-                        Button(title, action: action)
-                    }
-                }
-            }
-        } else {
-            self
-        }
-        #else
-        self
-        #endif
-    }
 }

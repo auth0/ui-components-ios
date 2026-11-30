@@ -190,8 +190,6 @@ struct SignupFormDraftTests {
         #expect(draft(bothRequired).returnKey(for: bothRequired[1]) == .continue)
         #expect(draft(bothRequired).nextEditableField(after: bothRequired[0])?.kind == .phone)
         #expect(draft(bothRequired).nextEditableField(after: bothRequired[1]) == nil)
-        #expect(SignupFormDraft.ReturnKey.next.title == "Next")
-        #expect(SignupFormDraft.ReturnKey.continue.title == "Continue")
     }
 
     @Test func returnKey_passesOverAVerifiedFieldAfterIt() {

@@ -21,17 +21,17 @@ public struct LoginPrimaryButton: View {
         Button {
             if !isLoading { action() }
         } label: {
-            ZStack {
-                if isLoading {
-                    Auth0Loader(tintColor: theme.colors.text.onPrimary)
-                } else {
-                    Text(title)
-                        .auth0TextStyle(theme.typography.label)
-                        .foregroundStyle(theme.colors.text.onPrimary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+            // The title always sizes the button, hidden while loading; the loader sits over it, so the button keeps
+            // its size when the loader appears.
+            Text(title)
+                .auth0TextStyle(theme.typography.label)
+                .foregroundStyle(theme.colors.text.onPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(isLoading ? 0 : 1)
+                .overlay {
+                    if isLoading { Auth0Loader(tintColor: theme.colors.text.onPrimary) }
                 }
-            }
             // At least a tap target tall, and taller when large text wraps the title, so it never spills out.
             .padding(.vertical, theme.spacing.xs)
             .padding(.horizontal, theme.spacing.xs)

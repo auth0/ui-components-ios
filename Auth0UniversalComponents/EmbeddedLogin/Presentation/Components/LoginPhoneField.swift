@@ -19,9 +19,6 @@ struct LoginPhoneField: View {
     var isLocked = false
     /// A request is on its way: taps and edits are ignored in the number, but it keeps its focus.
     var ignoresInput = false
-    /// The words of a button over the keyboard that does what Return does ("Next", "Continue"). The phone keypad has
-    /// no Return key. `nil` adds no button. It shows only while this field has the focus, and only on iOS.
-    var returnKeyTitle: String?
 
     @Environment(\.auth0Theme) private var theme
     @State private var isPickerVisible = false
@@ -55,7 +52,6 @@ struct LoginPhoneField: View {
                     .allowsHitTesting(!ignoresInput)
                     .accessibilityLabel(accessibilityLabel ?? LoginChannel.phone.fieldLabel)
                     .accessibilityValue(LoginFieldErrors.accessibilityValue(text: number, error: error))
-                    .keyboardReturnButton(returnKeyTitle, isShown: isFocused.wrappedValue, action: onSubmit)
             }
         }
     }
