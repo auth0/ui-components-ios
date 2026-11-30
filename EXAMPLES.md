@@ -259,6 +259,38 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 - Each code screen names what it verifies ("Verify your email", "Verify your phone number"), so the second code screen is a new screen for VoiceOver, which moves to its heading.
 - If the optional identifier fails after the required one is verified (a lost connection when it is sent, when its code is sent by text or call, or when its code is checked), the error screen offers **Try again** and **Continue without the phone number** (or **email address**). The second creates the account without it, and keeps its button, with a spinner, while it runs. It is never offered for a required identifier, for a failure that ends the sign-up (which only offers **Start over**), or when creating the account is what failed (**Try again** creates it).
 - If the code of the second identifier times out after the first was verified, the sign-up ends with **Start over**, since a new code would start it again.
+- When the first code is verified and the other identifier's screen comes next, a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once.
+
+### Say "Account created" on Your Next Screen
+
+The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and show the toast yourself. It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, and not when `onAuthenticated` threw.
+
+Keep the message somewhere both screens can reach, and show it with `.auth0Toast(_:edge:)` on the screen the user lands on. A toast set while that screen is being pushed appears once it is on screen:
+
+```swift
+@MainActor
+final class ToastCenter: ObservableObject {
+    @Published var message: Auth0ToastMessage?
+}
+
+// The signed-in screen:
+struct HomeScreen: View {
+    @EnvironmentObject private var toasts: ToastCenter
+
+    var body: some View {
+        content
+            .auth0Toast($toasts.message)
+    }
+}
+
+// The sign-up, below the same `.environmentObject(toastCenter)`:
+EmbeddedSignupView(connection: "Username-Password-Authentication", onAccountCreated: {
+    toasts.message = Auth0ToastMessage("Account created")
+}, onAuthenticated: { credentials in
+    try credentialsManager.store(credentials: credentials)
+    router.navigate(to: .home)    // push the signed-in screen
+})
+```
 
 ### Sign in with a Phone Number
 

@@ -27,6 +27,10 @@ final class SignupFlowCoordinator: ObservableObject {
     /// screen offers to go on without it, besides trying again. It stays while that request runs, so its button shows
     /// the progress. Never for a failure that ended the sign-up.
     @Published private(set) var canBypassFailure = false
+    /// Set when a verified code leads to another identifier's screen, for that screen to say the code was accepted.
+    /// Not when the code leads straight to the account, and never with a single identifier. Set by the extension for
+    /// more than one identifier, and wiped here, nowhere else.
+    @Published var verifiedNotice: SignupVerifiedNotice?
     /// What the user last submitted. Pre-fills its screen when they come back to it.
     private(set) var entered: SignupIdentifierValue?
     /// The kind of what the user last submitted; the email's until they have submitted anything.
@@ -61,6 +65,8 @@ final class SignupFlowCoordinator: ObservableObject {
     /// A code is verified and what follows it isn't done: a lost connection leaves the sign-up here, so "Try again"
     /// goes on from the verified code instead of asking for it again.
     var planPending = false
+    /// The kind whose code was accepted last, for the notice on the screen that follows it.
+    var lastVerified: SignupIdentifierKind?
     var hasSeveralIdentifiers: Bool { roles.all.count > 1 }
 
     init(interactor: SignupInteracting) {
@@ -115,6 +121,8 @@ final class SignupFlowCoordinator: ObservableObject {
         retryStep = nil
         accountPending = false
         planPending = false
+        lastVerified = nil
+        verifiedNotice = nil
         held = []
         sent = []
         verified = []
@@ -204,9 +212,10 @@ final class SignupFlowCoordinator: ObservableObject {
         case let .next(menu):
             guard hasSeveralIdentifiers else { return try await advance(after: menu) }
             verified.insert(current.identifier.kind)
+            lastVerified = current.identifier.kind
             lastMenu = menu
             planPending = true
-            return try await continueAfterVerifiedCode()
+            return noticingVerified(try await continueAfterVerifiedCode())
         }
     }
 
@@ -306,7 +315,7 @@ final class SignupFlowCoordinator: ObservableObject {
         } else if planPending {
             retryStep = nil
             step = .loading
-            await request { _ in try await self.continueAfterVerifiedCode() }
+            await request { _ in self.noticingVerified(try await self.continueAfterVerifiedCode()) }
         } else if let retryStep {
             self.retryStep = nil
             // The form comes back with what was typed, not as it was when the request started.

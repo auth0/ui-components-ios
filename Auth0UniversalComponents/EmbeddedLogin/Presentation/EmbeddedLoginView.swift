@@ -28,6 +28,7 @@ public struct EmbeddedLoginView: View {
     private let connection: String?
     private let preference: EmbeddedLoginPreference
     private let signup: EmbeddedLoginSignup
+    private let onAccountCreated: (@MainActor () -> Void)?
     private let onAuthenticated: @MainActor (Credentials) throws -> Void
     private let mfa: MfaConfiguration
     @StateObject private var additionalStep: EmbeddedMfaStep
@@ -41,16 +42,22 @@ public struct EmbeddedLoginView: View {
     ///   - signup: Whether the first screen links to sign-up when the tenant offers it. The default does; pass
     ///     `.hidden` to keep the login to signing in. How the first screen looks is set with `embeddedEntry(_:)`.
     ///   - mfa: Copy, screens and presentation for the MFA steps. The defaults need no configuration.
+    ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of an
+    ///     account the user just created from the "Sign up" link, so the app can say so on its next screen, for
+    ///     example with an "Account created" toast (`auth0Toast(_:edge:)`). Not called when the user signs in, or
+    ///     when sign-up finds an existing account and signs that user in. `nil`, the default, is told nothing.
     ///   - onAuthenticated: Called on the main actor, once, with the credentials as soon as the user is signed in,
     ///     after any additional step. Store them where your app keeps its session, for example with Auth0.swift's
     ///     `CredentialsManager`. If the closure throws, the user sees the "couldn't save" error screen and can start
     ///     again; nothing is kept by the SDK. Call `clear()` on the manager first when replacing an earlier session.
     public init(connection: String? = nil, preference: EmbeddedLoginPreference = .server,
                 signup: EmbeddedLoginSignup = .offered, mfa: MfaConfiguration = MfaConfiguration(),
+                onAccountCreated: (@MainActor () -> Void)? = nil,
                 onAuthenticated: @escaping @MainActor (Credentials) throws -> Void) {
         self.connection = connection
         self.preference = preference
         self.signup = signup
+        self.onAccountCreated = onAccountCreated
         self.onAuthenticated = onAuthenticated
         self.mfa = mfa
         _additionalStep = StateObject(wrappedValue: EmbeddedMfaStep(configuration: mfa))
@@ -64,6 +71,7 @@ public struct EmbeddedLoginView: View {
         additionalStep.errorHandler = mfaErrorHandler?.perform
         additionalStep.configuration = mfa
         handOver.handler = { [onAuthenticated] credentials in try onAuthenticated(credentials) }
+        handOver.onAccountCreated = onAccountCreated
         return LoginRenderingHostView(
             interactor: Auth0EmbeddedAuthInteractor(credentialsDelivery: handOver, connection: connection,
                                                     preference: preference,
@@ -72,12 +80,12 @@ public struct EmbeddedLoginView: View {
             additionalStep: additionalStep,
             makeSignup: signup == .offered ? { backToLogin in
                 // One sign-up hands over once, whatever the login does with the same closure afterwards.
-                AnyView(SignupRenderingHostView(
-                    interactor: Auth0SignupInteractor(
-                        credentialsDelivery: CredentialsHandOver({ [handOver] in
-                            try handOver.deliver(credentials: $0)
-                        }, deliversOnce: true),
-                        connection: connection),
+                let signupHandOver = CredentialsHandOver({ [handOver] in try handOver.deliver(credentials: $0) },
+                                                         deliversOnce: true)
+                // Through the login's hand-over, so the app's latest closure is the one told.
+                signupHandOver.onAccountCreated = { [handOver] in handOver.accountCreated() }
+                return AnyView(SignupRenderingHostView(
+                    interactor: Auth0SignupInteractor(credentialsDelivery: signupHandOver, connection: connection),
                     backToLogin: backToLogin))
             } : nil)
     }

@@ -78,6 +78,8 @@ final class Auth0SignupInteractor: SignupInteracting {
     func confirm() async throws {
         do {
             try deliver(try await client.confirmSignup())
+            // Only here: credentials from a verified code mean the server signed an existing user in.
+            credentialsDelivery.accountCreated()
         } catch let error as EmbeddedAuthError {
             // A continuation here means the tenant wants more than sign-up gave (a second factor, say), which this
             // flow doesn't run. Sending the confirmation again would get the same answer.

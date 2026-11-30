@@ -11,6 +11,8 @@ struct SignupHarness {
     final class Delivered {
         var credentials: [Credentials] = []
         var failsToSave = false
+        /// For each time the app was told an account was created, how many credentials it had by then.
+        var credentialsAtAccountCreated: [Int] = []
     }
 
     static let email = SignupIdentifierValue(kind: .email, value: "sarah.doe@example.com")
@@ -40,6 +42,7 @@ struct SignupHarness {
             if delivered.failsToSave { throw CredentialsNotSavedError() }
             delivered.credentials.append(credentials)
         }
+        handOver.onAccountCreated = { delivered.credentialsAtAccountCreated.append(delivered.credentials.count) }
         let interactor = Auth0SignupInteractor(client: client, credentialsDelivery: handOver, connection: connection)
         gate = SuspendableSignupInteractor(interactor)
         sut = SignupFlowCoordinator(interactor: gate)

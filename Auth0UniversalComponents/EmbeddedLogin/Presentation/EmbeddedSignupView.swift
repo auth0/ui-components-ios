@@ -7,20 +7,28 @@ import SwiftUI
 ///
 /// The SDK stores nothing. When the account is created, the credentials go to `onAuthenticated`, once, and keeping
 /// them is the app's job. If the email or number already has an account, the server signs that user in instead, and
-/// `onAuthenticated` is called the same way.
+/// `onAuthenticated` is called the same way. To say "Account created" on the app's next screen, pass
+/// `onAccountCreated`: it is called only for a new account.
 public struct EmbeddedSignupView: View {
     private let connection: String?
+    private let onAccountCreated: (@MainActor () -> Void)?
     private let onAuthenticated: @MainActor (Credentials) throws -> Void
     @StateObject private var handOver: CredentialsHandOver
 
     /// - Parameters:
     ///   - connection: Connection to authorize against. Required; `nil` shows the error screen.
+    ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of a
+    ///     new account, so the app can say so on its next screen, for example with an "Account created" toast
+    ///     (`auth0Toast(_:edge:)`). Not called when the email or number already had an account and the server signed
+    ///     that user in, or when `onAuthenticated` throws. `nil`, the default, is told nothing.
     ///   - onAuthenticated: Called on the main actor, once, with the credentials as soon as the account is created.
     ///     If the closure throws, the user sees the "couldn't save" error screen and can start again; nothing is kept
     ///     by the SDK.
     public init(connection: String? = nil,
+                onAccountCreated: (@MainActor () -> Void)? = nil,
                 onAuthenticated: @escaping @MainActor (Credentials) throws -> Void) {
         self.connection = connection
+        self.onAccountCreated = onAccountCreated
         self.onAuthenticated = onAuthenticated
         _handOver = StateObject(wrappedValue: CredentialsHandOver(onAuthenticated, deliversOnce: true))
     }
@@ -28,6 +36,7 @@ public struct EmbeddedSignupView: View {
     public var body: some View {
         // Kept current on every update: the app can change its closure after the first appearance.
         handOver.handler = { [onAuthenticated] credentials in try onAuthenticated(credentials) }
+        handOver.onAccountCreated = onAccountCreated
         return SignupRenderingHostView(
             interactor: Auth0SignupInteractor(credentialsDelivery: handOver, connection: connection))
     }

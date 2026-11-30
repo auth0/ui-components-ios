@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the sign-up coordinator asks the screens to show.
 enum SignupStep: Equatable {
     case loading
@@ -72,6 +74,13 @@ struct SignupCodeStep: Equatable {
         copy.isExpired = true
         return copy
     }
+}
+
+/// A code was accepted and the sign-up went on to another identifier's screen, which says so ("Email verified"). Each
+/// one is new, so a second one is shown even for the same kind.
+struct SignupVerifiedNotice: Equatable {
+    let id = UUID()
+    let kind: SignupIdentifierKind
 }
 
 /// What the screens send back.

@@ -16,6 +16,11 @@ struct SignupRenderingHostView: View {
     /// Asks the headings to take VoiceOver's focus, once the new screen is up.
     @State private var headingFocusRequest = 0
     @State private var announcement: Task<Void, Never>?
+    /// "Email verified" and the like, over whichever screen follows: the toast is the host's, so it stays through the
+    /// screen change.
+    @State private var toast: Auth0ToastMessage?
+    /// The coordinator's verified notice last shown, so each is shown once.
+    @State private var shownNotice: UUID?
     /// The requests the screen started, to cancel if it goes away before they end.
     @State private var requests = RequestTasks()
     @State private var transition = ScreenTransition()
@@ -44,6 +49,7 @@ struct SignupRenderingHostView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             LoginNavigationBar(title: "Sign up", isBackEnabled: !coordinator.isSubmitting, onBack: handleBack)
         }
+        .auth0Toast($toast)
         .systemNavigationBarHidden()
         .task { await coordinator.send(.start) }
         .onAppear {
@@ -159,20 +165,42 @@ struct SignupRenderingHostView: View {
             displayed = target
             displayedIdentity = identity
         }
-        announceScreenChange(to: target)
+        announceScreenChange(to: target, alsoSaying: showVerifiedToast())
+    }
+
+    /// Shows the coordinator's verified notice, if it is a new one, over the screen that comes in. Returns its words
+    /// when they are to be read after that screen's heading instead of by the toast, so they are heard once, and
+    /// neither cuts the other off.
+    private func showVerifiedToast() -> String? {
+        guard let notice = coordinator.verifiedNotice, notice.id != shownNotice else { return nil }
+        shownNotice = notice.id
+        let text = notice.kind.verifiedToast
+        var message = Auth0ToastMessage(text)
+        message.isAnnounced = !Self.announcesAfterHeading
+        toast = message
+        return Self.announcesAfterHeading ? text : nil
     }
 
     /// Moves VoiceOver to the new screen's heading, and then reads what the heading doesn't say. Both wait for the new
     /// screen to be on the screen, since until then there is no heading to move to, and an announcement made before
     /// it is often dropped. Without this, VoiceOver stays on a control that is gone, or lands on Back.
-    private func announceScreenChange(to step: SignupStep) {
+    private func announceScreenChange(to step: SignupStep, alsoSaying extra: String? = nil) {
         announcement?.cancel()
         announcement = Task {
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
             headingFocusRequest += 1
-            if let spoken = step.spokenAfterHeading { Self.announce(spoken) }
+            for spoken in [extra, step.spokenAfterHeading].compactMap({ $0 }) { Self.announce(spoken) }
         }
+    }
+
+    /// Whether `announce` reaches VoiceOver on this platform. Where it doesn't, a toast announces itself.
+    private static var announcesAfterHeading: Bool {
+        #if canImport(UIKit)
+        return true
+        #else
+        return false
+        #endif
     }
 
     /// Queued behind what VoiceOver is saying (the heading it just moved to), instead of cutting it off.

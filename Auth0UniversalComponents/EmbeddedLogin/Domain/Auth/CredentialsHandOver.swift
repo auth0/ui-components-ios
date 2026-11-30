@@ -9,6 +9,8 @@ final class CredentialsHandOver: ObservableObject, CredentialsDelivering {
 
     /// The app's closure. Replaced on every render, so a hand-over always reaches the latest one.
     var handler: Handler
+    /// The app's `onAccountCreated`, if it set one. Replaced on every render, like `handler`.
+    var onAccountCreated: (@MainActor () -> Void)?
 
     /// With `deliversOnce`, the app's closure is called for one sign-in only: a second delivery (a request that
     /// outlived its screen, say) is refused as "couldn't be saved". The app's own refusal doesn't count, so the user
@@ -25,5 +27,9 @@ final class CredentialsHandOver: ObservableObject, CredentialsDelivering {
         if deliversOnce && hasDelivered { throw CredentialsNotSavedError() }
         try handler(credentials)
         hasDelivered = true
+    }
+
+    func accountCreated() {
+        onAccountCreated?()
     }
 }

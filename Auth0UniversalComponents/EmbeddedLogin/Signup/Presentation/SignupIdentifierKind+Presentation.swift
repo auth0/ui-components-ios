@@ -30,6 +30,14 @@ extension SignupIdentifierKind {
         }
     }
 
+    /// The toast on the next identifier's screen once this kind's code is accepted.
+    var verifiedToast: String {
+        switch self {
+        case .email: return "Email verified"
+        case .phone: return "Phone number verified"
+        }
+    }
+
     /// What VoiceOver adds after "Skip for now", naming what is left out.
     var skipHint: String { "Creates your account without verifying your \(fullNoun)" }
 }

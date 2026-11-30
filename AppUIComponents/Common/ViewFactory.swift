@@ -34,6 +34,7 @@ struct ViewFactory {
 /// The SDK stores nothing. It hands the credentials to this app, which keeps them where it keeps its session.
 private struct EmbeddedLoginContainerView: View {
     @EnvironmentObject private var router: Router<SampleAppRoute>
+    @EnvironmentObject private var toastCenter: ToastCenter
 
     /// The same default store `WelcomeViewModel` reads from and clears at logout.
     private let credentialsManager = CredentialsManager(authentication: Auth0.authentication())
@@ -46,7 +47,10 @@ private struct EmbeddedLoginContainerView: View {
     }
 
     var body: some View {
-        EmbeddedLoginView(connection: connection) { credentials in
+        EmbeddedLoginView(connection: connection, onAccountCreated: {
+            // Called once Welcome is on its way, after the credentials were stored: Welcome shows it.
+            toastCenter.show("Account created")
+        }, onAuthenticated: { credentials in
             // Replace any earlier session: Auth0.swift keeps its pinned session expiry until `clear()`.
             try? credentialsManager.clear()
             // Throwing shows the SDK's "couldn't save" screen and lets the user start again.
@@ -54,6 +58,6 @@ private struct EmbeddedLoginContainerView: View {
             LoginSession.record(.embedded)
             // A push, like every other way into Welcome. `replaceTop(with:)` swaps with no animation at all.
             router.navigate(to: .welcome)
-        }
+        })
     }
 }
