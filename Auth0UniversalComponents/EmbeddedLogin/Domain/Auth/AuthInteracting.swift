@@ -46,12 +46,35 @@ enum IdentifierOutcome: Equatable {
     }
 }
 
+/// How a one-time code reaches a phone: read from a text message, or spoken in a call.
+enum CodeMethod: CaseIterable, Equatable {
+    case text
+    case voice
+}
+
+/// The ways the number just identified can be sent its code, from what the server listed for it. The user is asked
+/// which only when there is more than one.
+struct DeliveryChoice: Equatable {
+    /// The number as the server masked it (e.g. `(4**)***-*900`).
+    var destination: String?
+    /// At least one, the text first: the first is how the code goes when the user isn't asked.
+    var ways: [CodeMethod]
+}
+
+/// What `startOTP` did: where the code went and how.
+struct CodeSent: Equatable {
+    /// The number as the server masked it (e.g. `(4**)***-*900`), when it says; `nil` for an email, which is shown as
+    /// typed.
+    var destination: String?
+    var method: CodeMethod = .text
+}
+
 /// Failures shown inline on the current input screen. Any other error goes full-screen.
 enum AuthFailure: Error, Equatable {
     case tooManyAttempts
     case invalidCode
     case codeNotSent
-    /// The texted code timed out. Only a new code helps, so the code screen offers Resend straight away.
+    /// The texted or called code timed out. Only a new code helps, so the code screen offers Resend straight away.
     case codeExpired
     /// The code was sent for a sign-in the server has since ended (too many wrong codes, a timeout). Only a new code
     /// helps, so the code screen offers Resend straight away.
@@ -117,10 +140,13 @@ protocol AuthInteracting {
     /// or both with one leading. Nothing is sent to the user: a code is only sent by `startOTP`, which carries on from
     /// here without submitting them again. Throws `AuthFailure.invalidPassword` when a username gets no password step.
     func identify(connection: String, identifier: LoginIdentifier) async throws -> IdentifierOutcome
-    /// Sends a one-time code by email or text message. Returns where it went as the server masked it
-    /// (e.g. `(4**)***-*900`), when it says; `nil` for an email, which is shown as typed.
+    /// How the number just identified can be sent its code; `nil` for an email, or for a number the server has already
+    /// sent a code to.
+    func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice?
+    /// Sends a one-time code by email, text message or voice call. `method` is how a phone gets it; `nil` is the usual:
+    /// a text when the number takes one, else a call. An email has one way and ignores it.
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier) async throws -> String?
+    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod?) async throws -> CodeSent
     /// `.authenticated` means the credentials are already with the app.
     func verifyOTP(code: String) async throws -> AuthProgress
     /// `.authenticated` means the credentials are already with the app.

@@ -12,7 +12,7 @@ final class ScriptedAuthInteractor: AuthInteracting {
 
     enum Request: Equatable {
         case discover
-        case startOTP(connection: String, identifier: LoginIdentifier)
+        case startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod? = nil)
         case verifyOTP(code: String)
         case identify(connection: String, identifier: LoginIdentifier)
         case verifyPassword(String)
@@ -36,6 +36,10 @@ final class ScriptedAuthInteractor: AuthInteracting {
     var startOTPResult: Result<Void, Error>?
     /// What a successful `startOTP` says the code went to (the server's masked number).
     var startOTPSentTo: String?
+    /// How a successful `startOTP` says the code was sent.
+    var startOTPMethod = CodeMethod.text
+    /// What the number just identified offers to choose between; nothing to choose, unless a test says otherwise.
+    var deliveryChoiceResult: DeliveryChoice?
     var verifyOTPResult: Result<AuthProgress, Error>?
     /// What the server offers once it has the email, number or username. A code only, unless a test says otherwise.
     var identifyResult: Result<IdentifierOutcome, Error>? = .success(.codeOffered(canUsePassword: false))
@@ -61,12 +65,14 @@ final class ScriptedAuthInteractor: AuthInteracting {
     }
 
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier) async throws -> String? {
-        receivedRequests.append(.startOTP(connection: connection, identifier: identifier))
+    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod?) async throws -> CodeSent {
+        receivedRequests.append(.startOTP(connection: connection, identifier: identifier, method: method))
         await gate(.startOTP)
         try resolve(startOTPResult, call: "startOTP")
-        return startOTPSentTo
+        return CodeSent(destination: startOTPSentTo, method: startOTPMethod)
     }
+
+    func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice? { deliveryChoiceResult }
 
     func verifyOTP(code: String) async throws -> AuthProgress {
         receivedRequests.append(.verifyOTP(code: code))

@@ -22,7 +22,9 @@ struct LoginFlowCoordinatorTests {
     }
 
     private func startOTPCount(_ interactor: ScriptedAuthInteractor) -> Int {
-        interactor.receivedRequests.filter { $0 == .startOTP(connection: "email", identifier: .email(email)) }.count
+        interactor.receivedRequests.filter {
+            if case let .startOTP("email", identifier, _) = $0 { identifier == .email(email) } else { false }
+        }.count
     }
 
     // MARK: Discovery

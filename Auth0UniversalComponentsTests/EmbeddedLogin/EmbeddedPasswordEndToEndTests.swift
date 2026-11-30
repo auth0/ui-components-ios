@@ -231,11 +231,29 @@ struct ServerOrderEndToEndTests {
 
     @Test func aNumberOfferedATextThenAPassword_isTextedAtOnce() async {
         client.challengePhoneResults = [Fix.needs([Fix.verifySMS])]
-        let sut = await signIn(identifier: .phone(phone), afterIdentify: [Fix.challengePhone(), Fix.verifyPassword])
+        let sut = await signIn(identifier: .phone(phone),
+                               afterIdentify: [Fix.challengePhone(methods: ["text"]), Fix.verifyPassword])
 
         #expect(sut.screen == .collectOTPCode(identifier: .phone(phone), sentTo: "+1***99"))
         #expect(sut.canUsePassword)
         #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: .text))
+    }
+
+    /// A number that takes a text and a call is asked which, with the password still on offer, and nothing is sent
+    /// until Continue.
+    @Test func aNumberThatTakesBoth_isAskedHowToGetTheCode_thenCalled() async {
+        client.challengePhoneResults = [Fix.needs([Fix.verifyVoice])]
+        let sut = await signIn(identifier: .phone(phone), afterIdentify: [Fix.challengePhone(), Fix.verifyPassword])
+
+        #expect(sut.step == .chooseCodeDelivery(
+            identifier: .phone(phone), choice: DeliveryChoice(destination: "(4**)***-*900", ways: [.text, .voice]),
+            canUsePassword: true))
+        #expect(client.calls == [.authorize(connection: "db"), .identify(phone, type: .phone)])
+
+        await sut.send(.chooseCodeDelivery(.voice))
+        #expect(sut.screen == .collectOTPCode(identifier: .phone(phone), sentTo: "+1***99"))
+        #expect(sut.codeMethod == .voice)
+        #expect(client.calls.last == .challengePhone(index: 0, deliveryMethod: .voice))
     }
 
     @Test func aTenantWithNoPassword_goesStraightToTheCode_withNoPasswordToUse() async {

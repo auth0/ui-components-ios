@@ -37,6 +37,7 @@
 **Fixed**
 
 - **The Resend countdown now reaches zero.** On code screens it stopped one second short, so **Resend Code** never came on, and the same happened to "Email me a code in Ns" on the password screen. Both come on when the wait is over.
+- **Embedded Login: sign in with a phone number by voice call.** A phone number that takes both a text and a call is asked **Choose how to get your code** (**Text message** or **Voice call**, then **Continue**) before anything is sent, and the code screen reads **Calling …** for a call. A number that takes only calls is now called at once (the password screen's code button reads **Call me with a code**); it used to get "We couldn't send your code." **Resend Code** repeats the way the code was sent, and Back from the code returns to the choice. A password the server also offers stays under **Continue**. No new public API. See "Sign in with a Phone Number" in `EXAMPLES.md`.
 
 ## [1.0.0-beta.4](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.4) (2026-11-17)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.3...1.0.0-beta.4)

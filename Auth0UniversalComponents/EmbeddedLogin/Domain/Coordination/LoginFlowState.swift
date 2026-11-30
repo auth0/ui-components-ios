@@ -8,8 +8,12 @@ enum LoginStep: Equatable {
     case collectOTPIdentifier(LoginChannel)
     /// `identifier` is what the user typed. `sentTo` is where the server says the code went, masked
     /// (`(4**)***-*900`), when it says; otherwise the screen shows `identifier`. `canUsePassword` is whether the server
-    /// also offers a password for them, which the screen then offers instead.
-    case collectOTPCode(identifier: LoginIdentifier, sentTo: String? = nil, canUsePassword: Bool = false)
+    /// also offers a password for them, which the screen then offers instead. `method` is how a phone's code was sent.
+    case collectOTPCode(identifier: LoginIdentifier, sentTo: String? = nil, canUsePassword: Bool = false,
+                        method: CodeMethod = .text)
+    /// A phone number that takes a text and a call: the user chooses how to get the code, and Continue sends it. Shown
+    /// instead of sending at once. `canUsePassword` is as on the code screen.
+    case chooseCodeDelivery(identifier: LoginIdentifier, choice: DeliveryChoice, canUsePassword: Bool = false)
     /// The server asks for the password of what the user typed. `canSendCode` is whether it also offers a code, which
     /// the screen then offers instead.
     case collectPassword(identifier: LoginIdentifier, canSendCode: Bool = false)
@@ -26,7 +30,7 @@ enum LoginStep: Equatable {
     /// Whether the user types or taps here, as opposed to waiting or being told something.
     var isInputScreen: Bool {
         switch self {
-        case .collectOTPIdentifier, .collectOTPCode, .collectPassword: return true
+        case .collectOTPIdentifier, .collectOTPCode, .chooseCodeDelivery, .collectPassword: return true
         default: return false
         }
     }
@@ -42,7 +46,10 @@ enum LoginEvent: Equatable {
     case submitPassword(String)
     /// "Email me a code", on the password screen of an email or number that was also offered a code.
     case sendCodeInstead
-    /// "Continue with a password", on the code screen of an email or number that was also offered a password.
+    /// Continue on the delivery screen: send the code this way.
+    case chooseCodeDelivery(CodeMethod)
+    /// "Continue with a password", on the code or delivery screen of an email or number that was also offered a
+    /// password.
     case usePasswordInstead
     case retry
     /// Starts a new sign-in, e.g. after the additional step failed.

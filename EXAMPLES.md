@@ -248,15 +248,17 @@ The same `EmbeddedSignupView` signs a user up with a phone number when the conne
 
 ### Sign in with a Phone Number
 
-When the connection offers SMS OTP, `EmbeddedLoginView` signs users in with a code sent by text message. Nothing changes in your code: the screens follow what the tenant offers.
+When the connection offers SMS OTP, `EmbeddedLoginView` signs users in with a code sent by text message, or read out in a voice call. Nothing changes in your code: the screens follow what the tenant offers.
 
 - **Email and phone offered:** the first screen asks for whichever the tenant lists first, with **Continue with Phone** (or **Continue with Email**) below an **OR** divider. That button opens the other method's own screen, and Back returns to the first one.
 - **Only one offered:** the first screen asks for just that one.
 - **The phone field** starts on the device's country (else the United States), with a picker for the rest. Numbers are formatted as they're typed where a country has a format (US: `(423)353-0900`), checked on the device ("Please enter a valid phone number."), and sent in E.164 form (`+14233530900`).
 - **The code screen** shows the number as the server masked it (`From (4**)***-*900`), with **Edit** to change it.
-- **An expired texted code** stays on the code screen: **Verify** is disabled and **Resend Code** works at once. An expired email code still shows the full-screen error.
+- **A number that takes texts and calls** is asked first: **Choose how to get your code** shows **Text message** and **Voice call** side by side, and **Continue** sends the code that way. The code screen then reads `From (4**)***-*900` for a text and `Calling (4**)***-*900` for a call. **Resend Code** repeats the way the code was sent, and Back from the code returns to the choice. A password the server also offers stays under **Continue**.
+- **A number that takes only one of the two** is sent its code at once, with no choice to make. When the password leads, the button for the code says how it will go: **Text me a code**, or **Call me with a code** for a number that takes only calls.
+- **An expired texted or called code** stays on the code screen: **Verify** is disabled and **Resend Code** works at once. An expired email code still shows the full-screen error.
 
-Codes are sent by text message only; a number that can only take voice calls gets "We couldn't send your code." A registered phone can also be a multi-factor step; see below.
+A registered phone can also be a multi-factor step; see below.
 
 ### Sign in with a Password
 

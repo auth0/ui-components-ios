@@ -82,23 +82,30 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         }
     }
 
+    func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice? {
+        guard case .phone = identifier else { return nil }
+        let ways = CodeMethod.allCases.filter { phone(taking: $0) != nil }
+        guard let first = ways.first, let phone = phone(taking: first) else { return nil }
+        return DeliveryChoice(destination: phone.masked, ways: ways)
+    }
+
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier) async throws -> String? {
+    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeMethod? = nil) async throws -> CodeSent {
         let identity = SignInIdentity(identifier: identifier, connection: connection)
-        let destination: String?
+        let sent: CodeSent
         switch identifier {
         case .email:
             try await continueOrReopen(identity)
-            destination = try await sendEmailCode()
+            sent = CodeSent(destination: try await sendEmailCode())
         case .phone:
             try await continueOrReopen(identity)
-            destination = try await sendTextCode()
+            sent = try await sendPhoneCode(by: method)
         case .username:
             // A username is followed by a password, not a code.
             throw Auth0EmbeddedAuthError.requestFailed(message: nil)
         }
         loop = .codeSent(identity)
-        return destination
+        return sent
     }
 
     func verifyOTP(code: String) async throws -> AuthProgress {
@@ -130,18 +137,21 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         return nil
     }
 
-    private func sendTextCode() async throws -> String? {
-        if let phone = textablePhone {
-            try await runStep { try await client.challengePhone(index: phone.index, deliveryMethod: .text) }
-            return smsDestination ?? phone.masked
+    /// Sends the code by `requested`, else by text when the number takes one and by call when it doesn't.
+    private func sendPhoneCode(by requested: CodeMethod?) async throws -> CodeSent {
+        let method = requested ?? (offersCode(by: .text) ? .text : .voice)
+        if let phone = phone(taking: method) {
+            let index = phone.index
+            try await runStep { try await client.challengePhone(index: index, deliveryMethod: method.deliveryMethod) }
+            return CodeSent(destination: destination(of: method) ?? phone.masked, method: method)
         }
-        // Already sent by the server, or a number that only takes voice calls, which this flow doesn't offer.
-        guard advertisesCode(on: .sms) else { throw AuthFailure.codeNotSent }
-        return smsDestination
+        // Already sent by the server, or a way this number doesn't take.
+        guard advertisesCode(on: method.channel) else { throw AuthFailure.codeNotSent }
+        return CodeSent(destination: destination(of: method), method: method)
     }
 
-    /// What the user can fix on the code screen: a wrong code, or a texted code that timed out (Resend fixes it, so it
-    /// stays on the code screen).
+    /// What the user can fix on the code screen: a wrong code, or a texted or called code that timed out (Resend fixes
+    /// it, so it stays on the code screen).
     private func rejectedCode(_ error: EmbeddedAuthError) -> AuthFailure? {
         if case .challengeExpired = error.reason, case let .codeSent(identity) = loop,
            identity.identifier.channel == .phone {
@@ -262,14 +272,19 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
     }
 
     /// Whether `action` is how a code gets to this email or number: asking for it, or the server having sent it
-    /// already. A number that only takes calls isn't: this flow doesn't offer them.
+    /// already.
     private func offersCode(_ action: NextAction, to identifier: LoginIdentifier) -> Bool {
         switch (action, identifier) {
         case (.challengeEmail, .email), (.verifyOTP(.email, _), .email): return true
-        case let (.challengePhone(_, _, methods), .phone): return methods.contains(.text)
-        case (.verifyOTP(.sms, _), .phone): return true
+        case let (.challengePhone(_, _, methods), .phone): return !methods.isEmpty
+        case (.verifyOTP(.sms, _), .phone), (.verifyOTP(.voice, _), .phone): return true
         default: return false
         }
+    }
+
+    /// Whether the number gets its code by `method`: it can be asked for, or the server has sent it already.
+    private func offersCode(by method: CodeMethod) -> Bool {
+        phone(taking: method) != nil || advertisesCode(on: method.channel)
     }
 
     private var challengeEmailIndex: Int? {
@@ -277,18 +292,21 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         return nil
     }
 
-    /// The first of the user's phones that can take a text message, and its number as the server masked it, with
-    /// each hidden digit as `*`.
-    private var textablePhone: (index: Int, masked: String)? {
-        for case let .challengePhone(index, masked, methods) in lastNextActions where methods.contains(.text) {
+    /// The first of the user's phones that can take `method`, and its number as the server masked it, with each hidden
+    /// digit as `*`.
+    private func phone(taking method: CodeMethod) -> (index: Int, masked: String)? {
+        for case let .challengePhone(index, masked, methods) in lastNextActions
+        where methods.contains(method.deliveryMethod) {
             return (index, PhoneMask.display(masked))
         }
         return nil
     }
 
-    /// The masked number the server says it texted, with each hidden digit as `*`.
-    private var smsDestination: String? {
-        for case let .verifyOTP(.sms, masked?) in lastNextActions { return PhoneMask.display(masked) }
+    /// The masked number the server says it sent the code to by `method`, with each hidden digit as `*`.
+    private func destination(of method: CodeMethod) -> String? {
+        for case let .verifyOTP(channel, masked?) in lastNextActions where channel == method.channel {
+            return PhoneMask.display(masked)
+        }
         return nil
     }
 
@@ -306,7 +324,7 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         switch action {
         case .identifyEmail, .verifyOTP(.email, _):
             return .emailOTP(connection: connection)
-        case .identifyPhone, .verifyOTP(.sms, _):
+        case .identifyPhone, .verifyOTP(.sms, _), .verifyOTP(.voice, _):
             return .phoneOTP(connection: connection)
         case .identifyUsername:
             return .password(connection: connection)
@@ -326,4 +344,9 @@ private extension LoginIdentifier {
         case .username: return .username
         }
     }
+}
+
+private extension CodeMethod {
+    var deliveryMethod: PhoneDeliveryMethod { self == .text ? .text : .voice }
+    var channel: OtpChannel { self == .text ? .sms : .voice }
 }

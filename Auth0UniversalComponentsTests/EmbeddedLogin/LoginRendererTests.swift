@@ -123,6 +123,51 @@ struct LoginRendererTests {
                 != plan(.collectPassword(identifier: identifier, canSendCode: true)))
     }
 
+    @Test func aPlanCarriesHowTheCodeWasSent() {
+        let identifier = LoginIdentifier.phone("+14233530900")
+        #expect(plan(.collectOTPCode(identifier: identifier, method: .voice))
+                == .otpCode(identifier: identifier, method: .voice))
+        #expect(plan(.collectOTPCode(identifier: identifier, method: .voice))
+                != plan(.collectOTPCode(identifier: identifier)))
+    }
+
+    @Test func theDeliveryChoice_isItsOwnScreen_betweenTheNumberAndTheCode() {
+        let identifier = LoginIdentifier.phone("+14233530900")
+        let choice = DeliveryChoice(destination: "(4**)***-*900", ways: [.text, .voice])
+        let chooser = plan(.chooseCodeDelivery(identifier: identifier, choice: choice, canUsePassword: true),
+                           channels: [.phone])
+        #expect(chooser == .codeDelivery(identifier: identifier, choice: choice, canUsePassword: true))
+        #expect(plan(.collectOTPIdentifier(.phone), channels: [.phone]).navigationDepth < chooser.navigationDepth)
+        #expect(chooser.navigationDepth < plan(.collectOTPCode(identifier: identifier)).navigationDepth)
+        #expect(chooser.transitionIdentity != plan(.collectOTPCode(identifier: identifier)).transitionIdentity)
+    }
+
+    @Test func theDeliveryChoiceAndThePassword_areTheTwoWaysOfTheSameStep() {
+        let identifier = LoginIdentifier.phone("+14233530900")
+        let choice = DeliveryChoice(destination: nil, ways: [.text, .voice])
+        let chooser = plan(.chooseCodeDelivery(identifier: identifier, choice: choice))
+        let password = plan(.collectPassword(identifier: identifier))
+        #expect(chooser.isSibling(of: password) && password.isSibling(of: chooser))
+    }
+
+    @Test func aCodeIsFromTheSenderOrCalledIn() {
+        #expect(CodeMethod.text.subtitle(for: "(4**)***-*900") == "From (4**)***-*900")
+        #expect(CodeMethod.voice.subtitle(for: "(4**)***-*900") == "Calling (4**)***-*900")
+    }
+
+    @Test func theCodeButtonOnThePasswordScreen_saysHowTheCodeGoes() {
+        #expect(LoginChannel.phone.sendCodeTitle(by: .text) == "Text me a code")
+        #expect(LoginChannel.phone.sendCodeTitle(by: nil) == "Text me a code")
+        #expect(LoginChannel.phone.sendCodeTitle(by: .voice) == "Call me with a code")
+        #expect(LoginChannel.email.sendCodeTitle(by: nil) == "Email me a code")
+        #expect(LoginChannel.email.sendCodeTitle(by: .voice) == "Email me a code", "an email is never called")
+    }
+
+    @Test func eachWayHasItsOwnName() {
+        #expect(CodeMethod.text.choiceTitle == "Text message")
+        #expect(CodeMethod.voice.choiceTitle == "Voice call")
+    }
+
     @Test func aChangeOfAlternative_isNotANewScreen() {
         let identifier = LoginIdentifier.email("a@b.com")
         #expect(plan(.collectPassword(identifier: identifier, canSendCode: true)).transitionIdentity

@@ -70,10 +70,10 @@ struct Auth0EmbeddedAuthIdentifyTests {
                 == .codeOffered(canUsePassword: true))
     }
 
-    @Test func aCodeThatWillBeCalledIn_isNotACodeThisFlowOffers() async throws {
+    @Test func aNumberTheServerHasAlreadyCalled_leadsWithTheCode() async throws {
         script(afterIdentify: [Fix.verifyVoice, Fix.verifyPassword])
         #expect(try await makeSUT().identify(connection: "db", identifier: .phone(phone))
-                == .passwordOffered(canSendCode: false))
+                == .codeOffered(canUsePassword: true))
     }
 
     @Test func anEmailOfferedOnlyAPassword_cannotBeSentACode() async throws {
@@ -137,10 +137,10 @@ struct Auth0EmbeddedAuthIdentifyTests {
         #expect(try await outcome([Fix.verifyPassword], preferring: .code) == .passwordOffered(canSendCode: false))
     }
 
-    @Test func aNumberThatOnlyTakesCalls_cannotBeSentACodeHere() async throws {
+    @Test func aNumberThatOnlyTakesCalls_isOfferedACode() async throws {
         script(afterIdentify: [Fix.challengePhone(methods: ["voice"]), Fix.verifyPassword])
         #expect(try await makeSUT().identify(connection: "db", identifier: .phone(phone))
-                == .passwordOffered(canSendCode: false), "this flow doesn't offer voice calls")
+                == .codeOffered(canUsePassword: true))
     }
 
     @Test func aNumberOfferedOnlyATextCode_isNotOfferedAPassword() async throws {

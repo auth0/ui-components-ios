@@ -199,12 +199,12 @@ struct Auth0EmbeddedAuthInteractorTests {
         client.challengePhoneResults = [Fix.needs([Fix.verifySMS])]
         let sut = makeSUT()
         _ = try await sut.discover()
-        let sentTo = try await sut.startOTP(connection: "email", identifier: .phone(phone))
+        let sent = try await sut.startOTP(connection: "email", identifier: .phone(phone))
         #expect(client.calls == [
             .authorize(connection: "email"), .identify(phone, type: .phone),
             .challengePhone(index: 2, deliveryMethod: .text)
         ])
-        #expect(sentTo == "+1***99")
+        #expect(sent.destination == "+1***99")
     }
 
     /// Without a masked number in the code prompt, the phone's own mask is used.
@@ -214,7 +214,7 @@ struct Auth0EmbeddedAuthInteractorTests {
         client.challengePhoneResults = [Fix.needs([["action": "action:verify:otp:v1", "channel": "sms"]])]
         let sut = makeSUT()
         _ = try await sut.discover()
-        #expect(try await sut.startOTP(connection: "email", identifier: .phone(phone)) == "(4**)***-*900")
+        #expect(try await sut.startOTP(connection: "email", identifier: .phone(phone)).destination == "(4**)***-*900")
     }
 
     /// A server that hides digits with `X` gets them drawn as `*`, like every other mask: the code prompt's number,
@@ -228,7 +228,7 @@ struct Auth0EmbeddedAuthInteractorTests {
         client.challengePhoneResults = [Fix.needs([codePrompt])]
         let sut = makeSUT()
         _ = try await sut.discover()
-        #expect(try await sut.startOTP(connection: "email", identifier: .phone(phone)) == shown)
+        #expect(try await sut.startOTP(connection: "email", identifier: .phone(phone)).destination == shown)
     }
 
     @Test func startOTP_phone_usesTheFirstPhoneThatTakesTexts() async throws {
@@ -242,24 +242,13 @@ struct Auth0EmbeddedAuthInteractorTests {
         #expect(client.calls.last == .challengePhone(index: 1, deliveryMethod: .text))
     }
 
-    /// Voice calls aren't offered by this flow, so a voice-only number can't get a code here.
-    @Test func startOTP_voiceOnlyPhone_throwsCodeNotSent() async throws {
-        client.authorizeResults = [Fix.needs([Fix.identifyPhone])]
-        client.identifyResults = [Fix.needs([Fix.challengePhone(methods: ["voice"])])]
-        let sut = makeSUT()
-        _ = try await sut.discover()
-        await #expect(throws: AuthFailure.codeNotSent) {
-            try await sut.startOTP(connection: "email", identifier: .phone(phone))
-        }
-        #expect(!client.calls.contains { if case .challengePhone = $0 { return true } else { return false } })
-    }
-
     @Test func startOTP_phone_alreadyTexted_sendsNothingMore() async throws {
         client.authorizeResults = [Fix.needs([Fix.identifyPhone])]
         client.identifyResults = [Fix.needs([Fix.verifySMS])]
         let sut = makeSUT()
         _ = try await sut.discover()
-        #expect(try await sut.startOTP(connection: "email", identifier: .phone(phone)) == "+1***99")
+        let sent = try await sut.startOTP(connection: "email", identifier: .phone(phone))
+        #expect(sent == CodeSent(destination: "+1***99", method: .text))
         #expect(client.calls == [.authorize(connection: "email"), .identify(phone, type: .phone)])
     }
 

@@ -1,0 +1,103 @@
+import SwiftUI
+
+/// Asked once a phone number is accepted, when it takes both a text and a call: how does the user want the code?
+/// Continue sends it that way. With a password on offer too, "OR" and a button for it sit under Continue, as on the
+/// code screen. Whichever button was tapped shows the progress.
+struct LoginCodeDeliveryScreen: View {
+    /// The number as the server masked it.
+    let sentTo: String?
+    let ways: [CodeMethod]
+    let isLoading: Bool
+    /// Why the code couldn't be sent, under the choices.
+    let errorMessage: String?
+    let onEdit: (() -> Void)?
+    let onContinue: (CodeMethod) -> Void
+    /// `nil` hides the way to a password.
+    let onUsePassword: (() -> Void)?
+    let usePasswordIcon: Image?
+
+    @Environment(\.auth0Theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var selected: CodeMethod
+    /// The last tap was the password button, so it, not Continue, answers the request in flight.
+    @State private var isUsingPassword = false
+
+    init(sentTo: String?, ways: [CodeMethod], isLoading: Bool = false, errorMessage: String? = nil,
+         onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeMethod) -> Void,
+         onUsePassword: (() -> Void)? = nil, usePasswordIcon: Image? = nil) {
+        self.sentTo = sentTo
+        self.ways = ways
+        self.isLoading = isLoading
+        self.errorMessage = errorMessage
+        self.onEdit = onEdit
+        self.onContinue = onContinue
+        self.onUsePassword = onUsePassword
+        self.usePasswordIcon = usePasswordIcon
+        _selected = State(initialValue: ways.first ?? .text)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            LoginScreenHeader(title: "Choose how to get your code",
+                              subtitle: sentTo.map { "We’ll send a code to \($0)" }, subtitleLineLimit: nil,
+                              isEditEnabled: !isLoading, onEdit: onEdit)
+
+            let question = "How do you want to receive the code?"
+            LoginFieldLabel(question)
+                .accessibilityHidden(true)
+            // Side by side, one under the other once the text is too large for two halves.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: theme.spacing.sm))
+                : AnyLayout(HStackLayout(spacing: theme.spacing.md))
+            layout {
+                ForEach(ways, id: \.self) { way in
+                    LoginChoiceButton(way.choiceTitle, isSelected: way == selected, isEnabled: !isLoading) {
+                        selected = way
+                    }
+                }
+            }
+            .padding(.horizontal, theme.spacing.xxs)
+            // The buttons are one group under the question, so VoiceOver says what is being chosen.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(question)
+            if let errorMessage {
+                LoginInlineError(errorMessage)
+                    .padding(.top, theme.spacing.xs)
+            }
+
+            LoginPrimaryButton("Continue", isLoading: isLoading && !isUsingPassword, isEnabled: !isLoading) {
+                isUsingPassword = false
+                onContinue(selected)
+            }
+            .padding(.top, theme.spacing.xl)
+
+            if let onUsePassword {
+                LoginMethodDivider()
+                    .padding(.vertical, theme.spacing.md)
+                LoginSecondaryButton("Continue with a password", icon: usePasswordIcon,
+                                     isLoading: isLoading && isUsingPassword, isEnabled: !isLoading) {
+                    isUsingPassword = true
+                    onUsePassword()
+                }
+            }
+
+            Spacer()
+        }
+        .announcing(errorMessage)
+        .embeddedScreenChrome(theme: theme, scrolls: true)
+    }
+}
+
+#Preview("Choose how") {
+    LoginCodeDeliveryScreen(sentTo: "+1***-***-4567", ways: [.text, .voice], onContinue: { _ in })
+}
+
+#Preview("Choose how – or a password") {
+    LoginCodeDeliveryScreen(sentTo: "+1***-***-4567", ways: [.text, .voice], onEdit: {}, onContinue: { _ in },
+                            onUsePassword: {}, usePasswordIcon: LoginChannel.password.continueIcon)
+}
+
+#Preview("Choose how – sending") {
+    LoginCodeDeliveryScreen(sentTo: "+1***-***-4567", ways: [.text, .voice], isLoading: true, onEdit: {},
+                            onContinue: { _ in })
+}

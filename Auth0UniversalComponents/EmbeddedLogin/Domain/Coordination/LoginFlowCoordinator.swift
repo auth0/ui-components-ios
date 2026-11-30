@@ -44,6 +44,10 @@ final class LoginFlowCoordinator: ObservableObject {
     /// What the server offered for the last email, number or username submitted. A code asked for again is offered the
     /// password only if it did.
     private var offer: IdentifierOutcome?
+    /// How the last number submitted can be sent its code, when it takes more than one way.
+    private var deliveryChoice: DeliveryChoice?
+    /// How the number just submitted gets its code when not asked, so the button for it can say so.
+    var usualCodeMethod: CodeMethod? { deliveryChoice?.ways.first }
     @Published private var sentCode: SentCode?
     /// Where `retry` returns to; `nil` re-runs discovery.
     private var retryStep: LoginStep?
@@ -63,10 +67,7 @@ final class LoginFlowCoordinator: ObservableObject {
     func send(_ event: LoginEvent) async {
         switch event {
         case .start:
-            // The screen runs `.start` again whenever it reappears; that must not throw away what the user has done.
-            guard !hasStarted else { return }
-            hasStarted = true
-            await discover()
+            await start()
         case let .submitIdentifier(identifier):
             await submit(identifier)
         case let .chooseChannel(channel):
@@ -77,6 +78,8 @@ final class LoginFlowCoordinator: ObservableObject {
             await verifyPassword(password)
         case .sendCodeInstead:
             await sendCodeInstead()
+        case let .chooseCodeDelivery(method):
+            await sendChosenCode(by: method)
         case .usePasswordInstead:
             await usePasswordInstead()
         case .retry:
@@ -98,7 +101,11 @@ final class LoginFlowCoordinator: ObservableObject {
         case let .collectOTPIdentifier(channel) where channel != primaryChannel:
             step = .collectOTPIdentifier(primaryChannel)
             return .movedBack
-        case let .collectOTPCode(identifier, _, _), let .collectPassword(identifier, _):
+        case let .collectOTPCode(identifier, _, canUsePassword, _):
+            // Back from the code returns to how it was chosen, when it was.
+            step = deliveryStep(identifier, canUsePassword) ?? .collectOTPIdentifier(identifier.channel)
+            return .movedBack
+        case let .chooseCodeDelivery(identifier, _, _), let .collectPassword(identifier, _):
             step = .collectOTPIdentifier(identifier.channel)
             return .movedBack
         case .additionalStepUnavailable:
@@ -120,11 +127,11 @@ final class LoginFlowCoordinator: ObservableObject {
         }
     }
 
-    /// Sends the code on the code screen again.
+    /// Sends the code on the code screen again, the way it was sent.
     func resendOTP() async {
-        guard case let .collectOTPCode(identifier, _, _) = step else { return }
+        guard case let .collectOTPCode(identifier, _, _, method) = step else { return }
         inputError = nil
-        await requestCode(for: identifier)
+        await requestCode(for: identifier, by: method)
     }
 
     /// The tenant's first method: the screen the sign-in starts on.
@@ -137,6 +144,13 @@ final class LoginFlowCoordinator: ObservableObject {
     }
 
     // MARK: Steps
+
+    /// The screen runs `.start` again whenever it reappears; that must not throw away what the user has done.
+    private func start() async {
+        guard !hasStarted else { return }
+        hasStarted = true
+        await discover()
+    }
 
     private func discover() async {
         await endAdditionalStep()
@@ -183,34 +197,18 @@ final class LoginFlowCoordinator: ObservableObject {
             case let .passwordOffered(canSendCode):
                 return .collectPassword(identifier: identifier, canSendCode: canSendCode)
             case let .codeOffered(canUsePassword):
+                if let delivery = self.deliveryStep(identifier, canUsePassword) { return delivery }
                 return try await self.sendCode(to: identifier, connection: connection, canUsePassword: canUsePassword)
             }
         }
     }
 
-    /// Sends a code again to someone the sign-in already knows, offering the password if the server did.
-    private func requestCode(for identifier: LoginIdentifier) async {
+    /// Sends a code again to someone the sign-in already knows, offering the password if the server did. `method` is
+    /// how a phone gets it; `nil` is the usual.
+    private func requestCode(for identifier: LoginIdentifier, by method: CodeMethod? = nil) async {
         await request(for: identifier) { connection in
             try await self.sendCode(to: identifier, connection: connection,
-                                    canUsePassword: self.offer?.offersPassword ?? false)
-        }
-    }
-
-    /// "Email me a code": the password screen's other way in. It waits as long as Resend does after a code was sent.
-    private func sendCodeInstead() async {
-        guard case let .collectPassword(identifier, canSendCode) = step, canSendCode,
-              codeAvailableAt(for: identifier).map({ $0 <= now() }) ?? true else { return }
-        await requestCode(for: identifier)
-    }
-
-    /// "Continue with a password": the code screen's other way in. The sign-in is opened again, so the password is
-    /// asked for on a session the server still offers it on; the code that was sent goes with the old one.
-    private func usePasswordInstead() async {
-        guard case let .collectOTPCode(identifier, _, canUsePassword) = step, canUsePassword else { return }
-        await request(for: identifier) { connection in
-            let outcome = try await self.identify(identifier, connection: connection)
-            guard outcome.offersPassword else { throw AuthFailure.passwordNotAvailable }
-            return .collectPassword(identifier: identifier, canSendCode: outcome.offersCode)
+                                    canUsePassword: self.offer?.offersPassword ?? false, by: method)
         }
     }
 
@@ -242,20 +240,22 @@ final class LoginFlowCoordinator: ObservableObject {
     private func identify(_ identifier: LoginIdentifier, connection: String) async throws -> IdentifierOutcome {
         let outcome = try await interactor.identify(connection: connection, identifier: identifier)
         offer = outcome
+        deliveryChoice = interactor.deliveryChoice(for: identifier)
         return outcome
     }
 
-    private func sendCode(to identifier: LoginIdentifier, connection: String,
-                          canUsePassword: Bool) async throws -> LoginStep {
-        let sentTo = try await interactor.startOTP(connection: connection, identifier: identifier)
+    private func sendCode(to identifier: LoginIdentifier, connection: String, canUsePassword: Bool,
+                          by method: CodeMethod? = nil) async throws -> LoginStep {
+        let sent = try await interactor.startOTP(connection: connection, identifier: identifier, method: method)
         sentCode = SentCode(identifier: identifier,
                             availableAgainAt: now().addingTimeInterval(TimeInterval(ResendCooldown.defaultSeconds)))
-        return .collectOTPCode(identifier: identifier, sentTo: sentTo, canUsePassword: canUsePassword)
+        return .collectOTPCode(identifier: identifier, sentTo: sent.destination, canUsePassword: canUsePassword,
+                               method: sent.method)
     }
 
     /// A rejected code stays on code entry with an inline error.
     private func verify(_ code: String) async {
-        guard case let .collectOTPCode(identifier, _, _) = step else { return }
+        guard case let .collectOTPCode(identifier, _, _, _) = step else { return }
         await settle(identifier, returningTo: step) {
             try await interactor.verifyOTP(code: code)
         }
@@ -322,7 +322,7 @@ final class LoginFlowCoordinator: ObservableObject {
 private extension LoginFlowCoordinator {
     // MARK: Additional step
 
-    private func startAdditionalStep(_ context: AdditionalStepContext) {
+    func startAdditionalStep(_ context: AdditionalStepContext) {
         guard let additionalStepProvider else {
             step = .additionalStepUnavailable
             return
@@ -335,10 +335,46 @@ private extension LoginFlowCoordinator {
 
     /// Ends the additional step, if it is still going, and waits for a request still in flight: the SDK allows one at a
     /// time, and a reply that arrives after it ended is dropped.
-    private func endAdditionalStep() async {
+    func endAdditionalStep() async {
         guard let additionalStep else { return }
         await additionalStep.cancelAndWait()
         self.additionalStep = nil
+    }
+
+    /// Asks how the number wants its code, when it takes more than one way.
+    func deliveryStep(_ identifier: LoginIdentifier, _ canUsePassword: Bool) -> LoginStep? {
+        guard let choice = deliveryChoice, choice.ways.count > 1 else { return nil }
+        return .chooseCodeDelivery(identifier: identifier, choice: choice, canUsePassword: canUsePassword)
+    }
+
+    /// "Email me a code": the password screen's other way in. It waits as long as Resend does after a code was sent.
+    func sendCodeInstead() async {
+        guard case let .collectPassword(identifier, canSendCode) = step, canSendCode,
+              codeAvailableAt(for: identifier).map({ $0 <= now() }) ?? true else { return }
+        await requestCode(for: identifier)
+        // "Text me a code" was the answer: Back from the code doesn't go to a choice the user never saw.
+        if case .collectOTPCode = step { deliveryChoice = nil }
+    }
+
+    /// Continue on the delivery screen: sends the code the way chosen, with no wait (the server's limit ends it).
+    func sendChosenCode(by method: CodeMethod) async {
+        guard case let .chooseCodeDelivery(identifier, _, _) = step else { return }
+        await requestCode(for: identifier, by: method)
+    }
+
+    /// "Continue with a password": the other way in on the code and delivery screens. The sign-in is opened again, so
+    /// the password is asked for on a session the server still offers it on; a code sent goes with the old one.
+    func usePasswordInstead() async {
+        let identifier: LoginIdentifier
+        switch step {
+        case let .collectOTPCode(code, _, true, _), let .chooseCodeDelivery(code, _, true): identifier = code
+        default: return
+        }
+        await request(for: identifier) { connection in
+            let outcome = try await self.identify(identifier, connection: connection)
+            guard outcome.offersPassword else { throw AuthFailure.passwordNotAvailable }
+            return .collectPassword(identifier: identifier, canSendCode: outcome.offersCode)
+        }
     }
 }
 

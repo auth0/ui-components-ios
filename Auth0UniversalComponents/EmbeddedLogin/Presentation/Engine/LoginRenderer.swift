@@ -14,6 +14,8 @@ struct RenderContext {
     var inputError: AuthFailure?
     /// When a code may be asked for again for `identifier`; the code button on the password screen waits until then.
     var codeAvailableAt: Date?
+    /// How a code is sent to `identifier` when it is asked for from the password screen; `nil` for an email.
+    var codeMethod: CodeMethod?
     let dispatch: (LoginEvent) -> Void
     let resend: () -> Void
     let back: () -> Void
@@ -24,7 +26,9 @@ enum ScreenPlan: Equatable {
     /// Asks for `channel`. `alternatives` are the other ways listed under "OR"; only the first screen has them.
     /// `isFirst` is false on a way's own screen, opened from the first one.
     case identifier(LoginChannel, alternatives: [LoginChannel] = [], isFirst: Bool = true)
-    case otpCode(identifier: LoginIdentifier, sentTo: String? = nil, canUsePassword: Bool = false)
+    case otpCode(identifier: LoginIdentifier, sentTo: String? = nil, canUsePassword: Bool = false,
+                 method: CodeMethod = .text)
+    case codeDelivery(identifier: LoginIdentifier, choice: DeliveryChoice, canUsePassword: Bool = false)
     case password(identifier: LoginIdentifier, canSendCode: Bool = false)
     case additionalStep
     case additionalStepUnavailable
@@ -39,6 +43,7 @@ extension ScreenPlan {
         switch self {
         case .loading:                   return "loading"
         case let .identifier(channel, _, _): return "identifier.\(channel)"
+        case .codeDelivery:              return "codeDelivery"
         case .otpCode:                   return "otpCode"
         case .password:                  return "password"
         case .additionalStep:            return "additionalStep"
@@ -52,7 +57,8 @@ extension ScreenPlan {
     /// Whether `other` is the other way of finishing the same step: the code and the password for the same person.
     func isSibling(of other: ScreenPlan) -> Bool {
         switch (self, other) {
-        case (.otpCode, .password), (.password, .otpCode): return true
+        case (.otpCode, .password), (.password, .otpCode), (.codeDelivery, .password), (.password, .codeDelivery):
+            return true
         default: return false
         }
     }
@@ -63,9 +69,10 @@ extension ScreenPlan {
         case .loading:                                    return 0
         case let .identifier(_, _, isFirst):              return isFirst ? 1 : 2
         case .noMethods:                                  return 1
-        case .otpCode, .password:                         return 3
-        case .additionalStep, .additionalStepUnavailable: return 4
-        case .authenticated, .failed:                     return 5
+        case .codeDelivery:                               return 3
+        case .otpCode, .password:                         return 4
+        case .additionalStep, .additionalStepUnavailable: return 5
+        case .authenticated, .failed:                     return 6
         }
     }
 }
@@ -80,8 +87,10 @@ struct LoginRenderer {
             let isFirst = channel == channels.first ?? channel
             return .identifier(channel, alternatives: isFirst ? channels.filter { $0 != channel } : [],
                                isFirst: isFirst)
-        case let .collectOTPCode(identifier, sentTo, canUsePassword):
-            return .otpCode(identifier: identifier, sentTo: sentTo, canUsePassword: canUsePassword)
+        case let .collectOTPCode(identifier, sentTo, canUsePassword, method):
+            return .otpCode(identifier: identifier, sentTo: sentTo, canUsePassword: canUsePassword, method: method)
+        case let .chooseCodeDelivery(identifier, choice, canUsePassword):
+            return .codeDelivery(identifier: identifier, choice: choice, canUsePassword: canUsePassword)
         case let .collectPassword(identifier, canSendCode):
             return .password(identifier: identifier, canSendCode: canSendCode)
         case .additionalStep:             return .additionalStep
@@ -101,18 +110,11 @@ struct LoginRenderer {
         case let .identifier(channel, alternatives, isFirst):
             identifierScreen(channel, alternatives: alternatives, isFirst: isFirst, context: ctx)
 
-        case let .otpCode(identifier, sentTo, canUsePassword):
-            LoginCodeScreen(
-                subtitle: "From \(sentTo ?? identifier.value)",
-                isLoading: ctx.isSubmitting,
-                errorMessage: ctx.inputError?.message(for: identifier.channel),
-                isCodeExpired: ctx.inputError?.needsNewCode == true,
-                onVerify: { ctx.dispatch(.submitOTP(code: $0)) },
-                onEdit: ctx.back,
-                onResend: ctx.resend,
-                onUsePassword: canUsePassword ? { ctx.dispatch(.usePasswordInstead) } : nil,
-                usePasswordIcon: LoginChannel.password.continueIcon
-            )
+        case let .codeDelivery(identifier, choice, canUsePassword):
+            deliveryScreen(identifier, choice, canUsePassword: canUsePassword, context: ctx)
+
+        case let .otpCode(identifier, sentTo, canUsePassword, method):
+            codeScreen(identifier, sentTo: sentTo, canUsePassword: canUsePassword, method: method, context: ctx)
 
         case let .password(identifier, canSendCode):
             LoginPasswordScreen(
@@ -123,13 +125,13 @@ struct LoginRenderer {
                 onContinue: { ctx.dispatch(.submitPassword($0)) },
                 onEdit: ctx.back,
                 onSendCode: canSendCode ? { ctx.dispatch(.sendCodeInstead) } : nil,
-                sendCodeTitle: identifier.channel.sendCodeTitle,
+                sendCodeTitle: identifier.channel.sendCodeTitle(by: ctx.codeMethod),
                 sendCodeIcon: identifier.channel.continueIcon,
                 sendCodeAvailableAt: ctx.codeAvailableAt
             )
 
         case .additionalStep:
-            if let view = ctx.additionalStepView { view } else { LoginLoadingScreen() }
+            additionalStepScreen(context: ctx)
 
         case .additionalStepUnavailable:
             LoginAdditionalStepUnavailableScreen { ctx.dispatch(.restart) }
@@ -143,6 +145,40 @@ struct LoginRenderer {
         case .noMethods:
             LoginNoMethodsScreen(onBack: ctx.back)
         }
+    }
+
+    @ViewBuilder
+    private func additionalStepScreen(context ctx: RenderContext) -> some View {
+        if let view = ctx.additionalStepView { view } else { LoginLoadingScreen() }
+    }
+
+    private func deliveryScreen(_ identifier: LoginIdentifier, _ choice: DeliveryChoice, canUsePassword: Bool,
+                                context ctx: RenderContext) -> some View {
+        LoginCodeDeliveryScreen(
+            sentTo: choice.destination,
+            ways: choice.ways,
+            isLoading: ctx.isSubmitting,
+            errorMessage: ctx.inputError?.message(for: identifier.channel),
+            onEdit: ctx.back,
+            onContinue: { ctx.dispatch(.chooseCodeDelivery($0)) },
+            onUsePassword: canUsePassword ? { ctx.dispatch(.usePasswordInstead) } : nil,
+            usePasswordIcon: LoginChannel.password.continueIcon
+        )
+    }
+
+    private func codeScreen(_ identifier: LoginIdentifier, sentTo: String?, canUsePassword: Bool, method: CodeMethod,
+                            context ctx: RenderContext) -> some View {
+        LoginCodeScreen(
+            subtitle: method.subtitle(for: sentTo ?? identifier.value),
+            isLoading: ctx.isSubmitting,
+            errorMessage: ctx.inputError?.message(for: identifier.channel),
+            isCodeExpired: ctx.inputError?.needsNewCode == true,
+            onVerify: { ctx.dispatch(.submitOTP(code: $0)) },
+            onEdit: ctx.back,
+            onResend: ctx.resend,
+            onUsePassword: canUsePassword ? { ctx.dispatch(.usePasswordInstead) } : nil,
+            usePasswordIcon: LoginChannel.password.continueIcon
+        )
     }
 
     /// The first screen is the entry screen, whatever else is offered: the field and Continue, the way to sign-up when
@@ -177,4 +213,14 @@ struct LoginRenderer {
             }
         }
     }
+}
+
+extension CodeMethod {
+    /// Under the title of the code screen: where the code is from, or who is calling.
+    func subtitle(for destination: String) -> String {
+        self == .text ? "From \(destination)" : "Calling \(destination)"
+    }
+
+    /// The choice's name on the delivery screen.
+    var choiceTitle: String { self == .text ? "Text message" : "Voice call" }
 }
