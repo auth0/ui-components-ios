@@ -138,14 +138,6 @@ struct SignupFormDraft {
         case next
         /// The last field: goes on with the form, like Continue.
         case `continue`
-
-        /// The words of a button that stands in for the return key.
-        var title: String {
-            switch self {
-            case .next: return "Next"
-            case .continue: return "Continue"
-            }
-        }
     }
 
     /// The field after `field` that can be edited (not a verified one), or `nil` when it is the last.

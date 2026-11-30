@@ -9,8 +9,8 @@ import SwiftUI
 /// Holds no flow: it renders the fields, checks their format with `SignupFormDraft`, and hands the values to
 /// `onContinue` or `onSkip`. Continue is off until every required field is good and any optional one that is filled is
 /// good too, and while a request runs. Return moves to the next field that can be edited; from the last one it goes
-/// on with the form, and tells the user what is wrong if Continue is off. The phone keypad has no Return key, so
-/// that field has a button over the keyboard that does the same. A verified field is read-only content with a check
+/// on with the form, and tells the user what is wrong if Continue is off. The phone keypad has no Return key: there
+/// the user taps Continue. A verified field is read-only content with a check
 /// mark. The focus goes to the field with an error, else the one to fill or change, when the screen appears and when
 /// a request ends. While a request runs the fields ignore input but keep the focus.
 struct SignupFormScreen: View {
@@ -141,8 +141,7 @@ struct SignupFormScreen: View {
             LoginPhoneField(country: $country, number: $number, error: phoneErrors.shown(server: field.errorMessage),
                             isEnabled: !isLoading, isFocused: $isPhoneFocused, onSubmit: { fieldSubmitted(field) },
                             label: field.label, accessibilityLabel: field.accessibilityLabel,
-                            isLocked: field.isLocked, ignoresInput: isLoading,
-                            returnKeyTitle: draft.returnKey(for: field).title)
+                            isLocked: field.isLocked, ignoresInput: isLoading)
         }
     }
 
