@@ -4,7 +4,7 @@ enum SignupAction: Equatable {
     case identify(SignupIdentifierValue)
     /// Create the account.
     case confirm
-    /// Show the form's entry for this kind.
+    /// Ask for this kind on its own entry screen (`SignupStep.collectIdentifier`).
     case ask(SignupIdentifierKind)
     /// The server offers nothing this flow can act on.
     case stuck
