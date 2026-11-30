@@ -10,18 +10,25 @@ extension LoginFlowCoordinator {
 
     /// Whether the code screen on display offers a password instead.
     var canUsePassword: Bool {
-        if case let .collectOTPCode(_, _, canUsePassword) = step { return canUsePassword }
+        if case let .collectOTPCode(_, _, canUsePassword, _) = step { return canUsePassword }
         return false
+    }
+
+    /// How the code on display was sent; `nil` when no code screen is on display.
+    var codeMethod: CodeDelivery? {
+        if case let .collectOTPCode(_, _, _, method) = step { return method }
+        return nil
     }
 }
 
 extension LoginFlowCoordinator {
-    /// The step without the alternative it offers, to say which screen is on display; the offers are checked on their
-    /// own through `canSendCode` and `canUsePassword`.
+    /// The step without the alternatives it offers, to say which screen is on display; the offers are checked on their
+    /// own through `canSendCode`, `canUsePassword` and `codeMethod`.
     var screen: LoginStep {
         switch step {
         case let .collectPassword(identifier, _): return .collectPassword(identifier: identifier)
-        case let .collectOTPCode(identifier, sentTo, _): return .collectOTPCode(identifier: identifier, sentTo: sentTo)
+        case let .collectOTPCode(identifier, sentTo, _, _):
+            return .collectOTPCode(identifier: identifier, sentTo: sentTo)
         default: return step
         }
     }

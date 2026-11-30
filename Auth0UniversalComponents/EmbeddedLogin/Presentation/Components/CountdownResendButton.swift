@@ -23,7 +23,9 @@ struct CountdownResendButton: View {
 
     @Environment(\.auth0Theme) private var theme
 
-    init(remaining: Int, isBusy: Bool = false, title: String = "Resend Code",
+    static let defaultTitle = "Resend Code"
+
+    init(remaining: Int, isBusy: Bool = false, title: String = defaultTitle,
          cooldownTitle: @escaping (Int) -> String = { "Resend in \($0) sec…" }, look: Look = .filled,
          onResend: @escaping () -> Void) {
         self.remaining = remaining

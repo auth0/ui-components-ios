@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Renders the coordinator's step, animates screen changes and owns the nav bar. The entry, code and error screens are
-/// the login's own (`LoginIdentifierScreen`, `LoginCodeScreen`, `LoginErrorScreen`), with sign-up's words; the
-/// rest (`SignupDeliveryScreen`) is sign-up's.
+/// Renders the coordinator's step, animates screen changes and owns the nav bar. The entry, code, delivery and error
+/// screens are the login's own (`LoginIdentifierScreen`, `LoginCodeScreen`, `LoginCodeDeliveryScreen` and
+/// `LoginErrorScreen`), with sign-up's words.
 struct SignupRenderingHostView: View {
     @StateObject private var coordinator: SignupFlowCoordinator
     @Environment(\.auth0Theme) private var theme
@@ -57,16 +57,16 @@ struct SignupRenderingHostView: View {
             identifierScreen(kind)
 
         case let .chooseDelivery(choice):
-            SignupDeliveryScreen(sentTo: choice.challenge.sentTo ?? choice.identifier.value,
-                                 ways: choice.challenge.deliveries, isLoading: coordinator.isSubmitting,
-                                 errorMessage: coordinator.inputError?.message(for: choice.identifier.kind),
-                                 onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) })
+            LoginCodeDeliveryScreen(sentTo: choice.challenge.sentTo ?? choice.identifier.value,
+                                    ways: choice.challenge.deliveries, isLoading: coordinator.isSubmitting,
+                                    errorMessage: coordinator.inputError?.message(for: choice.identifier.kind),
+                                    onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) })
 
         case let .collectCode(code):
             LoginCodeScreen(subtitle: code.subtitle, subtitleLineLimit: nil, isLoading: coordinator.isSubmitting,
                             errorMessage: coordinator.inputError?.message(for: code.identifier.kind),
                             isCodeExpired: code.isExpired, onVerify: { send(.submitCode($0)) },
-                            onEdit: handleBack, onResend: { send(.resend) })
+                            onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
 
         case .authenticated:
             LoginSuccessScreen()

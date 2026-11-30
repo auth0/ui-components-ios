@@ -11,6 +11,8 @@ public struct LoginSuccessScreen: View {
             title: "You're signed in",
             icon: StatusIcon(systemName: "checkmark.seal.fill", color: theme.colors.foreground.success)
         )
+        // Shown as the code's keyboard goes down: it must not keep the keyboard's height as a bottom inset.
+        .ignoresSafeArea(.keyboard)
     }
 }
 
