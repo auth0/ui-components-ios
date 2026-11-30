@@ -22,8 +22,8 @@ public struct LoginCodeScreen: View {
     let onUsePassword: (() -> Void)?
     let usePasswordTitle: String
     let usePasswordIcon: Image?
-    /// The words of the "skip" action under Resend, e.g. "Skip for now". `nil` hides it.
-    let skipTitle: String?
+    /// The words of the "skip" action under Resend.
+    let skipTitle: String
     /// Called when the user skips the code. `nil` hides the action.
     let onSkip: (() -> Void)?
     /// What VoiceOver adds after the skip action's title. `nil` adds nothing.
@@ -41,9 +41,25 @@ public struct LoginCodeScreen: View {
     /// Creates the code screen.
     ///
     /// - Parameters:
-    ///   - skipTitle: The words of the "skip" action under Resend, e.g. "Skip for now". `nil` hides the action.
+    ///   - title: The heading over the code boxes.
+    ///   - subtitle: The line under the heading, e.g. where the code was sent. `nil` shows none.
+    ///   - subtitleLineLimit: How many lines the subtitle may take; `nil` wraps. The default keeps it to one,
+    ///     truncated in the middle.
+    ///   - fieldLabel: The label over the code boxes.
+    ///   - digitCount: How many digits the code has.
+    ///   - isLoading: A request is on its way: the button that started it shows a spinner, and the screen is locked.
+    ///   - errorMessage: Rejection to show under the boxes. Hidden once the user retypes, unless the code expired.
+    ///   - isCodeExpired: The code timed out: only a new one helps. Verify stays off, Resend is offered at once, and
+    ///     the error stays.
+    ///   - onVerify: Called with the code the user entered.
+    ///   - onEdit: Called when the user taps Edit beside the subtitle, to change where the code went. `nil` hides Edit.
+    ///   - onResend: Called when the user asks for a new code. `nil` hides the resend row.
+    ///   - onUsePassword: Called when the user chooses a password instead. `nil` hides the way to a password.
+    ///   - usePasswordTitle: The words of the button for a password.
+    ///   - usePasswordIcon: The icon on the button for a password. `nil` shows none.
+    ///   - skipTitle: The words of the "skip" action under Resend.
     ///   - onSkip: Called when the user skips the code, for example to create the account without verifying this
-    ///     identifier. `nil` hides the action. It needs `skipTitle` as well, and is off while `isLoading`.
+    ///     identifier. `nil` hides the action, which is off while `isLoading`.
     ///   - skipHint: What VoiceOver adds after the skip title, in plain words and naming what is left out, e.g.
     ///     "Creates your account without verifying your phone number". `nil` adds nothing.
     public init(title: String = "Enter the 6-digit code",
@@ -60,7 +76,7 @@ public struct LoginCodeScreen: View {
                 onUsePassword: (() -> Void)? = nil,
                 usePasswordTitle: String = "Continue with a password",
                 usePasswordIcon: Image? = nil,
-                skipTitle: String? = nil,
+                skipTitle: String = "Skip for now",
                 onSkip: (() -> Void)? = nil,
                 skipHint: String? = nil) {
         self.title = title
@@ -114,7 +130,7 @@ public struct LoginCodeScreen: View {
                             onUsePassword()
                         }
                     }
-                    if let onSkip, let skipTitle {
+                    if let onSkip {
                         LoginSkipButton(skipTitle, hint: skipHint, isLoading: isLoading && pending == .skip,
                                         isEnabled: !isLoading) {
                             pending = .skip
@@ -158,11 +174,10 @@ public struct LoginCodeScreen: View {
 
 #Preview("Code – skip for now") {
     LoginCodeScreen(subtitle: "Sent to +1 ***-***-4567", onVerify: { _ in }, onEdit: {}, onResend: {},
-                    skipTitle: "Skip for now", onSkip: {},
-                    skipHint: "Creates your account without verifying your phone number")
+                    onSkip: {}, skipHint: "Creates your account without verifying your phone number")
 }
 
 #Preview("Code – skip for now, verifying") {
     LoginCodeScreen(subtitle: "Sent to +1 ***-***-4567", isLoading: true, onVerify: { _ in }, onEdit: {},
-                    onResend: {}, skipTitle: "Skip for now", onSkip: {})
+                    onResend: {}, onSkip: {})
 }

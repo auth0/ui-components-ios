@@ -3,26 +3,21 @@ import SwiftUI
 /// The sign-up form for two identifiers: an Email and a Phone field, each marked required (`*`) or "(Optional)", and
 /// Continue under them. When a field is optional, "Skip for now" offers to go on without it.
 ///
-/// The screen shows the fields in the order it is given and never reorders them. The coordinator gives email first
-/// (required before optional, email before phone when equal, as the design shows Email above Phone).
+/// The fields show in the order given; the coordinator puts required before optional, and email before phone.
 ///
 /// Holds no flow: it renders the fields, checks their format with `SignupFormDraft`, and hands the values to
-/// `onContinue` or `onSkip`. Continue is off until every required field is good and any optional one that is filled is
-/// good too, and while a request runs. Return moves to the next field that can be edited; from the last one it goes
-/// on with the form, and tells the user what is wrong if Continue is off. The phone keypad has no Return key: there
-/// the user taps Continue. A verified field is read-only content with a check
-/// mark. The focus goes to the field with an error, else the one to fill or change, when the screen appears and when
-/// a request ends. While a request runs the fields ignore input but keep the focus.
+/// `onSubmit`. Continue is off until every required field is good and any optional one that is filled is good too,
+/// and while a request runs. Return moves to the next field that can be edited; from the last one it goes on with the
+/// form, and says what is wrong if Continue is off. The phone keypad has no Return key: there the user taps Continue.
+/// A verified field is read-only, with a check mark. The focus goes to the field with an error, else the one to fill
+/// or change, when the screen appears and when a request ends. While a request runs the fields ignore input but keep
+/// the focus.
 struct SignupFormScreen: View {
     let fields: [SignupFormField]
     let isLoading: Bool
-    /// Replaces the title. `nil` is the entry's sign-up title ("Create your account" by default).
-    let title: String?
-    /// Receives the values of the fields that hold one, in the order of `fields`: locked and required ones always,
-    /// optional ones only when filled.
-    let onContinue: ([SignupIdentifierValue]) -> Void
-    /// Receives only the required and locked values: the optional fields are left out.
-    let onSkip: ([SignupIdentifierValue]) -> Void
+    /// Receives the values to send, in the order of `fields`. From Continue: locked and required ones always,
+    /// optional ones only when filled. From "Skip for now": only the required and locked ones.
+    let onSubmit: ([SignupIdentifierValue]) -> Void
 
     @Environment(\.auth0Theme) private var theme
     @Environment(\.embeddedEntry) private var entry
@@ -41,14 +36,10 @@ struct SignupFormScreen: View {
 
     private enum Pending { case continuing, skipping }
 
-    init(fields: [SignupFormField], isLoading: Bool = false, title: String? = nil,
-         onContinue: @escaping ([SignupIdentifierValue]) -> Void,
-         onSkip: @escaping ([SignupIdentifierValue]) -> Void = { _ in }) {
+    init(fields: [SignupFormField], isLoading: Bool = false, onSubmit: @escaping ([SignupIdentifierValue]) -> Void) {
         self.fields = fields
         self.isLoading = isLoading
-        self.title = title
-        self.onContinue = onContinue
-        self.onSkip = onSkip
+        self.onSubmit = onSubmit
         _email = State(initialValue: fields.first { $0.kind == .email }?.initialValue ?? "")
         // Set before the first render, so the form doesn't take it for an edit and hide a field's error.
         let phone = LoginPhoneForm.startingEntry(for: fields.first { $0.kind == .phone }?.initialValue ?? "")
@@ -61,8 +52,9 @@ struct SignupFormScreen: View {
     }
 
     var body: some View {
+        let draft = self.draft
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: title ?? entry.messages.signUpTitle)
+            LoginScreenHeader(title: entry.messages.signUpTitle)
 
             VStack(alignment: .leading, spacing: theme.spacing.lg) {
                 ForEach(fields, id: \.kind) { field in
@@ -106,8 +98,8 @@ struct SignupFormScreen: View {
             phoneErrors.userEdited()
         }
         .onChangeCompat(of: fields.map(\.errorMessage)) { _ in
-            if fields.first(where: { $0.kind == .email })?.errorMessage != nil { emailErrors.serverReported() }
-            if fields.first(where: { $0.kind == .phone })?.errorMessage != nil { phoneErrors.serverReported() }
+            if field(.email)?.errorMessage != nil { emailErrors.serverReported() }
+            if field(.phone)?.errorMessage != nil { phoneErrors.serverReported() }
             focusStart()
         }
         // Read what is new, not what was already there.
@@ -128,6 +120,10 @@ struct SignupFormScreen: View {
     }
 
     // MARK: Fields
+
+    private func field(_ kind: SignupIdentifierKind) -> SignupFormField? {
+        fields.first { $0.kind == kind }
+    }
 
     @ViewBuilder
     private func fieldView(_ field: SignupFormField) -> some View {
@@ -167,15 +163,17 @@ struct SignupFormScreen: View {
     private func submit() {
         // Return on the keyboard bypasses the button's guards.
         guard !isLoading else { return }
-        guard draft.canContinue else { flagInvalidFields(); return }
+        let draft = self.draft
+        guard draft.canContinue else { flagInvalidFields(in: draft); return }
         pending = .continuing
-        onContinue(draft.continueValues)
+        onSubmit(draft.continueValues)
     }
 
     private func skip() {
+        let draft = self.draft
         guard !isLoading, draft.canSkip else { return }
         pending = .skipping
-        onSkip(draft.skipValues)
+        onSubmit(draft.skipValues)
     }
 
     // MARK: Focus and format errors
@@ -199,21 +197,20 @@ struct SignupFormScreen: View {
     }
 
     /// Tells the user what is wrong in every field that holds something wrong, and moves to the first of them.
-    private func flagInvalidFields() {
-        for field in fields { flagIfInvalid(field.kind) }
+    private func flagInvalidFields(in draft: SignupFormDraft) {
+        for field in fields { flagIfInvalid(field.kind, in: draft) }
         if let field = draft.firstIncompleteField { focus(field) }
     }
 
     /// Leaving a field: no check while a request runs, nor for an optional field that "Skip for now" drops.
     private func flagOnBlur(_ kind: SignupIdentifierKind) {
-        let isDropped = pending == .skipping && fields.first { $0.kind == kind }?.isRequired == false
+        let isDropped = pending == .skipping && field(kind)?.isRequired == false
         guard !isLoading, !isDropped else { return }
-        flagIfInvalid(kind)
+        flagIfInvalid(kind, in: draft)
     }
 
-    private func flagIfInvalid(_ kind: SignupIdentifierKind) {
-        guard let field = fields.first(where: { $0.kind == kind }),
-              let message = draft.validationMessage(for: field) else { return }
+    private func flagIfInvalid(_ kind: SignupIdentifierKind, in draft: SignupFormDraft) {
+        guard let formField = field(kind), let message = draft.validationMessage(for: formField) else { return }
         switch kind {
         case .email: emailErrors.validation = message
         case .phone: phoneErrors.validation = message
@@ -226,38 +223,38 @@ struct SignupFormScreen: View {
 #Preview("Both required, empty") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: true),
                               SignupFormField(kind: .phone, isRequired: true)],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Both required, filled") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: true, initialValue: "sarah.doe@example.com"),
                               SignupFormField(kind: .phone, isRequired: true, initialValue: "+15551234567")],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Email required, phone optional, phone empty") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: true, initialValue: "sarah.doe@example.com"),
                               SignupFormField(kind: .phone, isRequired: false)],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Email required, phone optional, phone filled") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: true, initialValue: "sarah.doe@example.com"),
                               SignupFormField(kind: .phone, isRequired: false, initialValue: "+15551234567")],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Email optional, phone required") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: false),
                               SignupFormField(kind: .phone, isRequired: true)],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Email verified, phone to fill") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: true, initialValue: "sarah.doe@example.com",
                                               isLocked: true),
                               SignupFormField(kind: .phone, isRequired: true)],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Phone rejected by the server") {
@@ -265,11 +262,11 @@ struct SignupFormScreen: View {
                                               isLocked: true),
                               SignupFormField(kind: .phone, isRequired: true, initialValue: "+15551234567",
                                               errorMessage: SignupFailure.codeNotSent.message(for: .phone))],
-                     onContinue: { _ in }, onSkip: { _ in })
+                     onSubmit: { _ in })
 }
 
 #Preview("Loading") {
     SignupFormScreen(fields: [SignupFormField(kind: .email, isRequired: true, initialValue: "sarah.doe@example.com"),
                               SignupFormField(kind: .phone, isRequired: false, initialValue: "+15551234567")],
-                     isLoading: true, onContinue: { _ in }, onSkip: { _ in })
+                     isLoading: true, onSubmit: { _ in })
 }
