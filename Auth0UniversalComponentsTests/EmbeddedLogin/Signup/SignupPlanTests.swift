@@ -24,6 +24,17 @@ import Testing
         SignupMenu(actions, preferring: roles.required)
     }
 
+    // MARK: A verified identifier is never asked for again
+
+    @Test func aMenuThatStillListsAVerifiedIdentifier_isNotAskedForItAgain() throws {
+        let roles = SignupRoles(required: [.email, .phone])
+        let stale = menu([.identifyEmail], roles: roles)    // the server keeps offering the email to be typed
+        #expect(SignupPlan.next(menu: stale, held: []) == .ask(.email))
+        #expect(SignupPlan.next(menu: stale, held: [], verified: [.email]) == .stuck)
+        let both = menu([.identifyEmail, .identifyPhone], roles: roles)
+        #expect(SignupPlan.next(menu: both, held: [], verified: [.email]) == .ask(.phone))
+    }
+
     // MARK: Both required
 
     @Test func bothRequired_replaysTheServersListsStepByStep() throws {

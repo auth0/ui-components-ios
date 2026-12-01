@@ -32,6 +32,47 @@ import Testing
         #expect(harness.sut.step == codeScreen)
     }
 
+    @Test func aCodeAcceptedForAScreenThatWentAway_isResumedByTryAgain() async {
+        let harness = SignupHarness(pair: .emailRequiredPhoneOptional)
+        await harness.sut.send(.start)
+        await harness.sut.send(.submitForm([email]))    // the optional phone is left empty: the code ends it
+        harness.gate.holds = [.verify]
+
+        let request = Task { await harness.sut.send(.submitCode("111111")) }
+        await harness.gate.untilHolding()
+        request.cancel()
+        harness.gate.release()
+        await request.value
+
+        guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(harness.delivered.credentials.isEmpty)
+
+        await harness.sut.send(.retry)
+
+        #expect(harness.sut.step == .authenticated, "the verified email isn't asked for again")
+        #expect(harness.delivered.credentials.count == 1)
+        #expect(harness.count(where: \.isVerify) == 1)
+    }
+
+    @Test func aTransportErrorOfACancelledRequest_isNotShownAsAFailure() async {
+        let harness = SignupHarness()
+        await harness.sut.send(.start)
+        await harness.sut.send(.submitIdentifier(email))
+        let codeScreen = harness.sut.step
+        // A cancelled URLSession task arrives as an error of its own, not as a CancellationError.
+        harness.client.scripted.verifyOtpResults = [.failure(Fixtures.network)]
+        harness.gate.holds = [.verify]
+
+        let request = Task { await harness.sut.send(.submitCode("123456")) }
+        await harness.gate.untilHolding()
+        request.cancel()
+        harness.gate.release()
+        await request.value
+
+        #expect(harness.sut.step == codeScreen, "nobody is left to read a \"Try again\"")
+        #expect(!harness.sut.isSubmitting)
+    }
+
     @Test func aRequestCancelledWhileTheAccountIsCreated_doesNotCallTheApp() async {
         let harness = SignupHarness()
         await harness.sut.send(.start)

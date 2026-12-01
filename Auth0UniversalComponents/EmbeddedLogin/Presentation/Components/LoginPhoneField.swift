@@ -21,6 +21,7 @@ struct LoginPhoneField: View {
     var ignoresInput = false
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isPickerVisible = false
 
     var body: some View {
@@ -43,7 +44,8 @@ struct LoginPhoneField: View {
         // Edits are dropped rather than the field disabled, which would take away its focus.
         let text = Binding(get: { number }, set: { if !ignoresInput { number = $0 } })
         return LoginInputField(isInvalid: error != nil) {
-            HStack(spacing: theme.spacing.md) {
+            // Side by side, one under the other once large text leaves the number too little room.
+            fieldLayout {
                 countryButton
                 TextField("", text: text)
                     .phoneInput()
@@ -58,16 +60,22 @@ struct LoginPhoneField: View {
 
     private var verifiedField: some View {
         LoginInputField(isReadOnly: true) {
-            HStack(spacing: theme.spacing.md) {
+            fieldLayout {
                 if let country { Text("\(country.flag) \(country.code)") }
                 Text(number)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel ?? "\(LoginChannel.phone.fieldLabel), verified")
         .accessibilityValue([country?.code, number].compactMap { $0 }.joined(separator: " "))
+    }
+
+    private var fieldLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.spacing.xs))
+            : AnyLayout(HStackLayout(spacing: theme.spacing.md))
     }
 
     private var countryButton: some View {

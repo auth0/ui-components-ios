@@ -118,8 +118,6 @@ struct SignupOffer: Equatable {
 
     /// Which kinds the sign-up asks for, and which of them are required.
     let roles: SignupRoles
-    /// The required kinds this flow can render.
-    var required: [SignupIdentifierKind] { roles.required }
     /// The server requires a kind this flow has no screens for, so the sign-up can't be finished here.
     let requiresUnsupportedKind: Bool
 

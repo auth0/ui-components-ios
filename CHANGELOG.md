@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**⚠️ Breaking** (beta)
+
+- **Swift Package Manager no longer resolves Auth0.swift 4.0.0-beta.4.** `Package.swift` required Auth0.swift `from: "4.0.0-beta.3"`, so a fresh resolution picked up beta.4, which changed `confirmSignup` and `NextAction.signup` and doesn't build with this version. It now requires exactly `4.0.0-beta.3`, the version the Cartfile pins. If your app also depends on Auth0.swift directly, keep it at `4.0.0-beta.3`.
+
 **Added**
 
 - **A toast you can restyle.** New `Auth0ToastView`, a short message with an icon on a raised surface, and `.auth0Toast(_:edge:)`, which shows an `Auth0ToastMessage` over a screen and dismisses it on its own. The look is an `Auth0ToastStyle`: `.success` (the design's green check, the default) or `.notice` (a small dark toast with no icon), or your own icon, icon colour, background and text colour (given from the theme, so they follow dark mode) and `.card` or `.compact` layout. `Auth0ToastMessage("Copied", icon: nil)` drops the icon. `edge: .bottom`, on the modifier or on a single message (the message wins), shows it at the bottom, coming in from below and dismissed by a swipe down. A message can set its own `duration` (kept between 0 and 60 s; a value that isn't a number counts as none). The toast goes when its screen goes, and a swipe away from its edge dismisses it. New size tokens `toastMinHeight` and `toastMaxWidth`; a custom theme written before them keeps compiling.
@@ -23,7 +27,9 @@
 
 **Fixed**
 
-- **Swift Package Manager no longer resolves Auth0.swift 4.0.0-beta.4.** `Package.swift` required Auth0.swift `from: "4.0.0-beta.3"`, so a fresh resolution picked up beta.4, which changed `confirmSignup` and `NextAction.signup` and doesn't build with this version. It now requires exactly `4.0.0-beta.3`, the version the Cartfile pins. If your app also depends on Auth0.swift directly, keep it at `4.0.0-beta.3`.
+- **Sign-up and sign-in accessibility.** The text of a rejected field and of a rejected code is no longer red on the pink fill (2:1 in dark mode): the border, the fill and the message say it is wrong. A verified value is easier to read. Input fields and the phone field grow with large text, and the phone field stacks its country button above the number at accessibility sizes. **Continue** says "Loading" while it works. Each code box says "Digit 2 of 6" and its value. The form that comes back with a rejected number reads the error, and announcements now reach macOS too.
+- **A code that expired no longer loses its message.** After Edit and Continue, or Try again after a lost connection, the code screen still says the code expired instead of showing a disabled Verify with no reason.
+- **A request cancelled when its screen goes away** is no longer shown as a failure, and a code that was already accepted is resumed by **Try again**.
 
 ## [1.0.0-beta.5](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.5) (2026-11-23)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.4...1.0.0-beta.5)

@@ -140,6 +140,9 @@ final class SignupFlowCoordinator: ObservableObject {
             } else {
                 step = try await advance(after: menu)
             }
+        } catch where Task.isCancelled {
+            // The screen went away while it opened: the next appearance opens it again.
+            hasStarted = false
         } catch is SignupUnavailable {
             step = .unavailable
         } catch let failure as SignupFailure {
@@ -218,7 +221,7 @@ final class SignupFlowCoordinator: ObservableObject {
         if code.isExpired {
             // The menu no longer describes the server: it is opened again, and may not come back.
             lastMenu = nil
-            _ = try await interactor.open()
+                _ = try await interactor.open()
             guard let fresh = try await interactor.identify(code.identifier).challenge else {
                 throw SignupFailure.codeNotSent
             }
@@ -257,19 +260,22 @@ final class SignupFlowCoordinator: ObservableObject {
         let screen = step
         do {
             step = try await work(screen)
-        } catch is CancellationError {
-            // The screen is gone: nothing is left to show.
-            return
+        } catch where error is CancellationError || Task.isCancelled {
+            // The screen is gone (a cancelled request can also arrive as a transport error): nothing is left to show.
+            // But a code the server accepted, or an account being created, isn't undone: "Try again" goes on from
+            // there, as after a lost connection.
+            if planPending || accountPending { fail(CancellationError(), returningTo: screen) }
         } catch let failure as SignupFailure {
             let kind = enteredKind
             // With another identifier verified, starting the sign-up over would lose it: only "Start over" helps.
-            if case let .collectCode(code) = screen, failure == .codeExpired, kind.recoversExpiredCode,
+            if case let .collectCode(code) = screen, failure == .codeExpired, code.identifier.kind.recoversExpiredCode,
                verified.isEmpty {
                 // The screen stays: its buttons send a new code.
                 step = .collectCode(code.expired())
                 inputError = failure
             } else if failure.endsSignup {
-                let message = failure == .codeExpired && !verified.isEmpty
+                // A screen that can send a new code was handled above: here only "Start over" is left.
+                let message = failure == .codeExpired
                     ? SignupFailure.codeExpiredMessage(recovering: false) : failure.message(for: kind)
                 step = .failed(message: message, canRetry: false)
             } else {
@@ -289,7 +295,7 @@ final class SignupFlowCoordinator: ObservableObject {
     }
 
     private func retry() async {
-        guard case .failed(_, true) = step else { return }
+        guard !isSubmitting, case .failed(_, true) = step else { return }
         if accountPending {
             retryStep = nil
             step = .loading

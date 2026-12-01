@@ -39,6 +39,16 @@ extension SignupIdentifierKind {
     }
 }
 
+extension SignupCodeStep {
+    /// What is under the digits: the failure of the last request, or that the code expired when the screen is back
+    /// (after Edit, or Try again) and the failure that said so is gone. Without it the screen would be expired, with
+    /// Verify off and nothing to say why.
+    func message(failure: SignupFailure?) -> String? {
+        if let failure { return failure.message(for: identifier.kind) }
+        return isExpired ? SignupFailure.codeExpired.message(for: identifier.kind) : nil
+    }
+}
+
 extension SignupIdentifierValue {
     /// What was typed, as the login's entry screen takes it back.
     var loginIdentifier: LoginIdentifier {
@@ -59,14 +69,17 @@ extension SignupCodeStep {
 }
 
 extension SignupStep {
-    /// What VoiceOver reads once the screen is up, beyond its heading: why a sign-up failed, and which identifiers are
-    /// already verified when the form comes back after an Edit. `nil` when the heading says it all.
+    /// What VoiceOver reads once the screen is up, beyond its heading: why a sign-up failed, which identifiers are
+    /// already verified when the form comes back after an Edit, and what the server turned down on it. `nil` when
+    /// the heading says it all.
     var spokenAfterHeading: String? {
         switch self {
         case let .failed(message, _): return message
         case let .collectForm(form):
             let verified = form.fields.filter(\.isLocked).map { "your \($0.kind.fullNoun)" }
-            return verified.isEmpty ? nil : "Verified: \(verified.joined(separator: " and "))."
+            var spoken = verified.isEmpty ? [] : ["Verified: \(verified.joined(separator: " and "))."]
+            spoken += form.fields.compactMap { $0.error?.message(for: $0.kind) }
+            return spoken.isEmpty ? nil : spoken.joined(separator: " ")
         default: return nil
         }
     }

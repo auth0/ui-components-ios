@@ -87,6 +87,31 @@ import Testing
         #expect(harness.sut.step.spokenAfterHeading == message)
     }
 
+    @Test func aFormBackWithARejectedNumber_readsTheErrorToo() async {
+        let harness = SignupHarness(pair: .emailRequiredPhoneOptional)
+        await harness.sut.send(.start)
+        harness.client.scripted.identifyResults[1] = Fixtures.needs([Fixtures.identifyPhone, Fixtures.confirmSignup],
+                                                                    subReason: "Invalid phone format.")
+        await harness.sut.send(.submitForm([email, phone]))
+        await harness.sut.send(.submitCode("111111"))
+
+        #expect(harness.sut.step.spokenAfterHeading
+                == "Verified: your email address. \(SignupFailure.invalidPhone.message(for: .phone))")
+    }
+
+    @Test func anExpiredCodeScreen_alwaysSaysItExpired() async {
+        let harness = SignupHarness(pair: .emailOptionalPhoneRequired)
+        await harness.sut.send(.start)
+        await harness.sut.send(.submitForm([email, phone]))
+        guard case let .chooseDelivery(choice) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        let code = SignupCodeStep(identifier: choice.identifier, challenge: choice.challenge, delivery: .text).expired()
+
+        #expect(code.message(failure: nil) == SignupFailure.codeExpired.message(for: .phone))
+        #expect(code.message(failure: .invalidCode) == SignupFailure.invalidCode.message(for: .phone))
+        #expect(SignupCodeStep(identifier: choice.identifier, challenge: choice.challenge, delivery: .text)
+                    .message(failure: nil) == nil)
+    }
+
     @Test func theFormAfterAnEdit_says_whichIdentifierIsVerified() async {
         let harness = SignupHarness(pair: .bothRequired)
         await harness.sut.send(.start)

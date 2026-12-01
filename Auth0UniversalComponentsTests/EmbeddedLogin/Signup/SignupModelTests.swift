@@ -14,7 +14,7 @@ import Testing
 
     @Test func aRequiredPhone_isSupported() {
         #expect(SignupOffer.of((.phone, true)).isSupported)
-        #expect(SignupOffer.of((.email, false), (.phone, true)).required == [.phone])
+        #expect(SignupOffer.of((.email, false), (.phone, true)).roles.required == [.phone])
     }
 
     @Test func twoRequired_areSupported() {

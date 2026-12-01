@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Renders the coordinator's step, animates screen changes and owns the nav bar. The entry, code, delivery and error
 /// screens are the login's own (`LoginIdentifierScreen`, `LoginCodeScreen`, `LoginCodeDeliveryScreen` and
-/// `LoginErrorScreen`), with sign-up's words.
+/// `LoginErrorScreen`), with sign-up's words; the form for more than one identifier is `SignupFormScreen`.
 struct SignupRenderingHostView: View {
     @StateObject private var coordinator: SignupFlowCoordinator
     @Environment(\.auth0Theme) private var theme
@@ -21,7 +21,7 @@ struct SignupRenderingHostView: View {
     /// dropped.
     private static let headingFocusDelay: Duration = .milliseconds(500)
     /// "Email verified" and the like, over whichever screen follows: the toast is the host's, so it stays through the
-    /// screen change.
+    /// screen change. It is not announced by the toast itself: the host reads it once, after the heading.
     @State private var toast: Auth0ToastMessage?
     /// The coordinator's verified notice last shown, so each is shown once.
     @State private var shownNotice: UUID?
@@ -93,7 +93,7 @@ struct SignupRenderingHostView: View {
         case let .collectCode(code):
             LoginCodeScreen(title: code.identifier.kind.codeTitle, subtitle: code.subtitle, subtitleLineLimit: nil,
                             fieldLabel: code.identifier.kind.codeFieldLabel, isLoading: coordinator.isSubmitting,
-                            errorMessage: coordinator.inputError?.message(for: code.identifier.kind),
+                            errorMessage: code.message(failure: coordinator.inputError),
                             isCodeExpired: code.isExpired, onVerify: { send(.submitCode($0)) },
                             onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
 
@@ -165,9 +165,9 @@ struct SignupRenderingHostView: View {
         shownNotice = notice.id
         let text = notice.kind.verifiedToast
         var message = Auth0ToastMessage(text)
-        message.isAnnounced = !Self.announcesAfterHeading
+        message.isAnnounced = false
         toast = message
-        return Self.announcesAfterHeading ? text : nil
+        return text
     }
 
     /// Moves VoiceOver to the new screen's heading, and then reads what the heading doesn't say. Both wait for the new
@@ -179,25 +179,11 @@ struct SignupRenderingHostView: View {
             try? await Task.sleep(for: Self.headingFocusDelay)
             guard !Task.isCancelled else { return }
             headingFocusRequest += 1
-            for spoken in [extra, step.spokenAfterHeading].compactMap({ $0 }) { Self.announce(spoken) }
+            // Queued behind the heading it just moved to, instead of cutting it off.
+            for spoken in [extra, step.spokenAfterHeading].compactMap({ $0 }) {
+                ScreenReaderAnnouncer.announce(spoken, queued: true)
+            }
         }
-    }
-
-    /// Whether `announce` reaches VoiceOver on this platform. Where it doesn't, a toast announces itself.
-    private static var announcesAfterHeading: Bool {
-        #if canImport(UIKit)
-        return true
-        #else
-        return false
-        #endif
-    }
-
-    /// Queued behind what VoiceOver is saying (the heading it just moved to), instead of cutting it off.
-    private static func announce(_ text: String) {
-        #if canImport(UIKit)
-        let queued = NSAttributedString(string: text, attributes: [.accessibilitySpeechQueueAnnouncement: true])
-        UIAccessibility.post(notification: .announcement, argument: queued)
-        #endif
     }
 
     // MARK: Navigation

@@ -17,6 +17,7 @@ struct LoginEmailField: View {
     var ignoresInput = false
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -48,7 +49,8 @@ struct LoginEmailField: View {
     private var verifiedField: some View {
         LoginInputField(isReadOnly: true) {
             Text(email)
-                .lineLimit(1)
+                // One line, until large text needs the room to show the whole address.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

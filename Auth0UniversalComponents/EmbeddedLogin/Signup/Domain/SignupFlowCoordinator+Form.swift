@@ -73,9 +73,11 @@ extension SignupFlowCoordinator {
     /// menu then still lists the other identifier next to the code on its way.
     func continueAfterVerifiedCode() async throws -> SignupStep {
         guard let menu = lastMenu else { return .failed(message: Self.somethingWentWrong, canRetry: false) }
-        switch SignupPlan.next(menu: menu, held: held) {
+        switch SignupPlan.next(menu: menu, held: held, verified: verified) {
         case .confirm:
-            planPending = false; return try await createAccount()
+            // Still pending while the account is created: a request cancelled on the way resumes from the code.
+            let created = try await createAccount()
+            planPending = false; return created
         case let .identify(value):
             do {
                 let next = try await identifyAndSendCode(value)

@@ -3,7 +3,8 @@ import SwiftUI
 /// The sign-up form for two identifiers: an Email and a Phone field, each marked required (`*`) or "(Optional)", and
 /// Continue under them. An optional field is left out by leaving it empty.
 ///
-/// The fields show in the order given; the coordinator puts required before optional, and email before phone.
+/// The fields show in the order given, email above phone; the order they are sent in (required before optional,
+/// email before phone) is the coordinator's.
 ///
 /// Holds no flow: it renders the fields, checks their format with `SignupFormDraft`, and hands the values to
 /// `onSubmit`. Continue is off until every required field is good and any optional one that is filled is good too,
