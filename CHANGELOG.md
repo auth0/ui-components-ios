@@ -1,5 +1,14 @@
 # Change Log
 
+## [1.0.0-beta.6](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.6) (2026-12-01)
+[Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.5...1.0.0-beta.6)
+
+**Added**
+- Fix/multi identifier signup review [\#111](https://github.com/auth0/ui-components-ios/pull/111) ([Sudhanshu96](https://github.com/Sudhanshu96))
+- Feat/embedded multiple identifier signup [\#110](https://github.com/auth0/ui-components-ios/pull/110) ([Sudhanshu96](https://github.com/Sudhanshu96))
+- Feature/embedded login via voice otp [\#107](https://github.com/auth0/ui-components-ios/pull/107) ([Sudhanshu96](https://github.com/Sudhanshu96))
+- Added Toast Component [\#100](https://github.com/auth0/ui-components-ios/pull/100) ([Sudhanshu96](https://github.com/Sudhanshu96))
+
 ## Unreleased
 
 **⚠️ Breaking** (beta)
