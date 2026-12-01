@@ -14,13 +14,17 @@ extension SignupFlowCoordinator {
     }
 
     /// The form with what was typed, and the verified kinds read-only. `error` is the server's word on one value.
-    func formStep(error: (kind: SignupIdentifierKind, failure: SignupFailure)? = nil) -> SignupStep {
-        .collectForm(SignupFormStep(fields: SignupIdentifierKind.allCases.filter(roles.all.contains).map { kind in
+    /// `keepingSkip` is the skip a form already offered, kept while the next request runs so the button doesn't move.
+    func formStep(error: (kind: SignupIdentifierKind, failure: SignupFailure)? = nil,
+                  keepingSkip: SignupIdentifierKind? = nil) -> SignupStep {
+        let fields = SignupIdentifierKind.allCases.filter(roles.all.contains).map { kind in
             let value = typed.first { $0.kind == kind } ?? sent.first { $0.kind == kind }
             return SignupFormStep.Field(kind: kind, isRequired: roles.required.contains(kind),
                                         value: value?.value ?? "", isLocked: verified.contains(kind),
                                         error: error?.kind == kind ? error?.failure : nil)
-        }))
+        }
+        let skipKind = error.flatMap { canSkip($0.kind) ? $0.kind : nil } ?? keepingSkip
+        return .collectForm(SignupFormStep(fields: fields, skipKind: skipKind))
     }
 
     /// Edit and Back from a code or delivery screen: the form, to change what was typed. The screen is kept for
@@ -38,7 +42,10 @@ extension SignupFlowCoordinator {
         guard case .collectForm = screen else { return screen }
         let queue = SignupForm.queue(values, roles: roles)
         typed = queue
-        step = formStep()    // the server's last word on a field is cleared, so a new one shows
+        // The server's last word on a field is cleared, so a new one shows. The skip it offered stays until it answers.
+        var offeredSkip: SignupIdentifierKind?
+        if case let .collectForm(form) = screen { offeredSkip = form.skipKind }
+        step = formStep(keepingSkip: offeredSkip)
         let pending = queue.filter { !verified.contains($0.kind) }
         // A value that left the form is no longer the server's to wait on.
         let stillOnTheForm = Set(queue.map(\.kind))
@@ -57,6 +64,10 @@ extension SignupFlowCoordinator {
                 // A lost connection leaves the code the user still holds: entering it unchanged returns to it. An
                 // answer from the server doesn't: `serverAnswered` forgot the value, since the new one cancelled it.
                 if sent.contains(where: { $0.kind == first.kind }) { leftStep = left }
+                if let failure = error as? SignupFailure, !failure.endsSignup, failure != .invalidCode {
+                    // The server turned the value down: the form comes back with its word, and with the way out of it.
+                    return formStep(error: (first.kind, failure))
+                }
                 throw error
             }
         }
@@ -135,12 +146,14 @@ extension SignupFlowCoordinator {
             && lastMenu?.canConfirm == true
     }
 
-    /// Skip for now on a code or delivery screen, or the way out of a failure on an optional identifier: the account is
-    /// created, and the server leaves the identifier out.
+    /// Skip for now on a code or delivery screen, on the form that shows what the server turned down for an optional
+    /// identifier, or the way out of a failure on one: the account is created, and the server leaves the identifier
+    /// out.
     func skipCode(from screen: SignupStep, bypassing: Bool) async throws -> SignupStep {
         switch screen {
         case let .collectCode(code) where canSkip(code.identifier.kind): break
         case let .chooseDelivery(choice) where canSkip(choice.identifier.kind): break
+        case let .collectForm(form) where form.skipKind.map(canSkip) == true: break
         case .failed(_, canRetry: true) where bypassing && entered.map({ canSkip($0.kind) }) == true: break
         default: return screen
         }

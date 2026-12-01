@@ -246,7 +246,7 @@ import Testing
         await harness.sut.send(.submitForm([email, phone]))
 
         #expect(fields(harness).map(\.kind) == [.email, .phone])
-        #expect(harness.sut.inputError == .invalidEmail)
+        #expect(fields(harness).map(\.error) == [.invalidEmail, nil], "the word is on the form, under the field")
         #expect(harness.sut.entered == email)
     }
 

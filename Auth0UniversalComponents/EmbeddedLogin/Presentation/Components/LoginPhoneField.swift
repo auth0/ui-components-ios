@@ -14,8 +14,8 @@ struct LoginPhoneField: View {
     var label: String?
     /// What VoiceOver reads for the field ("Phone number, optional"). `nil` keeps "Phone number".
     var accessibilityLabel: String?
-    /// A verified number: shown as plain text with a check mark and "Verified", read by VoiceOver as one element
-    /// ("Phone number, verified"), and not editable. There is no country button.
+    /// A verified number: shown greyed and read-only, read by VoiceOver as one element ("Phone number,
+    /// verified"), and not editable. There is no country button.
     var isLocked = false
     /// A request is on its way: taps and edits are ignored in the number, but it keeps its focus.
     var ignoresInput = false
@@ -57,15 +57,13 @@ struct LoginPhoneField: View {
     }
 
     private var verifiedField: some View {
-        LoginInputField {
+        LoginInputField(isReadOnly: true) {
             HStack(spacing: theme.spacing.md) {
                 if let country { Text("\(country.flag) \(country.code)") }
                 Text(number)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-        } trailing: {
-            LoginVerifiedMark()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel ?? "\(LoginChannel.phone.fieldLabel), verified")

@@ -46,11 +46,113 @@ import Testing
         #expect(form.fields.map(\.error) == [nil, .invalidPhone])
         #expect(form.fields.map(\.isLocked) == [true, false])
 
-        await harness.sut.send(.submitForm([email]))    // Skip for now on the form
+        await harness.sut.send(.submitForm([email]))    // Continue with the optional field left empty
 
         #expect(harness.sut.step == .authenticated)
         #expect(harness.count { $0 == phoneIdentify } == 1, "the number isn't sent again")
         #expect(harness.count { $0 == .confirmSignup } == 1)
+    }
+
+    @Test func anOptionalPhoneTheServerRejects_offersSkipForNowOnTheForm() async {
+        for words in ["invalid_phone", "Invalid phone format."] {
+            let harness = await harness()
+            harness.client.scripted.identifyResults[1] = Fixtures.needs(
+                [Fixtures.identifyPhone, Fixtures.confirmSignup], subReason: words)
+            await harness.sut.send(.submitForm([email, phone]))
+            await harness.sut.send(.submitCode("111111"))
+            guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+            #expect(form.skipKind == .phone)
+            #expect(form.fields.map(\.error) == [nil, .invalidPhone])
+
+            await harness.sut.send(.skip)
+
+            #expect(harness.sut.step == .authenticated)
+            #expect(harness.count { $0 == phoneIdentify } == 1, "the number isn't sent again")
+            #expect(harness.count { $0 == .confirmSignup } == 1)
+            #expect(harness.delivered.credentials.count == 1)
+        }
+    }
+
+    @Test func aPhoneRejectedAgainAfterAnEdit_stillOffersSkipForNow() async {
+        let harness = await harness()
+        let rejected = Fixtures.needs([Fixtures.identifyPhone, Fixtures.confirmSignup],
+                                      subReason: "Invalid phone format.")
+        harness.client.scripted.identifyResults[1] = rejected
+        harness.client.scripted.identifyResults.append(rejected)
+        await harness.sut.send(.submitForm([email, phone]))
+        await harness.sut.send(.submitCode("111111"))
+
+        await harness.sut.send(.submitForm([email, SignupIdentifierValue(kind: .phone, value: "+15550001111")]))
+
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.skipKind == .phone)
+        #expect(form.fields.map(\.error) == [nil, .invalidPhone])
+        await harness.sut.send(.skip)
+        #expect(harness.sut.step == .authenticated)
+        #expect(harness.count { $0 == .confirmSignup } == 1)
+    }
+
+    @Test func anOptionalEmailTheServerRejects_offersSkipForNowWhenThePhoneIsFirst() async {
+        let harness = SignupHarness(pair: .emailOptionalPhoneRequired)
+        await harness.sut.send(.start)
+        harness.client.scripted.identifyResults[1] = Fixtures.needs([Fixtures.identifyEmail, Fixtures.confirmSignup],
+                                                                    subReason: "Invalid email format.")
+        await harness.sut.send(.submitForm([email, phone]))
+        await harness.sut.send(.chooseDelivery(.text))
+        await harness.sut.send(.submitCode("111111"))
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.skipKind == .email)
+
+        await harness.sut.send(.skip)
+
+        #expect(harness.sut.step == .authenticated)
+    }
+
+    @Test func aLostConnectionCreatingTheAccountAfterSkipOnTheForm_isRetriedOnce() async {
+        let harness = await harness()
+        harness.client.scripted.identifyResults[1] = Fixtures.needs([Fixtures.identifyPhone, Fixtures.confirmSignup],
+                                                                    subReason: "Invalid phone format.")
+        harness.client.scripted.confirmSignupResults = [.failure(Fixtures.network)]
+        await harness.sut.send(.submitForm([email, phone]))
+        await harness.sut.send(.submitCode("111111"))
+
+        await harness.sut.send(.skip)
+        expectFailed(harness)
+        await harness.sut.send(.retry)
+
+        #expect(harness.sut.step == .authenticated)
+        #expect(harness.count { $0 == phoneIdentify } == 1, "the number isn't sent again")
+        #expect(harness.delivered.credentials.count == 1)
+    }
+
+    @Test func aRequiredPhoneTheServerRejects_hasNoSkipForNow() async {
+        let harness = await harness(.bothRequired)
+        harness.client.scripted.identifyResults[1] = Fixtures.needs([Fixtures.identifyPhone],
+                                                                    subReason: "Invalid phone format.")
+        await harness.sut.send(.submitForm([email, phone]))
+        await harness.sut.send(.submitCode("111111"))
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.skipKind == nil)
+        let screen = harness.sut.step
+        await harness.sut.send(.skip)
+        #expect(harness.sut.step == screen)
+        #expect(harness.count { $0 == .confirmSignup } == 0)
+    }
+
+    @Test func aPhoneTheServerClosedTheSessionOver_endsTheSignUpInItsOwnWords() async {
+        let harness = await harness()
+        harness.client.scripted.identifyResults[1] = Fixtures.terminal("invalid_request",
+                                                                       description: "Invalid phone format.",
+                                                                       statusCode: 400)
+        await harness.sut.send(.submitForm([email, phone]))
+        await harness.sut.send(.submitCode("111111"))
+        guard case let .failed(message, canRetry) = harness.sut.step else {
+            Issue.record("\(harness.sut.step)"); return
+        }
+        #expect(!canRetry)
+        #expect(message == SignupFailure.identifierRejected.message(for: .phone))
+        #expect(!message.contains("Invalid phone format"), "the server's words aren't shown")
+        await expectNoBypass(harness)
     }
 
     // MARK: A failure on the optional phone

@@ -69,9 +69,6 @@ struct SignupFormDraft {
         }
     }
 
-    /// At least one field can be left empty, so "Skip for now" is offered.
-    var hasOptionalField: Bool { fields.contains { !$0.isRequired && !$0.isLocked } }
-
     /// Every required field is good and every optional one is either empty or good.
     var canContinue: Bool {
         fields.allSatisfy { field in
@@ -83,27 +80,10 @@ struct SignupFormDraft {
         }
     }
 
-    /// Every required field is good. What an optional one holds doesn't matter: skipping drops it.
-    var canSkip: Bool {
-        hasOptionalField && fields.allSatisfy { field in
-            guard field.isRequired || field.isLocked else { return true }
-            if case .valid = entry(for: field) { return true }
-            return false
-        }
-    }
-
     /// What Continue hands on, in the order of the fields: required and locked ones, and optional ones that are filled.
     var continueValues: [SignupIdentifierValue] {
         fields.compactMap { field in
             guard case let .valid(value) = entry(for: field) else { return nil }
-            return SignupIdentifierValue(kind: field.kind, value: value)
-        }
-    }
-
-    /// What "Skip for now" hands on: only the required and locked ones.
-    var skipValues: [SignupIdentifierValue] {
-        fields.compactMap { field in
-            guard field.isRequired || field.isLocked, case let .valid(value) = entry(for: field) else { return nil }
             return SignupIdentifierValue(kind: field.kind, value: value)
         }
     }
@@ -161,12 +141,6 @@ struct SignupFormDraft {
     }
 
     // MARK: Words for VoiceOver
-
-    /// What VoiceOver adds to "Skip for now" on the form, naming what is left out: "Continues without the phone
-    /// number". `nil` when no field can be left out.
-    var skipHint: String? {
-        fields.first { !$0.isRequired && !$0.isLocked }.map { "Continues without the \($0.kind.fullNoun)" }
-    }
 
     /// What VoiceOver adds to Continue while it is off.
     static let continueDisabledHint = "Fill in the required fields"

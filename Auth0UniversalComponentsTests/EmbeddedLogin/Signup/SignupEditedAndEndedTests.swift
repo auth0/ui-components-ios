@@ -40,7 +40,8 @@ import Testing
         script.challengeEmailResults = [emailCodeSent]
 
         await harness.sut.send(.submitForm([otherEmail, phone]))
-        #expect(harness.sut.inputError == .invalidEmail)
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.fields.map(\.error) == [.invalidEmail, nil])
         #expect(harness.sut.sent.isEmpty, "the server no longer holds the first email's code")
         #expect(harness.sut.leftStep == nil)
 

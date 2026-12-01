@@ -10,6 +10,10 @@ enum SignupFailure: Error, Equatable {
     /// The server offered no way to send a code.
     case codeNotSent
 
+    /// The server refused an email address or phone number in a way that closed its session (`invalid_request`), so it
+    /// can't be corrected where the user is.
+    case identifierRejected
+
     case tooManyAttempts
     case tooManyWrongCodes
     case codeExpired
@@ -23,7 +27,8 @@ enum SignupFailure: Error, Equatable {
     var endsSignup: Bool {
         switch self {
         case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent: return false
-        case .tooManyAttempts, .tooManyWrongCodes, .codeExpired, .tooManyCodesRequested, .denied, .ended:
+        case .identifierRejected, .tooManyAttempts, .tooManyWrongCodes, .codeExpired, .tooManyCodesRequested, .denied,
+             .ended:
             return true
         }
     }
@@ -34,6 +39,7 @@ enum SignupFailure: Error, Equatable {
         case .invalidEmail: return "Please enter a valid email address."
         case .invalidPhone: return "Please enter a valid phone number."
         case .invalidCode, .codeNotSent, .codeExpired: return codeMessage(for: kind)
+        case .identifierRejected: return "That \(kind.fullNoun) isn't valid. Please start again."
         case .tooManyAttempts: return "Too many attempts. Please try again later."
         case .tooManyWrongCodes: return "Too many incorrect codes. Please start again."
         case .tooManyCodesRequested: return "Too many codes were requested. Please start again later."
@@ -65,9 +71,9 @@ extension SignupFailure {
     }
 
     /// Reads the server's answer, and nil when the sign-up goes on. Auth0.swift has no reason of its own for
-    /// `invalid_email` or `invalid_phone` (they come as a plain continuation) or for `too_many_resend_attempts` (it is
-    /// folded into `accessDenied`): `error_description` is the only thing that tells them apart, and it is read here
-    /// and nowhere else.
+    /// `invalid_email` or `invalid_phone` (they come as a plain continuation, or in words such as "Invalid phone
+    /// format.") or for `too_many_resend_attempts` (it is folded into `accessDenied`): `error_description` is the only
+    /// thing that tells them apart, and it is read here and nowhere else.
     init?(_ error: EmbeddedAuthError) {
         let description = error.info["error_description"] as? String
         guard let failure = Self.fixable(error.reason, description) ?? Self.ending(error.reason, description) else {
@@ -81,6 +87,7 @@ extension SignupFailure {
         switch (reason, description) {
         case (.insufficientAuthorization(.none, _), "invalid_email"?): return .invalidEmail
         case (.insufficientAuthorization(.none, _), "invalid_phone"?): return .invalidPhone
+        case let (.insufficientAuthorization(.none, _), text?): return Self.rejection(in: text)
         case (.insufficientAuthorization(.invalidCode, _), _),
              (.insufficientAuthorization(.invalidIdentifierOrCode, _), _):
             return .invalidCode
@@ -92,6 +99,7 @@ extension SignupFailure {
     /// never arrived and the session is still there.
     private static func ending(_ reason: EmbeddedAuthErrorReason, _ description: String?) -> SignupFailure? {
         switch (reason, description) {
+        case (.invalidRequest, let text?) where Self.rejection(in: text) != nil: return .identifierRejected
         case (.tooManyAttempts, _), (.tooManyLogins, _): return .tooManyAttempts
         case (.tooManyWrongOtpAttempts, _): return .tooManyWrongCodes
         case (.challengeExpired, _): return .codeExpired
@@ -100,5 +108,14 @@ extension SignupFailure {
         case (.insufficientAuthorization, _), (.network, _): return nil
         default: return .ended
         }
+    }
+
+    /// A sentence the server uses for a value it found wrong ("Invalid phone format."), as the failure it names. Only
+    /// these phrases count: a sentence about a code that mentions an email ("Invalid code. Check your email.") doesn't.
+    private static func rejection(in text: String) -> SignupFailure? {
+        let words = text.lowercased()
+        if words.contains("invalid phone") { return .invalidPhone }
+        if words.contains("invalid email") { return .invalidEmail }
+        return nil
     }
 }

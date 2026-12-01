@@ -143,15 +143,17 @@ struct SignupRenderingHostView: View {
                               })
     }
 
-    /// The form for a sign-up with more than one identifier. Continue and Skip for now both send what the form hands
-    /// over; for Skip for now, that leaves the optional field out.
+    /// The form for a sign-up with more than one identifier. Continue sends what the form holds; an optional field
+    /// left empty is not in it.
     private func formScreen(_ form: SignupFormStep) -> some View {
         SignupFormScreen(fields: form.fields.map { field in
                              SignupFormField(kind: field.kind, isRequired: field.isRequired, initialValue: field.value,
                                              isLocked: field.isLocked,
                                              errorMessage: formError(for: field)?.message(for: field.kind))
                          },
-                         isLoading: coordinator.isSubmitting, onSubmit: { send(.submitForm($0)) })
+                         isLoading: coordinator.isSubmitting,
+                         onSkip: form.skipKind == nil ? nil : { send(.skip) },
+                         skipHint: form.skipKind?.skipHint, onSubmit: { send(.submitForm($0)) })
     }
 
     /// A failure of the value just sent, or the server's word on one that was sent for the user.

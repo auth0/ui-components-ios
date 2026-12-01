@@ -44,6 +44,9 @@ struct SignupFormStep: Equatable {
     }
 
     let fields: [Field]
+    /// The optional kind the server turned down, when the account can be created without it: the form offers "Skip for
+    /// now". Nil otherwise, so a form with nothing wrong has no skip.
+    var skipKind: SignupIdentifierKind?
 }
 
 /// An identifier the server accepted and will send a code to, once the user has chosen how.
@@ -90,7 +93,7 @@ enum SignupEvent: Equatable {
     /// "Start over", after the sign-up ended.
     case restart
     case submitIdentifier(SignupIdentifierValue)
-    /// Continue, or Skip for now, on the form: the values it holds, without an optional field left out.
+    /// Continue on the form: the values it holds, without an optional field that was left empty.
     case submitForm([SignupIdentifierValue])
     /// Skip for now on a code or delivery screen, or the way out of a failure on an optional identifier: create the
     /// account without verifying this identifier.
