@@ -81,6 +81,7 @@ struct LoginRenderingHostView: View {
             isSubmitting: coordinator.isSubmitting,
             inputError: coordinator.inputError,
             codeAvailableAt: coordinator.codeAvailableAt(for: coordinator.enteredIdentifier),
+            usualCodeMethod: coordinator.usualCodeMethod,
             dispatch: { send($0) },
             resend: { Task { await coordinator.resendOTP() } },
             back: handleBack

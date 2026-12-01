@@ -5,10 +5,12 @@
 **Added**
 
 - **A toast you can restyle.** New `Auth0ToastView`, a short message with an icon on a raised surface, and `.auth0Toast(_:edge:)`, which shows an `Auth0ToastMessage` over a screen and dismisses it on its own. The look is an `Auth0ToastStyle`: `.success` (the design's green check, the default) or `.notice` (a small dark toast with no icon), or your own icon, icon colour, background and text colour (given from the theme, so they follow dark mode) and `.card` or `.compact` layout. `Auth0ToastMessage("Copied", icon: nil)` drops the icon. `edge: .bottom`, on the modifier or on a single message (the message wins), shows it at the bottom, coming in from below and dismissed by a swipe down. A message can set its own `duration` (kept between 0 and 60 s; a value that isn't a number counts as none). The toast goes when its screen goes, and a swipe away from its edge dismisses it. New size tokens `toastMinHeight` and `toastMaxWidth`; a custom theme written before them keeps compiling.
+- **Embedded Login: sign in with a phone number by voice call.** A phone number that takes both a text and a call is asked **Choose how to get your code** (**Text message** or **Voice call**, then **Continue**) before anything is sent, and the code screen reads **Calling …** for a call. A number that takes only calls is now called at once (and the password screen's code button reads **Call me with a code** when the server lists calls first); it used to get "We couldn't send your code." **Resend Code** repeats the way the code was sent, and Back from the code returns to the choice. A password the server also offers stays under **Continue**. No new public API. See "Sign in with a Phone Number" in `EXAMPLES.md`.
 
 **Changed**
 
 - **One toast.** The My Account "Copied" message (recovery code, authenticator secret) now uses the new toast, in the `.notice` style at the bottom, so it looks as it did, and is also announced to VoiceOver and follows Reduce Motion. The older toast (`Toast`, `ToastView`, `ToastModifier`, `ToastStyle`, `toastView(toast:)`, all internal) is removed.
+- **One "Choose how to get your code" screen for sign-in and sign-up.** Sign-up's choice screen is now the sign-in's: **Continue** sits under the two buttons, as in the design, the buttons stack at accessibility text sizes, and the choice is announced as a group. On a call, the resend button reads **Call again**: `LoginResendButton(title:)` and `LoginCodeScreen(resendTitle:)` are new, with defaults that keep the old words.
 
 **Fixed**
 

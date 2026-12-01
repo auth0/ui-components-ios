@@ -126,8 +126,9 @@ struct LoginFlowCoordinatorPhoneTests {
 
         await sut.resendOTP()
         #expect(sut.inputError == nil)
-        #expect(interactor.receivedRequests.filter { $0 == .startOTP(connection: "c", identifier: .phone(phone)) }
-                    .count == 2)
+        #expect(interactor.receivedRequests.filter {
+            if case let .startOTP("c", identifier, _) = $0 { return identifier == .phone(phone) } else { return false }
+        }.count == 2)
         #expect(sut.step == .collectOTPCode(identifier: .phone(phone), sentTo: masked))
     }
 

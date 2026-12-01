@@ -12,7 +12,7 @@ final class ScriptedAuthInteractor: AuthInteracting {
 
     enum Request: Equatable {
         case discover
-        case startOTP(connection: String, identifier: LoginIdentifier)
+        case startOTP(connection: String, identifier: LoginIdentifier, method: CodeDelivery? = nil)
         case verifyOTP(code: String)
         case identify(connection: String, identifier: LoginIdentifier)
         case verifyPassword(String)
@@ -36,6 +36,9 @@ final class ScriptedAuthInteractor: AuthInteracting {
     var startOTPResult: Result<Void, Error>?
     /// What a successful `startOTP` says the code went to (the server's masked number).
     var startOTPSentTo: String?
+    /// How the number just identified can be sent its code, for a phone; nothing, unless a test says otherwise. A
+    /// successful `startOTP` sends the way it was asked for, else the first of these, as the real one does.
+    var deliveryChoiceResult: DeliveryChoice?
     var verifyOTPResult: Result<AuthProgress, Error>?
     /// What the server offers once it has the email, number or username. A code only, unless a test says otherwise.
     var identifyResult: Result<IdentifierOutcome, Error>? = .success(.codeOffered(canUsePassword: false))
@@ -61,11 +64,15 @@ final class ScriptedAuthInteractor: AuthInteracting {
     }
 
     @discardableResult
-    func startOTP(connection: String, identifier: LoginIdentifier) async throws -> String? {
-        receivedRequests.append(.startOTP(connection: connection, identifier: identifier))
+    func startOTP(connection: String, identifier: LoginIdentifier, method: CodeDelivery?) async throws -> CodeSent {
+        receivedRequests.append(.startOTP(connection: connection, identifier: identifier, method: method))
         await gate(.startOTP)
         try resolve(startOTPResult, call: "startOTP")
-        return startOTPSentTo
+        return CodeSent(destination: startOTPSentTo, method: method ?? deliveryChoiceResult?.ways.first ?? .text)
+    }
+
+    func deliveryChoice(for identifier: LoginIdentifier) -> DeliveryChoice? {
+        if case .phone = identifier { deliveryChoiceResult } else { nil }
     }
 
     func verifyOTP(code: String) async throws -> AuthProgress {
