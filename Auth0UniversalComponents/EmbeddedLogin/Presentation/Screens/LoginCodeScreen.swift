@@ -18,6 +18,8 @@ public struct LoginCodeScreen: View {
     let onEdit: (() -> Void)?
     /// `nil` hides the resend row.
     let onResend: (() -> Void)?
+    /// What the resend button says; `nil` is "Resend Code".
+    let resendTitle: String?
     /// `nil` hides the way to a password.
     let onUsePassword: (() -> Void)?
     let usePasswordTitle: String
@@ -73,6 +75,7 @@ public struct LoginCodeScreen: View {
                 onVerify: @escaping (String) -> Void,
                 onEdit: (() -> Void)? = nil,
                 onResend: (() -> Void)? = nil,
+                resendTitle: String? = nil,
                 onUsePassword: (() -> Void)? = nil,
                 usePasswordTitle: String = "Continue with a password",
                 usePasswordIcon: Image? = nil,
@@ -90,6 +93,7 @@ public struct LoginCodeScreen: View {
         self.onVerify = onVerify
         self.onEdit = onEdit
         self.onResend = onResend
+        self.resendTitle = resendTitle
         self.onUsePassword = onUsePassword
         self.usePasswordTitle = usePasswordTitle
         self.usePasswordIcon = usePasswordIcon
@@ -115,7 +119,7 @@ public struct LoginCodeScreen: View {
                           error: activeError, canVerify: !isCodeExpired && !isLoading, onVerify: verify) {
                 VStack(spacing: theme.spacing.md) {
                     if let onResend {
-                        LoginResendButton(isBusy: isLoading, isAvailableNow: isCodeExpired) {
+                        LoginResendButton(isBusy: isLoading, isAvailableNow: isCodeExpired, title: resendTitle) {
                             // The expired code is no use once a new one is on its way.
                             if isCodeExpired { code = "" }
                             pending = .newCode
