@@ -2,8 +2,7 @@ import SwiftUI
 
 /// Asked once a phone number is accepted, when it takes both a text and a call: how does the user want the code?
 /// Continue sends it that way. Shared by sign-in and sign-up. With a password on offer too (sign-in), "OR" and a button
-/// for it sit under Continue, as on the code screen. In a sign-up whose number is optional, "Skip for now" under
-/// Continue creates the account without it. Whichever button was tapped shows the progress.
+/// for it sit under Continue, as on the code screen. Whichever button was tapped shows the progress.
 struct LoginCodeDeliveryScreen: View {
     /// The number as the server masked it.
     let sentTo: String
@@ -16,12 +15,6 @@ struct LoginCodeDeliveryScreen: View {
     /// `nil` hides the way to a password.
     let onUsePassword: (() -> Void)?
     let usePasswordIcon: Image?
-    /// The words of the skip action under Continue, e.g. "Skip for now". `nil` hides it.
-    let skipTitle: String?
-    /// Called when the user skips. `nil` hides the action. It needs `skipTitle` as well.
-    let onSkip: (() -> Void)?
-    /// What VoiceOver adds after the skip title. `nil` adds nothing.
-    let skipHint: String?
 
     @Environment(\.auth0Theme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -29,12 +22,11 @@ struct LoginCodeDeliveryScreen: View {
     /// What the last tap asked for, so only that button answers the request in flight.
     @State private var pending: Pending?
 
-    private enum Pending { case continuing, password, skipping }
+    private enum Pending { case continuing, password }
 
     init(sentTo: String, ways: [CodeDelivery], isLoading: Bool = false, errorMessage: String? = nil,
          onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeDelivery) -> Void,
-         onUsePassword: (() -> Void)? = nil, usePasswordIcon: Image? = nil,
-         skipTitle: String? = nil, onSkip: (() -> Void)? = nil, skipHint: String? = nil) {
+         onUsePassword: (() -> Void)? = nil, usePasswordIcon: Image? = nil) {
         self.sentTo = sentTo
         self.ways = ways
         self.isLoading = isLoading
@@ -43,9 +35,6 @@ struct LoginCodeDeliveryScreen: View {
         self.onContinue = onContinue
         self.onUsePassword = onUsePassword
         self.usePasswordIcon = usePasswordIcon
-        self.skipTitle = skipTitle
-        self.onSkip = onSkip
-        self.skipHint = skipHint
         _selected = State(initialValue: ways.first ?? .text)
     }
 
@@ -84,15 +73,6 @@ struct LoginCodeDeliveryScreen: View {
             }
             .padding(.top, theme.spacing.xl)
 
-            if let onSkip, let skipTitle {
-                LoginSkipButton(skipTitle, hint: skipHint, isLoading: isLoading && pending == .skipping,
-                                isEnabled: !isLoading) {
-                    pending = .skipping
-                    onSkip()
-                }
-                .padding(.top, theme.spacing.xs)
-            }
-
             if let onUsePassword {
                 LoginMethodDivider()
                     .padding(.vertical, theme.spacing.md)
@@ -128,12 +108,6 @@ extension CodeDelivery {
 #Preview("Choose how – or a password") {
     LoginCodeDeliveryScreen(sentTo: "+1***-***-4567", ways: [.text, .voice], onEdit: {}, onContinue: { _ in },
                             onUsePassword: {}, usePasswordIcon: LoginChannel.password.continueIcon)
-}
-
-#Preview("Choose how – skip for now") {
-    LoginCodeDeliveryScreen(sentTo: "+1***-***-4567", ways: [.text, .voice], onEdit: {}, onContinue: { _ in },
-                            skipTitle: "Skip for now", onSkip: {},
-                            skipHint: "Creates your account without verifying your phone number")
 }
 
 #Preview("Choose how – sending") {

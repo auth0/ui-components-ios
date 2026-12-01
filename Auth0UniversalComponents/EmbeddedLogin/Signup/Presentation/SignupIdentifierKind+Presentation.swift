@@ -37,9 +37,6 @@ extension SignupIdentifierKind {
         case .phone: return "Phone number verified"
         }
     }
-
-    /// What VoiceOver adds after "Skip for now", naming what is left out.
-    var skipHint: String { "Creates your account without verifying your \(fullNoun)" }
 }
 
 extension SignupIdentifierValue {

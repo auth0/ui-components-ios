@@ -85,21 +85,17 @@ struct SignupRenderingHostView: View {
             formScreen(form)
 
         case let .chooseDelivery(choice):
-            let skip = skipOffer(for: choice.identifier.kind, when: choice.canSkip)
             LoginCodeDeliveryScreen(sentTo: choice.challenge.sentTo ?? choice.identifier.value,
                                     ways: choice.challenge.deliveries, isLoading: coordinator.isSubmitting,
                                     errorMessage: coordinator.inputError?.message(for: choice.identifier.kind),
-                                    onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) },
-                                    skipTitle: skip?.title, onSkip: skip?.action, skipHint: skip?.hint)
+                                    onEdit: handleBack, onContinue: { send(.chooseDelivery($0)) })
 
         case let .collectCode(code):
-            let skip = skipOffer(for: code.identifier.kind, when: code.canSkip)
             LoginCodeScreen(title: code.identifier.kind.codeTitle, subtitle: code.subtitle, subtitleLineLimit: nil,
                             fieldLabel: code.identifier.kind.codeFieldLabel, isLoading: coordinator.isSubmitting,
                             errorMessage: coordinator.inputError?.message(for: code.identifier.kind),
                             isCodeExpired: code.isExpired, onVerify: { send(.submitCode($0)) },
-                            onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle,
-                            onSkip: skip?.action, skipHint: skip?.hint)
+                            onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
 
         case .authenticated:
             LoginSuccessScreen()
@@ -111,23 +107,8 @@ struct SignupRenderingHostView: View {
         case let .failed(message, canRetry):
             LoginErrorScreen(message: message, title: "Sign-up couldn't be completed.",
                              retryTitle: canRetry ? "Try again" : "Start over",
-                             onRetry: { send(canRetry ? .retry : .restart) },
-                             secondaryTitle: coordinator.bypassKind.map { "Continue without the \($0.fullNoun)" },
-                             onSecondary: coordinator.bypassKind == nil ? nil : { send(.skip) },
-                             isSecondaryLoading: coordinator.isSubmitting)
+                             onRetry: { send(canRetry ? .retry : .restart) })
         }
-    }
-
-    /// "Skip for now" on a code or delivery screen: its words, its action, and what VoiceOver adds after them.
-    private struct SkipOffer {
-        let title = "Skip for now"
-        let action: () -> Void
-        let hint: String
-    }
-
-    /// The skip action for `kind`'s screen, or `nil` when it can't be skipped.
-    private func skipOffer(for kind: SignupIdentifierKind, when canSkip: Bool) -> SkipOffer? {
-        canSkip ? SkipOffer(action: { send(.skip) }, hint: kind.skipHint) : nil
     }
 
     /// The login's own entry screen for the kind's field, with sign-up's words.
@@ -151,9 +132,7 @@ struct SignupRenderingHostView: View {
                                              isLocked: field.isLocked,
                                              errorMessage: formError(for: field)?.message(for: field.kind))
                          },
-                         isLoading: coordinator.isSubmitting,
-                         onSkip: form.skipKind == nil ? nil : { send(.skip) },
-                         skipHint: form.skipKind?.skipHint, onSubmit: { send(.submitForm($0)) })
+                         isLoading: coordinator.isSubmitting, onSubmit: { send(.submitForm($0)) })
     }
 
     /// A failure of the value just sent, or the server's word on one that was sent for the user.

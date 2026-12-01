@@ -29,7 +29,6 @@ import Testing
 
         await sut.send(.submitForm([phone, email]))
         #expect(codeStep(harness)?.identifier == email, "the email goes first, whatever order the form hands them in")
-        #expect(codeStep(harness)?.canSkip == false)
         #expect(calls(harness).last == .challengeEmail(index: 1),
                 "the phone isn't sent while the email's code is on its way")
 
@@ -40,7 +39,6 @@ import Testing
 
         await sut.send(.chooseDelivery(.text))
         #expect(codeStep(harness)?.identifier == phone)
-        #expect(codeStep(harness)?.canSkip == false)
 
         await sut.send(.submitCode("222222"))
         #expect(sut.step == .authenticated, "the account is created as soon as the last code is verified")
@@ -51,21 +49,6 @@ import Testing
             Self.phoneIdentify, .challengePhone(index: 1, deliveryMethod: .text),
             .verifyOtp(code: "222222", type: .oob), .confirmSignup
         ])
-    }
-
-    /// The server offers to create the account here, so what holds Skip for now back is that the email is required.
-    @Test func aRequiredIdentifier_neverOffersSkipForNow_andSkipIsIgnored() async {
-        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
-        harness.client.scripted.identifyResults[0] = Fixtures.needs([Fixtures.challengeEmail, Fixtures.identifyEmail,
-                                                                     Fixtures.identifyPhone, Fixtures.confirmSignup])
-        await harness.sut.send(.submitForm([email]))
-        let screen = harness.sut.step
-        #expect(codeStep(harness)?.canSkip == false)
-
-        await harness.sut.send(.skip)
-
-        #expect(harness.sut.step == screen)
-        #expect(!calls(harness).contains(.confirmSignup))
     }
 
     // MARK: One required, one optional
@@ -82,23 +65,6 @@ import Testing
             .authorize(connection: "db"), .signup, Self.emailIdentify, .challengeEmail(index: 1),
             .verifyOtp(code: "111111", type: .oob), .confirmSignup
         ])
-    }
-
-    @Test func anOptionalPhone_canBeSkippedOnItsCodeScreen_andTheAccountIsCreated() async {
-        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
-        await harness.sut.send(.submitForm([email, phone]))
-        await harness.sut.send(.submitCode("111111"))
-        await harness.sut.send(.chooseDelivery(.text))
-        #expect(codeStep(harness)?.identifier == phone)
-        #expect(codeStep(harness)?.canSkip == true)
-
-        await harness.sut.send(.skip)
-
-        #expect(harness.sut.step == .authenticated)
-        #expect(harness.delivered.credentials.count == 1)
-        #expect(calls(harness).last == .confirmSignup)
-        #expect(calls(harness).filter { if case .verifyOtp = $0 { return true } else { return false } }.count == 1,
-                "the number was never verified")
     }
 
     @Test func anOptionalPhone_thatIsVerified_createsTheAccount() async {
@@ -122,14 +88,12 @@ import Testing
         guard case let .chooseDelivery(choice) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(choice.identifier == phone)
         await harness.sut.send(.chooseDelivery(.text))
-        #expect(codeStep(harness)?.canSkip == false, "a required identifier is never skipped")
 
         await harness.sut.send(.submitCode("111111"))
         #expect(codeStep(harness)?.identifier == email, "the optional email follows, sent without a tap")
-        #expect(codeStep(harness)?.canSkip == true)
         #expect(calls(harness).contains(Self.emailIdentify))
 
-        await harness.sut.send(.skip)
+        await harness.sut.send(.submitCode("222222"))
         #expect(harness.sut.step == .authenticated)
     }
 
@@ -308,14 +272,13 @@ import Testing
 
     // MARK: One identifier
 
-    @Test func aSingleIdentifierSignup_keepsItsEntry_andNeverOffersSkip() async {
+    @Test func aSingleIdentifierSignup_keepsItsEntry() async {
         let harness = SignupHarness()
         await harness.sut.send(.start)
         #expect(harness.sut.step == .collectIdentifier(.email))
 
         await harness.sut.send(.submitIdentifier(email))
 
-        #expect(codeStep(harness)?.canSkip == false)
         #expect(harness.sut.goBack() == .movedBack)
         #expect(harness.sut.step == .collectIdentifier(.email))
     }

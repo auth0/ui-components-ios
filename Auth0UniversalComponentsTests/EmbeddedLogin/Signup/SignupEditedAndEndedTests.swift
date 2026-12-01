@@ -94,7 +94,6 @@ import Testing
         #expect(harness.sut.verified.isEmpty)
         #expect(harness.sut.leftStep == nil)
         #expect(!harness.sut.planPending)
-        #expect(harness.sut.bypassKind == nil)
     }
 
     @Test func anAccountCreated_wipesWhatWasTyped() async {
@@ -153,7 +152,6 @@ import Testing
         await harness.sut.send(.start)
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
-        #expect(harness.sut.bypassKind != nil)
         #expect(harness.sut.entered == phone)
         #expect(harness.sut.planPending)
         #expect(harness.sut.held == [phone])

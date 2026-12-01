@@ -99,7 +99,7 @@ import Testing
         #expect(SignupPlan.next(menu: afterEmail, held: held) == .identify(phone))
         held.removeAll { $0 == phone }
 
-        // the phone is identified: a code, still editable, and the user may skip (confirm) or verify
+        // the phone is identified: a code on its way, still editable, and the menu still offers to confirm
         let afterPhone = menu([challengePhone, .identifyPhone, .confirmSignup], roles: roles)
         #expect(afterPhone.challenge != nil)
         #expect(afterPhone.canConfirm)
