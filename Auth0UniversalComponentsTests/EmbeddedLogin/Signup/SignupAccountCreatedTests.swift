@@ -54,29 +54,6 @@ import Testing
         expectToldOnce(harness)
     }
 
-    @Test func skipForNow_onTheOptionalPhonesCode_tellsTheApp() async {
-        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
-        await harness.sut.send(.submitForm([email, phone]))
-        await harness.sut.send(.submitCode("111111"))
-        await harness.sut.send(.chooseDelivery(.text))
-
-        await harness.sut.send(.skip)
-
-        expectToldOnce(harness)
-    }
-
-    @Test func goingOnWithoutTheOptionalPhone_afterAFailure_tellsTheApp() async {
-        let harness = await SignupHarness.opened(.emailRequiredPhoneOptional)
-        harness.client.scripted.identifyResults[1] = Fixtures.network
-        await harness.sut.send(.submitForm([email, phone]))
-        await harness.sut.send(.submitCode("111111"))
-        #expect(harness.sut.bypassKind != nil)
-
-        await harness.sut.send(.skip)
-
-        expectToldOnce(harness)
-    }
-
     @Test func tryAgain_afterTheAccountRequestWasLost_tellsTheAppOnce() async {
         let harness = SignupHarness()
         harness.client.scripted.confirmSignupResults = [.failure(Fixtures.network)]

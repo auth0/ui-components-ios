@@ -252,12 +252,11 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 
 - Continue sends the first identifier (required before optional, email before phone) and asks for its code. The other is held on the device: once the code is verified it is sent without a tap, and its code is asked for next. A phone that takes both a text and a call asks which first.
 - The account is created when the server says every required identifier is verified, and the credentials go to `onAuthenticated` once. If the optional one is left empty, that is right after the first code.
-- An optional field is skipped by leaving it empty and tapping **Continue**; the form has no Skip button, except under an optional field the server turned down (for example "Invalid phone format."): then **Skip for now** creates the account without it. **Skip for now** is on the code screen of an optional identifier, and on the screen that asks whether to get an optional phone number's code by text or by call: it creates the account at once, and the identifier stays unverified. A required identifier never has it.
+- An optional field is left out by leaving it empty and tapping **Continue**. Once an optional identifier has been sent, its code is verified; to go on without it, tap **Edit**, clear the field and Continue.
 - **Edit** (or Back) on a code screen returns to the form with what was typed. A verified identifier is shown greyed and read-only there and is never sent again; only a value that changed is sent, and when nothing did, Continue returns to the code screen it left without sending anything.
 - A value the server turns down when it is sent for the user brings them back to the form, with the message under the field.
 - If an Edit reaches the server (the new value is sent) and its code can't be sent or the server turns the value down, the code the user had is gone: typing the old value back sends it again instead of returning to the old code screen. A lost connection before the server answers keeps the code the user holds.
 - Each code screen names what it verifies ("Verify your email", "Verify your phone number"), so the second code screen is a new screen for VoiceOver, which moves to its heading.
-- If the optional identifier fails after the required one is verified (a lost connection when it is sent, when its code is sent by text or call, or when its code is checked), the error screen offers **Try again** and **Continue without the phone number** (or **email address**). The second creates the account without it, and keeps its button, with a spinner, while it runs. It is never offered for a required identifier, for a failure that ends the sign-up (which only offers **Start over**), or when creating the account is what failed (**Try again** creates it).
 - If the code of the second identifier times out after the first was verified, the sign-up ends with **Start over**, since a new code would start it again.
 - When the first code is verified and the other identifier's screen comes next, a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once.
 
@@ -652,11 +651,7 @@ struct CustomCodeStep: View {
             isCodeExpired: isCodeExpired,   // Verify off, Resend available at once
             onVerify: { code in /* verify `code` */ },
             onEdit: { /* return to email or phone entry */ },
-            onResend: { /* resend the code */ },
-            // Optional: "Skip for now" under Resend, for a code the user may leave unverified. `skipTitle` changes
-            // its words.
-            onSkip: { /* go on without verifying this identifier */ },
-            skipHint: "Creates your account without verifying your phone number"   // read by VoiceOver
+            onResend: { /* resend the code */ }
         )
     }
 }
@@ -664,7 +659,7 @@ struct CustomCodeStep: View {
 
 The other screens and building blocks are also public and work the same way:
 
-- **Screens:** `LoginLoadingScreen`, `LoginErrorScreen`, `LoginSuccessScreen`, `LoginNoMethodsScreen`. `LoginErrorScreen` can show a second, quieter action under **Try again**: pass `secondaryTitle` and `onSecondary` (both `nil` by default, which hides it), and `isSecondaryLoading` while its request runs, which puts a spinner on it and turns **Try again** off. It scrolls when the text is large.
+- **Screens:** `LoginLoadingScreen`, `LoginErrorScreen`, `LoginSuccessScreen`, `LoginNoMethodsScreen`. `LoginErrorScreen` scrolls when the text is large.
 - **Building blocks:** `LoginScreenHeader` (with `isEditEnabled`), `LoginInputField`, `LoginCodeField` (with `isEnabled`), `LoginPrimaryButton`, `LoginResendButton` (with `isAvailableNow`).
 
 ## Toast

@@ -205,24 +205,4 @@ struct SignupFormDraftTests {
                 == "nope, invalid, Please enter a valid email address.")
         #expect(LoginFieldErrors.accessibilityValue(text: "", error: "Required") == "invalid, Required")
     }
-
-    // MARK: Skip for now on the other screens
-
-    @Test func skipButton_carriesItsHint() {
-        #expect(LoginSkipButton(hint: "Continues without the phone number") {}.hint
-                == "Continues without the phone number")
-        #expect(LoginSkipButton {}.hint == nil)
-    }
-
-    @Test func codeScreen_passesItsSkipWordsOn_andDefaultsToNone() {
-        let skipping = LoginCodeScreen(onVerify: { _ in }, skipTitle: "Not now", onSkip: {},
-                                       skipHint: "Creates your account without verifying your phone number")
-        #expect(skipping.skipTitle == "Not now")
-        #expect(skipping.onSkip != nil)
-        #expect(skipping.skipHint == "Creates your account without verifying your phone number")
-        let plain = LoginCodeScreen(onVerify: { _ in })
-        #expect(plain.skipTitle == "Skip for now", "shown only with onSkip")
-        #expect(plain.onSkip == nil)
-        #expect(plain.skipHint == nil)
-    }
 }

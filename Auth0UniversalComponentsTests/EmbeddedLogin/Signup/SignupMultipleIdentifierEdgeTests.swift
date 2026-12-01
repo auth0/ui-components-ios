@@ -31,7 +31,7 @@ import Testing
 
     // MARK: Clearing the optional phone
 
-    @Test func clearingTheOptionalPhone_onItsCodeScreen_createsTheAccountWithoutABypass() async {
+    @Test func clearingTheOptionalPhone_onItsCodeScreen_createsTheAccountWithoutIt() async {
         let harness = SignupHarness(pair: .emailRequiredPhoneOptional)
         await harness.sut.send(.start)
         await harness.sut.send(.submitForm([email, phone]))
@@ -43,7 +43,6 @@ import Testing
         await harness.sut.send(.submitForm([email, emptyPhone]))
 
         #expect(harness.sut.step == .authenticated)
-        #expect(harness.sut.bypassKind == nil)
         #expect(harness.client.calls.last == .confirmSignup)
         #expect(harness.count { $0 == self.phoneIdentify } == 1, "the number isn't sent again")
     }
@@ -56,7 +55,6 @@ import Testing
 
         await harness.sut.send(.start)
         guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
-        #expect(harness.sut.bypassKind == nil)
 
         await harness.sut.send(.retry)
 
@@ -84,7 +82,7 @@ import Testing
 
     // MARK: A menu that no longer describes the server
 
-    @Test func anExpiredPhoneCode_whoseSignupCantBeReopened_offersNoBypass() async {
+    @Test func anExpiredPhoneCode_whoseSignupCantBeReopened_failsWithTryAgain() async {
         let harness = SignupHarness(pair: .emailOptionalPhoneRequired)
         let script = harness.client.scripted
         script.verifyOtpResults[0] = .failure(Fixtures.terminal("access_denied", description: "challenge_expired"))
@@ -102,8 +100,6 @@ import Testing
 
         guard case .failed(_, canRetry: true) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(harness.sut.lastMenu == nil, "the menu described a sign-up the server dropped")
-        #expect(harness.sut.bypassKind == nil)
-        await harness.sut.send(.skip)
         #expect(!harness.client.calls.contains(.confirmSignup))
     }
 }

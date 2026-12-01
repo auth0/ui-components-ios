@@ -23,10 +23,6 @@ final class SignupFlowCoordinator: ObservableObject {
     /// True while a request is in flight. The screen stays as it is, with progress in its button. Blocks re-entry
     /// and Back.
     @Published private(set) var isSubmitting = false
-    /// The optional identifier the failure on screen came with, when the account is ready to be created without it:
-    /// the screen offers to go on without it, besides trying again. It stays while that request runs, so its button
-    /// shows the progress. Never for a failure that ended the sign-up.
-    @Published private(set) var bypassKind: SignupIdentifierKind?
     /// Set when a verified code leads to another identifier's screen, for that screen to say the code was accepted.
     /// Not when the code leads straight to the account, and never with a single identifier. Set by the extension for
     /// more than one identifier, and wiped here, nowhere else.
@@ -58,7 +54,7 @@ final class SignupFlowCoordinator: ObservableObject {
     var verified: Set<SignupIdentifierKind> = []
     /// What the form held when it was last submitted, to fill it again.
     var typed: [SignupIdentifierValue] = []
-    /// The server's latest menu: whether it offers to create the account decides "Skip for now".
+    /// The server's latest menu, for the plan after a verified code.
     var lastMenu: SignupMenu?
     /// The code or delivery screen that Edit or Back left, for Continue to return to when nothing changed.
     var leftStep: SignupStep?
@@ -81,9 +77,6 @@ final class SignupFlowCoordinator: ObservableObject {
             await request { screen in try await self.identifyAndSendCode(value, from: screen) }
         case let .submitForm(values):
             await request { screen in try await self.submitForm(values, from: screen) }
-        case .skip:
-            let bypass = bypassKind != nil
-            await request(keepingBypass: bypass) { screen in try await self.skipCode(from: screen, bypassing: bypass) }
         case let .submitCode(code): await request { screen in try await self.verify(code, from: screen) }
         case .resend: await request { screen in try await self.resend(from: screen) }
         case let .chooseDelivery(way): await request { screen in try await self.sendCode(via: way, from: screen) }
@@ -116,7 +109,6 @@ final class SignupFlowCoordinator: ObservableObject {
     /// Forgets what the user typed and what the server was told. What the sign-up asks for (`roles`) stays until it is
     /// opened again, since a screen that is still up needs it.
     private func wipe() {
-        bypassKind = nil
         entered = nil
         retryStep = nil
         accountPending = false
@@ -187,9 +179,7 @@ final class SignupFlowCoordinator: ObservableObject {
         // has the value to send.
         if challenge.deliveries.count > 1 {
             didSend(value, menu: menu)
-            var choice = SignupDeliveryStep(identifier: value, challenge: challenge)
-            choice.canSkip = canSkip(value.kind)
-            return .chooseDelivery(choice)
+            return .chooseDelivery(SignupDeliveryStep(identifier: value, challenge: challenge))
         }
         try await interactor.sendCode(challenge, via: delivery)
         didSend(value, menu: menu)
@@ -258,23 +248,19 @@ final class SignupFlowCoordinator: ObservableObject {
     // MARK: Requests
 
     /// Runs one request for the screen the user is on. A failure they can fix stays on that screen; one that ends the
-    /// sign-up, or any other, goes full screen. `keepingBypass` is for the request that is the bypass: its button stays
-    /// on the screen, with the progress, until the request ends.
-    private func request(keepingBypass: Bool = false, _ work: (SignupStep) async throws -> SignupStep) async {
+    /// sign-up, or any other, goes full screen.
+    private func request(_ work: (SignupStep) async throws -> SignupStep) async {
         guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         inputError = nil
-        if !keepingBypass { bypassKind = nil }
         let screen = step
         do {
             step = try await work(screen)
-            bypassKind = nil
         } catch is CancellationError {
             // The screen is gone: nothing is left to show.
             return
         } catch let failure as SignupFailure {
-            bypassKind = nil
             let kind = enteredKind
             // With another identifier verified, starting the sign-up over would lose it: only "Start over" helps.
             if case let .collectCode(code) = screen, failure == .codeExpired, kind.recoversExpiredCode,
@@ -291,7 +277,6 @@ final class SignupFlowCoordinator: ObservableObject {
             }
         } catch let error as CredentialsNotSavedError {
             // The code was used and the sign-in closed: only a new one helps.
-            bypassKind = nil
             step = .failed(message: error.errorDescription ?? Self.somethingWentWrong, canRetry: false)
         } catch {
             fail(error, returningTo: screen)
@@ -300,14 +285,11 @@ final class SignupFlowCoordinator: ObservableObject {
 
     private func fail(_ error: Error, returningTo screen: SignupStep?) {
         retryStep = screen
-        // Only a failure that left the session alive gets here, and creating the account is what's left to try.
-        bypassKind = entered.flatMap { canSkip($0.kind) && !accountPending ? $0.kind : nil }
         step = .failed(message: (error as? LocalizedError)?.errorDescription ?? Self.somethingWentWrong, canRetry: true)
     }
 
     private func retry() async {
         guard case .failed(_, true) = step else { return }
-        bypassKind = nil
         if accountPending {
             retryStep = nil
             step = .loading

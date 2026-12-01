@@ -44,17 +44,12 @@ struct SignupFormStep: Equatable {
     }
 
     let fields: [Field]
-    /// The optional kind the server turned down, when the account can be created without it: the form offers "Skip for
-    /// now". Nil otherwise, so a form with nothing wrong has no skip.
-    var skipKind: SignupIdentifierKind?
 }
 
 /// An identifier the server accepted and will send a code to, once the user has chosen how.
 struct SignupDeliveryStep: Equatable {
     let identifier: SignupIdentifierValue
     let challenge: SignupChallenge
-    /// The identifier is optional and the account can be created without it: the screen offers "Skip for now".
-    var canSkip = false
 }
 
 struct SignupCodeStep: Equatable {
@@ -64,8 +59,6 @@ struct SignupCodeStep: Equatable {
     let delivery: CodeDelivery
     /// The code timed out: only a new one helps.
     var isExpired = false
-    /// The identifier is optional and the account can be created without it: the screen offers "Skip for now".
-    var canSkip = false
 
     init(identifier: SignupIdentifierValue, challenge: SignupChallenge, delivery: CodeDelivery) {
         self.identifier = identifier
@@ -95,9 +88,6 @@ enum SignupEvent: Equatable {
     case submitIdentifier(SignupIdentifierValue)
     /// Continue on the form: the values it holds, without an optional field that was left empty.
     case submitForm([SignupIdentifierValue])
-    /// Skip for now on a code or delivery screen, or the way out of a failure on an optional identifier: create the
-    /// account without verifying this identifier.
-    case skip
     case submitCode(String)
     /// A new code, the way the last one went.
     case resend
