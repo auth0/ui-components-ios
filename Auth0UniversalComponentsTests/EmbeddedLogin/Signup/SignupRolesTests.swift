@@ -4,36 +4,60 @@ import Testing
 
 @Suite struct SignupRolesTests {
 
-    private func roles(_ identifiers: (IdentifierType, Bool)...) -> SignupRoles {
-        SignupRoles(identifiers.map { SignupIdentifier(type: $0.0, isRequired: $0.1) })
-    }
-
     @Test func bothRequired_areRead_emailFirst() {
-        #expect(roles((.phone, true), (.email, true)) == SignupRoles(required: [.email, .phone], optional: []))
+        let offer = SignupOffer.of((.phone, true), (.email, true))
+        #expect(offer.roles == SignupRoles(required: [.email, .phone], optional: []))
+        #expect(offer.required == [.email, .phone])
+        #expect(offer.isSupported)
     }
 
-    @Test func oneOptional_isReadAsOptional() {
-        #expect(roles((.email, true), (.phone, false)) == SignupRoles(required: [.email], optional: [.phone]))
+    @Test func oneOptional_isReadAsOptional_andTheOfferIsSupported() {
+        let offer = SignupOffer.of((.email, true), (.phone, false))
+        #expect(offer.roles == SignupRoles(required: [.email], optional: [.phone]))
+        #expect(offer.isSupported)
     }
 
     @Test func anOptionalEmail_besideARequiredPhone_isRead() {
-        #expect(roles((.email, false), (.phone, true)) == SignupRoles(required: [.phone], optional: [.email]))
+        let offer = SignupOffer.of((.email, false), (.phone, true))
+        #expect(offer.roles == SignupRoles(required: [.phone], optional: [.email]))
+        #expect(offer.isSupported)
     }
 
-    @Test func noneRequired_isReadAsAllOptional_andNothingIsInvented() {
-        #expect(roles((.email, false), (.phone, false)) == SignupRoles(required: [], optional: [.email, .phone]))
-        #expect(roles() == SignupRoles(required: []))
+    @Test func noneRequired_isNotSupported() {
+        let offer = SignupOffer.of((.email, false), (.phone, false))
+        #expect(offer.roles == SignupRoles(required: [], optional: [.email, .phone]))
+        #expect(!offer.isSupported)
+        #expect(!SignupOffer.of().isSupported)
     }
 
-    @Test func aKindWithNoScreens_isLeftOutOfBothLists() {
-        #expect(roles((.email, true), (.username, true)).required == [.email])
-        #expect(roles((.email, true), (.username, false)) == SignupRoles(required: [.email], optional: []))
-        #expect(roles((.username, true)).all.isEmpty)
+    @Test func aRequiredKindWithNoScreens_isNotSupported_evenBesideSupportedOnes() {
+        let offer = SignupOffer.of((.email, true), (.username, true))
+        #expect(offer.requiresUnsupportedKind)
+        #expect(offer.roles.required == [.email])
+        #expect(!offer.isSupported)
+        #expect(!SignupOffer.of((.username, true)).isSupported)
+    }
+
+    @Test func anOptionalKindWithNoScreens_isIgnored() {
+        let offer = SignupOffer.of((.email, true), (.username, false))
+        #expect(!offer.requiresUnsupportedKind)
+        #expect(offer.roles == SignupRoles(required: [.email], optional: []))
+        #expect(offer.isSupported)
     }
 
     @Test func aKindListedTwice_countsOnce_andRequiredWins() {
-        let read = roles((.email, false), (.email, true), (.phone, false), (.phone, false))
-        #expect(read == SignupRoles(required: [.email], optional: [.phone]))
+        let offer = SignupOffer.of((.email, false), (.email, true), (.phone, false), (.phone, false))
+        #expect(offer.roles == SignupRoles(required: [.email], optional: [.phone]))
+    }
+
+    @Test func theOfferIsReadFromTheMenusSignupAction() {
+        let actions: [NextAction] = [
+            .signup(identifiers: [SignupIdentifier(type: .email, isRequired: true),
+                                  SignupIdentifier(type: .phone, isRequired: false)]),
+            .identifyEmail
+        ]
+        #expect(SignupOffer(in: actions)?.roles == SignupRoles(required: [.email], optional: [.phone]))
+        #expect(SignupOffer(in: [.identifyEmail]) == nil)
     }
 
     @Test func allListsRequiredKindsFirst() {

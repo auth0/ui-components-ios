@@ -260,24 +260,28 @@ import Testing
 
     // MARK: What the connection asks for
 
-    @Test func aRequiredPhone_besideAnOptionalEmail_startsOnThePhone() async {
+    @Test func aRequiredPhone_besideAnOptionalEmail_asksForBothOnOneForm() async {
         let harness = SignupHarness(kind: .phone)
         harness.client.scripted.authorizeResults = [Fixtures.needs([Fixtures.signup(email: false, phone: true)])]
         harness.client.scripted.signupResults = [Fixtures.needs([Fixtures.identifyEmail, Fixtures.identifyPhone])]
 
         await harness.sut.send(.start)
 
-        #expect(harness.sut.step == .collectIdentifier(.phone))
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.fields.map(\.kind) == [.email, .phone])
+        #expect(form.fields.map(\.isRequired) == [false, true])
     }
 
-    @Test func aRequiredEmail_besideAnOptionalPhone_startsOnTheEmail() async {
+    @Test func aRequiredEmail_besideAnOptionalPhone_asksForBothOnOneForm() async {
         let harness = SignupHarness()
         harness.client.scripted.authorizeResults = [Fixtures.needs([Fixtures.signup(email: true, phone: false)])]
         harness.client.scripted.signupResults = [Fixtures.needs([Fixtures.identifyEmail, Fixtures.identifyPhone])]
 
         await harness.sut.send(.start)
 
-        #expect(harness.sut.step == .collectIdentifier(.email))
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.fields.map(\.kind) == [.email, .phone])
+        #expect(form.fields.map(\.isRequired) == [true, false])
     }
 
     @Test func back_fromThePhoneCodeScreen_returnsToTheEntry_withTheNumberKept() async {

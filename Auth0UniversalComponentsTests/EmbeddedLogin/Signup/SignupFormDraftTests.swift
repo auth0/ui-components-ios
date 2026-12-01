@@ -72,33 +72,6 @@ struct SignupFormDraftTests {
                 == [.phone, .email])
     }
 
-    // MARK: Skip for now
-
-    @Test func skip_isOnlyOfferedWithAnOptionalField() {
-        #expect(!draft(bothRequired).hasOptionalField)
-        #expect(!draft(bothRequired, email: goodEmail, number: goodNumber).canSkip)
-        #expect(draft(phoneOptional).hasOptionalField)
-        #expect(draft(emailOptional).hasOptionalField)
-    }
-
-    @Test func skip_needsEveryRequiredFieldGood() {
-        #expect(!draft(phoneOptional).canSkip)
-        #expect(!draft(phoneOptional, email: "nope").canSkip)
-        #expect(draft(phoneOptional, email: goodEmail).canSkip)
-        #expect(!draft(emailOptional, email: goodEmail).canSkip)
-        #expect(draft(emailOptional, number: goodNumber).canSkip)
-    }
-
-    @Test func skip_ignoresWhatTheOptionalFieldHolds_andReturnsOnlyRequiredValues() {
-        let filled = draft(phoneOptional, email: goodEmail, number: goodNumber)
-        #expect(filled.canSkip)
-        #expect(filled.skipValues == [SignupIdentifierValue(kind: .email, value: goodEmail)])
-        // Skipping drops a half-typed optional number too.
-        let half = draft(phoneOptional, email: goodEmail, number: "(423)353")
-        #expect(half.canSkip)
-        #expect(half.skipValues == [SignupIdentifierValue(kind: .email, value: goodEmail)])
-    }
-
     // MARK: A verified field
 
     @Test func aLockedField_holdsItsValue_andCountsAsFilled() {
@@ -113,12 +86,12 @@ struct SignupFormDraftTests {
         #expect(draft(fields).firstIncompleteField?.kind == .phone)
     }
 
-    @Test func aLockedRequiredField_isKeptOnSkip() {
+    @Test func aLockedRequiredField_isKept_whileAnEmptyOptionalOneIsLeftOut() {
         let fields = [SignupFormField(kind: .email, isRequired: true, initialValue: goodEmail, isLocked: true),
                       SignupFormField(kind: .phone, isRequired: false)]
         let result = draft(fields)
-        #expect(result.canSkip)
-        #expect(result.skipValues == [SignupIdentifierValue(kind: .email, value: goodEmail)])
+        #expect(result.canContinue)
+        #expect(result.continueValues == [SignupIdentifierValue(kind: .email, value: goodEmail)])
     }
 
     // MARK: Focus and messages
@@ -173,14 +146,13 @@ struct SignupFormDraftTests {
                 == [SignupIdentifierValue(kind: .email, value: goodEmail)])
     }
 
-    @Test func aLockedOptionalField_isNotSkippable_andHasNoSkipHint() {
+    @Test func aLockedOptionalField_countsAsFilled_andIsKept() {
         let fields = [SignupFormField(kind: .email, isRequired: true),
                       SignupFormField(kind: .phone, isRequired: false, initialValue: goodE164, isLocked: true)]
         let result = draft(fields, email: goodEmail)
-        #expect(!result.hasOptionalField)
-        #expect(!result.canSkip)
-        #expect(result.skipHint == nil)
         #expect(result.canContinue)
+        #expect(result.continueValues == [SignupIdentifierValue(kind: .email, value: goodEmail),
+                                          SignupIdentifierValue(kind: .phone, value: goodE164)])
     }
 
     // MARK: Return key and focus
@@ -221,12 +193,6 @@ struct SignupFormDraftTests {
 
     // MARK: Words for VoiceOver
 
-    @Test func skipHint_namesTheFieldThatIsLeftOut() {
-        #expect(draft(phoneOptional).skipHint == "Continues without the phone number")
-        #expect(draft(emailOptional).skipHint == "Continues without the email address")
-        #expect(draft(bothRequired).skipHint == nil)
-    }
-
     @Test func newErrors_areOnlyTheOnesNotShownBefore() {
         #expect(SignupFormDraft.addedMessages(from: [], to: ["A"]) == ["A"])
         #expect(SignupFormDraft.addedMessages(from: ["A"], to: ["A", "B"]) == ["B"])
@@ -240,7 +206,7 @@ struct SignupFormDraftTests {
         #expect(LoginFieldErrors.accessibilityValue(text: "", error: "Required") == "invalid, Required")
     }
 
-    // MARK: Skip for now on the screens
+    // MARK: Skip for now on the other screens
 
     @Test func skipButton_carriesItsHint() {
         #expect(LoginSkipButton(hint: "Continues without the phone number") {}.hint

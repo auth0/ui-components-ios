@@ -53,11 +53,13 @@ import Testing
         #expect(!harness.client.calls.contains(.signup))
     }
 
-    @Test func twoRequiredIdentifiers_areUnavailable_untilThereAreScreensForBoth() async {
+    @Test func twoRequiredIdentifiers_areSupported_andAskedForOnOneForm() async {
         let harness = SignupHarness()
         harness.client.scripted.authorizeResults = [Fixtures.needs([Fixtures.signup(email: true, phone: true)])]
+        harness.client.scripted.signupResults = [Fixtures.needs([Fixtures.identifyEmail, Fixtures.identifyPhone])]
         await harness.sut.send(.start)
-        #expect(harness.sut.step == .unavailable)
+        guard case let .collectForm(form) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
+        #expect(form.fields.map(\.kind) == [.email, .phone])
     }
 
     /// Opening again would give the same answer, so there is no "Try again".

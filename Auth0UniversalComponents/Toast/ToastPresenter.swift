@@ -165,7 +165,7 @@ final class ToastPresenter {
         do { try await sleeper.sleep(seconds: ToastBehavior.appearDuration) } catch { return }
         guard !Task.isCancelled, current?.id == message.id else { return }
         announced = true
-        announce(message.text)
+        if message.isAnnounced { announce(message.text) }
         startRest()
     }
 

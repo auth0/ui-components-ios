@@ -10,8 +10,8 @@ struct LoginEmailField: View {
     var label: String?
     /// What VoiceOver reads for the field ("Email, required"). `nil` keeps "Email".
     var accessibilityLabel: String?
-    /// A verified address: shown as plain text with a check mark and "Verified", read by VoiceOver as one element
-    /// ("Email, verified"), and not editable.
+    /// A verified address: shown greyed and read-only, read by VoiceOver as one element ("Email, verified"), and
+    /// not editable.
     var isLocked = false
     /// A request is on its way: taps and edits are ignored, but the field keeps its focus.
     var ignoresInput = false
@@ -46,13 +46,11 @@ struct LoginEmailField: View {
     }
 
     private var verifiedField: some View {
-        LoginInputField {
+        LoginInputField(isReadOnly: true) {
             Text(email)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
-        } trailing: {
-            LoginVerifiedMark()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel ?? "\(LoginChannel.email.fieldLabel), verified")
