@@ -4,26 +4,25 @@ import Testing
 
 @Suite struct SignupOfferTests {
 
-    private func offer(_ identifiers: (IdentifierType, Bool)...) -> SignupOffer {
-        SignupOffer(identifiers.map { SignupIdentifier(type: $0.0, isRequired: $0.1) })
-    }
-
     @Test func aRequiredEmail_isSupported() {
-        #expect(offer((.email, true)).isSupported)
+        #expect(SignupOffer.of((.email, true)).isSupported)
     }
 
     @Test func anOptionalPhone_besideARequiredEmail_isLeftOut_butSupported() {
-        #expect(offer((.email, true), (.phone, false)).isSupported)
+        #expect(SignupOffer.of((.email, true), (.phone, false)).isSupported)
     }
 
     @Test func aRequiredPhone_isSupported() {
-        #expect(offer((.phone, true)).isSupported)
-        #expect(offer((.email, false), (.phone, true)).required == [.phone])
+        #expect(SignupOffer.of((.phone, true)).isSupported)
+        #expect(SignupOffer.of((.email, false), (.phone, true)).required == [.phone])
+    }
+
+    @Test func twoRequired_areSupported() {
+        #expect(SignupOffer.of((.email, true), (.phone, true)).isSupported)
     }
 
     @Test(arguments: [
         [(IdentifierType.username, true)],                    // a kind with no screens
-        [(IdentifierType.email, true), (.phone, true)],       // two required: not before several are supported
         [(IdentifierType.email, false)],                      // nothing required
         []
     ] as [[(IdentifierType, Bool)]])
@@ -70,6 +69,10 @@ import Testing
     @Test(arguments: [
         (Fixtures.needs([Fixtures.identifyEmail], subReason: "invalid_email"), SignupFailure.invalidEmail),
         (Fixtures.needs([Fixtures.identifyPhone], subReason: "invalid_phone"), .invalidPhone),
+        (Fixtures.needs([Fixtures.identifyPhone], subReason: "Invalid phone format."), .invalidPhone),
+        (Fixtures.needs([Fixtures.identifyEmail], subReason: "Invalid email format."), .invalidEmail),
+        (Fixtures.terminal("invalid_request", description: "Invalid phone format.", statusCode: 400),
+         .identifierRejected),
         (Fixtures.needs([Fixtures.verifyEmail], subReason: "invalid_identifier_or_code"), .invalidCode),
         (Fixtures.needs([Fixtures.verifyEmail], subReason: "invalid_code"), .invalidCode),
         (Fixtures.rateLimited, .tooManyAttempts),
@@ -85,6 +88,16 @@ import Testing
         #expect(SignupFailure(error) == expected)
     }
 
+    /// Words about a code or something else, even naming an email or a phone, are not a rejected identifier.
+    @Test func aSentenceThatOnlyMentionsAnIdentifier_isNotARejectedIdentifier() {
+        let aboutTheCode = Fixtures.needs([Fixtures.verifyEmail], subReason: "Invalid code. Check your email.")
+        #expect(SignupFailure(aboutTheCode) == nil)
+        #expect(SignupFailure(Fixtures.terminal("invalid_request", description: "Missing phone", statusCode: 400))
+                == .ended)
+        #expect(SignupFailure(Fixtures.terminal("invalid_request", description: "Invalid email format.",
+                                                statusCode: 400)) == .identifierRejected)
+    }
+
     @Test func aPlainContinuation_isNotAFailure() {
         #expect(SignupFailure(Fixtures.needs([Fixtures.identifyEmail])) == nil)
         #expect(SignupFailure(Fixtures.network) == nil)
@@ -93,7 +106,8 @@ import Testing
     /// The SDK clears its session on every failure but a continuation or a network error, so only those can go on.
     @Test func onlyTheOnesTheUserCanFix_stayOnTheScreen() {
         let stays: [SignupFailure] = [.invalidEmail, .invalidPhone, .invalidCode, .codeNotSent]
-        let ends: [SignupFailure] = [.tooManyAttempts, .tooManyWrongCodes, .codeExpired, .tooManyCodesRequested,
+        let ends: [SignupFailure] = [.identifierRejected, .tooManyAttempts, .tooManyWrongCodes, .codeExpired,
+                                     .tooManyCodesRequested,
                                      .denied, .ended]
         #expect(stays.allSatisfy { !$0.endsSignup })
         #expect(ends.allSatisfy { $0.endsSignup })

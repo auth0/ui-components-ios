@@ -12,11 +12,27 @@ struct StatusLayout<Action: View>: View {
     let title: String
     var message: String?
     var icon: StatusIcon?
+    /// Scrolls when title, message and actions are taller than the screen (large text, several actions). Content that
+    /// fits stays centered as before.
+    var scrolls = false
     @ViewBuilder let action: () -> Action
 
     @Environment(\.auth0Theme) private var theme
 
     var body: some View {
+        if scrolls {
+            GeometryReader { proxy in
+                ScrollView {
+                    content.frame(minHeight: proxy.size.height)
+                }
+                .scrollBounceBasedOnSize()
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             if let icon {
                 Image(systemName: icon.systemName)
@@ -29,6 +45,7 @@ struct StatusLayout<Action: View>: View {
                 .auth0TextStyle(FactorScreenStyle.title)
                 .foregroundStyle(theme.colors.text.bold)
                 .accessibilityAddTraits(.isHeader)
+                .screenHeadingFocus()
             if let message {
                 Text(message)
                     .auth0TextStyle(theme.typography.helper)

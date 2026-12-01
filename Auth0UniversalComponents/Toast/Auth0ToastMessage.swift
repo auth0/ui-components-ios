@@ -36,6 +36,10 @@ public struct Auth0ToastMessage: Equatable, Identifiable {
     /// a value that isn't a number counts as none.
     public let duration: TimeInterval?
 
+    /// Whether the toast announces itself to VoiceOver. A screen that already reads the same words, queued after its
+    /// own heading, turns it off so they are heard once.
+    var isAnnounced = true
+
     /// - Parameters:
     ///   - text: The words to show.
     ///   - style: How it looks. The default is the design's success toast.

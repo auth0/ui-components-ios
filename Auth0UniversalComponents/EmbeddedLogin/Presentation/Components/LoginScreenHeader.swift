@@ -30,6 +30,7 @@ public struct LoginScreenHeader: View {
                 .foregroundStyle(theme.colors.text.bold)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .screenHeadingFocus()
 
             if let subtitle {
                 HStack(spacing: theme.spacing.sm) {

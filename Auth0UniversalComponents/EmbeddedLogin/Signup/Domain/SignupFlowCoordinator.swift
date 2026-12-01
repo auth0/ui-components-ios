@@ -2,16 +2,35 @@ import Combine
 import Foundation
 
 /// Drives a sign-up: `SignupEvent`s in, `SignupStep`s out. UI-agnostic. The server's menu decides each next screen,
-/// never a fixed order, so a second identifier is a new kind and its screens, not a change here.
+/// never a fixed order, so a second identifier is a new kind and its screens, not a change here. The part for more
+/// than one identifier is in `SignupFlowCoordinator+Form.swift`.
 @MainActor
 final class SignupFlowCoordinator: ObservableObject {
 
-    @Published private(set) var step: SignupStep = .loading
+    /// Set here and by the extension for more than one identifier, nowhere else. Once the sign-up has ended (the
+    /// account is created, or only "Start over" is left), what the user typed is wiped.
+    @Published var step: SignupStep = .loading {
+        didSet {
+            if case .failed = step { failureCount += 1 }
+            if step.endsSignup { wipe() }
+        }
+    }
+    /// How many failure screens there have been, so a failure that follows another is a new screen to the user, even
+    /// when it says the same.
+    @Published private(set) var failureCount = 0
     /// A recoverable failure, shown inline on the current input screen.
     @Published private(set) var inputError: SignupFailure?
     /// True while a request is in flight. The screen stays as it is, with progress in its button. Blocks re-entry
     /// and Back.
     @Published private(set) var isSubmitting = false
+    /// The optional identifier the failure on screen came with, when the account is ready to be created without it:
+    /// the screen offers to go on without it, besides trying again. It stays while that request runs, so its button
+    /// shows the progress. Never for a failure that ended the sign-up.
+    @Published private(set) var bypassKind: SignupIdentifierKind?
+    /// Set when a verified code leads to another identifier's screen, for that screen to say the code was accepted.
+    /// Not when the code leads straight to the account, and never with a single identifier. Set by the extension for
+    /// more than one identifier, and wiped here, nowhere else.
+    @Published var verifiedNotice: SignupVerifiedNotice?
     /// What the user last submitted. Pre-fills its screen when they come back to it.
     private(set) var entered: SignupIdentifierValue?
     /// The kind of what the user last submitted; the email's until they have submitted anything.
@@ -29,6 +48,27 @@ final class SignupFlowCoordinator: ObservableObject {
     /// "Try again" creates it without asking for the code again.
     private var accountPending = false
 
+    // A sign-up with more than one identifier. Unused (and empty) for one. Read and written by the extension for it.
+    var roles = SignupRoles(required: [])
+    /// Typed on the form and not sent yet, in the order they are sent.
+    var held: [SignupIdentifierValue] = []
+    /// What the server has been sent, to send only what an Edit changed.
+    var sent: [SignupIdentifierValue] = []
+    /// The kinds whose code was accepted. Read-only on the form, and never shown or sent again.
+    var verified: Set<SignupIdentifierKind> = []
+    /// What the form held when it was last submitted, to fill it again.
+    var typed: [SignupIdentifierValue] = []
+    /// The server's latest menu: whether it offers to create the account decides "Skip for now".
+    var lastMenu: SignupMenu?
+    /// The code or delivery screen that Edit or Back left, for Continue to return to when nothing changed.
+    var leftStep: SignupStep?
+    /// A code is verified and what follows it isn't done: a lost connection leaves the sign-up here, so "Try again"
+    /// goes on from the verified code instead of asking for it again.
+    var planPending = false
+    /// The kind whose code was accepted last, for the notice on the screen that follows it.
+    var lastVerified: SignupIdentifierKind?
+    var hasSeveralIdentifiers: Bool { roles.all.count > 1 }
+
     init(interactor: SignupInteracting) {
         self.interactor = interactor
     }
@@ -39,6 +79,11 @@ final class SignupFlowCoordinator: ObservableObject {
         case .restart: await open()
         case let .submitIdentifier(value):
             await request { screen in try await self.identifyAndSendCode(value, from: screen) }
+        case let .submitForm(values):
+            await request { screen in try await self.submitForm(values, from: screen) }
+        case .skip:
+            let bypass = bypassKind != nil
+            await request(keepingBypass: bypass) { screen in try await self.skipCode(from: screen, bypassing: bypass) }
         case let .submitCode(code): await request { screen in try await self.verify(code, from: screen) }
         case .resend: await request { screen in try await self.resend(from: screen) }
         case let .chooseDelivery(way): await request { screen in try await self.sendCode(via: way, from: screen) }
@@ -46,26 +91,45 @@ final class SignupFlowCoordinator: ObservableObject {
         }
     }
 
-    /// Edit and Back on the code screen, and on the one that asks how to get it, return to the entry, with what was
-    /// typed. Anywhere else leaves the flow: a verified identifier can't be changed, so there is nothing to go back
-    /// to.
+    /// Edit and Back on the code screen, and on the one that asks how to get it, return to the entry (the form, with
+    /// more than one identifier), with what was typed. Anywhere else leaves the flow: a verified identifier can't be
+    /// changed, so there is nothing to go back to, and what was typed is wiped.
     @discardableResult
     func goBack() -> BackOutcome {
         if isSubmitting { return .ignored }
         inputError = nil
         switch step {
         case let .collectCode(code):
-            step = .collectIdentifier(code.identifier.kind)
+            returnToEntry(of: code.identifier.kind)
             return .movedBack
         case let .chooseDelivery(choice):
-            step = .collectIdentifier(choice.identifier.kind)
+            returnToEntry(of: choice.identifier.kind)
             return .movedBack
         default:
+            wipe()
             return .exitFlow
         }
     }
 
     // MARK: Steps
+
+    /// Forgets what the user typed and what the server was told. What the sign-up asks for (`roles`) stays until it is
+    /// opened again, since a screen that is still up needs it.
+    private func wipe() {
+        bypassKind = nil
+        entered = nil
+        retryStep = nil
+        accountPending = false
+        planPending = false
+        lastVerified = nil
+        verifiedNotice = nil
+        held = []
+        sent = []
+        verified = []
+        typed = []
+        lastMenu = nil
+        leftStep = nil
+    }
 
     private func open() async {
         guard !isSubmitting, !isOpening else { return }
@@ -73,12 +137,17 @@ final class SignupFlowCoordinator: ObservableObject {
         hasStarted = true
         defer { isOpening = false }
         inputError = nil
-        entered = nil
-        retryStep = nil
-        accountPending = false
+        wipe()
+        roles = SignupRoles(required: [])
         step = .loading
         do {
-            step = try await advance(after: try await interactor.open())
+            let menu = try await interactor.open()
+            roles = interactor.roles
+            if hasSeveralIdentifiers {
+                step = openForm(after: menu)
+            } else {
+                step = try await advance(after: menu)
+            }
         } catch is SignupUnavailable {
             step = .unavailable
         } catch let failure as SignupFailure {
@@ -94,17 +163,37 @@ final class SignupFlowCoordinator: ObservableObject {
 
     /// The code is sent as soon as the identifier is accepted. A number that takes both a text and a call asks first
     /// how the user wants it.
-    private func identifyAndSendCode(_ value: SignupIdentifierValue,
-                                     from screen: SignupStep) async throws -> SignupStep {
-        guard case .collectIdentifier = screen else { return screen }
+    func identifyAndSendCode(_ value: SignupIdentifierValue, from screen: SignupStep) async throws -> SignupStep {
+        switch screen {
+        case .collectIdentifier, .collectForm: return try await identifyAndSendCode(value)
+        default: return screen
+        }
+    }
+
+    func identifyAndSendCode(_ value: SignupIdentifierValue) async throws -> SignupStep {
         entered = value
-        guard let challenge = try await interactor.identify(value).challenge,
-              let delivery = challenge.firstDelivery else { throw SignupFailure.codeNotSent }
+        let menu: SignupMenu
+        do {
+            menu = try await interactor.identify(value)
+        } catch let failure as SignupFailure {
+            serverAnswered(about: value.kind)
+            throw failure
+        }
+        serverAnswered(about: value.kind)
+        guard let challenge = menu.challenge, let delivery = challenge.firstDelivery else {
+            throw SignupFailure.codeNotSent
+        }
+        // What the server now has is recorded once the code is on its way, so a retry that finds it lost still
+        // has the value to send.
         if challenge.deliveries.count > 1 {
-            return .chooseDelivery(SignupDeliveryStep(identifier: value, challenge: challenge))
+            didSend(value, menu: menu)
+            var choice = SignupDeliveryStep(identifier: value, challenge: challenge)
+            choice.canSkip = canSkip(value.kind)
+            return .chooseDelivery(choice)
         }
         try await interactor.sendCode(challenge, via: delivery)
-        return .collectCode(SignupCodeStep(identifier: value, challenge: challenge, delivery: delivery))
+        didSend(value, menu: menu)
+        return .collectCode(codeStep(for: value, challenge: challenge, delivery: delivery))
     }
 
     /// Continue on the screen that asks how to get the code.
@@ -113,14 +202,20 @@ final class SignupFlowCoordinator: ObservableObject {
             return screen
         }
         try await interactor.sendCode(choice.challenge, via: way)
-        return .collectCode(SignupCodeStep(identifier: choice.identifier, challenge: choice.challenge, delivery: way))
+        return .collectCode(codeStep(for: choice.identifier, challenge: choice.challenge, delivery: way))
     }
 
     private func verify(_ code: String, from screen: SignupStep) async throws -> SignupStep {
         guard case let .collectCode(current) = screen, !current.isExpired else { return screen }
         switch try await interactor.verify(code: code) {
         case .authenticated: return .authenticated
-        case let .next(menu): return try await advance(after: menu)
+        case let .next(menu):
+            guard hasSeveralIdentifiers else { return try await advance(after: menu) }
+            verified.insert(current.identifier.kind)
+            lastVerified = current.identifier.kind
+            lastMenu = menu
+            planPending = true
+            return noticingVerified(try await continueAfterVerifiedCode())
         }
     }
 
@@ -131,6 +226,8 @@ final class SignupFlowCoordinator: ObservableObject {
         let delivery = code.delivery
         var challenge = code.challenge
         if code.isExpired {
+            // The menu no longer describes the server: it is opened again, and may not come back.
+            lastMenu = nil
             _ = try await interactor.open()
             guard let fresh = try await interactor.identify(code.identifier).challenge else {
                 throw SignupFailure.codeNotSent
@@ -138,7 +235,7 @@ final class SignupFlowCoordinator: ObservableObject {
             challenge = fresh
         }
         try await interactor.sendCode(challenge, via: delivery)
-        return .collectCode(SignupCodeStep(identifier: code.identifier, challenge: challenge, delivery: delivery))
+        return .collectCode(codeStep(for: code.identifier, challenge: challenge, delivery: delivery))
     }
 
     /// One rule for every menu: the account is created once every required identifier is verified, or something is
@@ -149,7 +246,9 @@ final class SignupFlowCoordinator: ObservableObject {
         return .failed(message: Self.somethingWentWrong, canRetry: false)
     }
 
-    private func createAccount() async throws -> SignupStep {
+    func createAccount() async throws -> SignupStep {
+        // A screen that was dismissed while the request ran gets no account, and the app no credentials.
+        try Task.checkCancellation()
         accountPending = true
         try await interactor.confirm()
         accountPending = false
@@ -159,28 +258,40 @@ final class SignupFlowCoordinator: ObservableObject {
     // MARK: Requests
 
     /// Runs one request for the screen the user is on. A failure they can fix stays on that screen; one that ends the
-    /// sign-up, or any other, goes full screen.
-    private func request(_ work: (SignupStep) async throws -> SignupStep) async {
+    /// sign-up, or any other, goes full screen. `keepingBypass` is for the request that is the bypass: its button stays
+    /// on the screen, with the progress, until the request ends.
+    private func request(keepingBypass: Bool = false, _ work: (SignupStep) async throws -> SignupStep) async {
         guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         inputError = nil
+        if !keepingBypass { bypassKind = nil }
         let screen = step
         do {
             step = try await work(screen)
+            bypassKind = nil
+        } catch is CancellationError {
+            // The screen is gone: nothing is left to show.
+            return
         } catch let failure as SignupFailure {
+            bypassKind = nil
             let kind = enteredKind
-            if case let .collectCode(code) = screen, failure == .codeExpired, kind.recoversExpiredCode {
+            // With another identifier verified, starting the sign-up over would lose it: only "Start over" helps.
+            if case let .collectCode(code) = screen, failure == .codeExpired, kind.recoversExpiredCode,
+               verified.isEmpty {
                 // The screen stays: its buttons send a new code.
                 step = .collectCode(code.expired())
                 inputError = failure
             } else if failure.endsSignup {
-                step = .failed(message: failure.message(for: kind), canRetry: false)
+                let message = failure == .codeExpired && !verified.isEmpty
+                    ? SignupFailure.codeExpiredMessage(recovering: false) : failure.message(for: kind)
+                step = .failed(message: message, canRetry: false)
             } else {
                 inputError = failure
             }
         } catch let error as CredentialsNotSavedError {
             // The code was used and the sign-in closed: only a new one helps.
+            bypassKind = nil
             step = .failed(message: error.errorDescription ?? Self.somethingWentWrong, canRetry: false)
         } catch {
             fail(error, returningTo: screen)
@@ -189,22 +300,30 @@ final class SignupFlowCoordinator: ObservableObject {
 
     private func fail(_ error: Error, returningTo screen: SignupStep?) {
         retryStep = screen
+        // Only a failure that left the session alive gets here, and creating the account is what's left to try.
+        bypassKind = entered.flatMap { canSkip($0.kind) && !accountPending ? $0.kind : nil }
         step = .failed(message: (error as? LocalizedError)?.errorDescription ?? Self.somethingWentWrong, canRetry: true)
     }
 
     private func retry() async {
         guard case .failed(_, true) = step else { return }
+        bypassKind = nil
         if accountPending {
             retryStep = nil
             step = .loading
             await request { _ in try await self.createAccount() }
+        } else if planPending {
+            retryStep = nil
+            step = .loading
+            await request { _ in self.noticingVerified(try await self.continueAfterVerifiedCode()) }
         } else if let retryStep {
             self.retryStep = nil
-            step = retryStep
+            // The form comes back with what was typed, not as it was when the request started.
+            if case .collectForm = retryStep { step = formStep() } else { step = retryStep }
         } else {
             await open()
         }
     }
 
-    private static let somethingWentWrong = "Something went wrong. Please try again."
+    static let somethingWentWrong = "Something went wrong. Please try again."
 }
