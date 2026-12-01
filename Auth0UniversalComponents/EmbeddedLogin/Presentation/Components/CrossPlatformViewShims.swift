@@ -109,9 +109,7 @@ extension View {
     /// Has VoiceOver read `message` when it appears, since an error under a field is otherwise silent.
     func announcing(_ message: String?) -> some View {
         onChangeCompat(of: message) { newValue in
-            #if canImport(UIKit)
-            if let newValue { UIAccessibility.post(notification: .announcement, argument: newValue) }
-            #endif
+            if let newValue { MainActor.assumeIsolated { ScreenReaderAnnouncer.announce(newValue) } }
         }
     }
 

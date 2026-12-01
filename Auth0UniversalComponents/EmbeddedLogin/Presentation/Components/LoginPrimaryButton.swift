@@ -45,6 +45,8 @@ public struct LoginPrimaryButton: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(isLoading ? "Loading" : "")
         .disabled(!isEnabled || isLoading)
         .opacity(isEnabled || isLoading ? 1 : 0.5)
     }

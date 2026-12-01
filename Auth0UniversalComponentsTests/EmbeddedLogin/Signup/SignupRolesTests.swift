@@ -7,7 +7,7 @@ import Testing
     @Test func bothRequired_areRead_emailFirst() {
         let offer = SignupOffer.of((.phone, true), (.email, true))
         #expect(offer.roles == SignupRoles(required: [.email, .phone], optional: []))
-        #expect(offer.required == [.email, .phone])
+        #expect(offer.roles.required == [.email, .phone])
         #expect(offer.isSupported)
     }
 

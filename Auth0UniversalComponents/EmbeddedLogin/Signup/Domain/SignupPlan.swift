@@ -25,13 +25,15 @@ enum SignupPlan {
     /// - the menu asks for the kind of a held value: `identify` the first such value;
     /// - the menu offers to create the account (every required identifier is verified, so what is still held is
     ///   optional and the menu has no use for it): `confirm`, so an optional identifier never blocks the user;
-    /// - the menu asks for something else: `ask` for its first kind (the single-identifier behaviour);
+    /// - the menu asks for something else: `ask` for its first kind that isn't verified (the single-identifier
+    ///   behaviour; a verified identifier is never asked for again, even if the menu still lists it);
     /// - otherwise: `stuck`.
-    static func next(menu: SignupMenu, held: [SignupIdentifierValue]) -> SignupAction {
+    static func next(menu: SignupMenu, held: [SignupIdentifierValue],
+                     verified: Set<SignupIdentifierKind> = []) -> SignupAction {
         if menu.canConfirm && held.isEmpty { return .confirm }
         if let value = held.first(where: { menu.askedFor.contains($0.kind) }) { return .identify(value) }
         if menu.canConfirm { return .confirm }
-        if let kind = menu.askedFor.first { return .ask(kind) }
+        if let kind = menu.askedFor.first(where: { !verified.contains($0) }) { return .ask(kind) }
         return .stuck
     }
 }

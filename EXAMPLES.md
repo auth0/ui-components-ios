@@ -262,7 +262,7 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 
 ### Say "Account created" on Your Next Screen
 
-The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and [show the toast yourself](#toast). It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, and not when `onAuthenticated` threw.
+The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and [show the toast yourself](#toast). It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, not when the second identifier's code belonged to an existing account (the server signs that user in, whichever identifier it was), not for a sign-up started over after "couldn't be saved", and not when `onAuthenticated` threw. The view hands credentials over once, so create a new `EmbeddedSignupView` for each sign-up.
 
 Keep the message somewhere both screens can reach, and show it with `.auth0Toast(_:edge:)` on the screen the user lands on. A toast set while that screen is being pushed appears once it is on screen:
 
