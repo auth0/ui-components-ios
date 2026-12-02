@@ -9,8 +9,8 @@ final class Auth0SignupInteractor: SignupInteracting {
     private let client: EmbeddedAuthClient
     private let credentialsDelivery: CredentialsDelivering
     private let connection: String?
-    /// The kinds this sign-up requires, so a menu that asks for more than one starts on a required one.
-    private var required: [SignupIdentifierKind] = []
+    /// What this sign-up asks for. A menu that asks for more than one kind starts on a required one.
+    private(set) var roles = SignupRoles(required: [])
 
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil) {
         self.client = client
@@ -38,10 +38,12 @@ final class Auth0SignupInteractor: SignupInteracting {
     // MARK: SignupInteracting
 
     func open() async throws -> SignupMenu {
+        // What an earlier open read doesn't carry over: a sign-up that fails to open has no roles.
+        roles = SignupRoles(required: [])
         guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
         let initial = try await nextActions { try await client.authorize(connection: connection) }
         guard let offer = SignupOffer(in: initial), offer.isSupported else { throw SignupUnavailable() }
-        required = offer.required
+        roles = offer.roles
         return menu(try await nextActions { try await client.signup() })
     }
 
@@ -73,6 +75,8 @@ final class Auth0SignupInteractor: SignupInteracting {
     func confirm() async throws {
         do {
             try deliver(try await client.confirmSignup())
+            // Only here: credentials from a verified code mean the server signed an existing user in.
+            credentialsDelivery.accountCreated()
         } catch let error as EmbeddedAuthError {
             // A continuation here means the tenant wants more than sign-up gave (a second factor, say), which this
             // flow doesn't run. Sending the confirmation again would get the same answer.
@@ -84,7 +88,7 @@ final class Auth0SignupInteractor: SignupInteracting {
     // MARK: Helpers
 
     private func menu(_ actions: [NextAction]) -> SignupMenu {
-        SignupMenu(actions, preferring: required)
+        SignupMenu(actions, preferring: roles.required)
     }
 
     /// Runs one step that always answers with the next menu, and returns it.
@@ -109,6 +113,8 @@ final class Auth0SignupInteractor: SignupInteracting {
     }
 
     private func deliver(_ credentials: Credentials) throws {
+        // A screen that was dismissed while the request ran doesn't hand the app credentials it can't expect.
+        try Task.checkCancellation()
         do {
             try credentialsDelivery.deliver(credentials: credentials)
         } catch {

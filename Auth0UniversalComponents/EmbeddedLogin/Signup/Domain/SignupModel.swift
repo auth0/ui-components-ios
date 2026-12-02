@@ -116,19 +116,20 @@ struct SignupOffer: Equatable {
         return nil
     }
 
-    /// The required kinds this flow can render.
-    let required: [SignupIdentifierKind]
+    /// Which kinds the sign-up asks for, and which of them are required.
+    let roles: SignupRoles
     /// The server requires a kind this flow has no screens for, so the sign-up can't be finished here.
     let requiresUnsupportedKind: Bool
 
     init(_ identifiers: [SignupIdentifier]) {
-        required = identifiers.filter(\.isRequired).compactMap { SignupIdentifierKind($0.type) }
+        roles = SignupRoles(identifiers)
         requiresUnsupportedKind = identifiers.contains { $0.isRequired && SignupIdentifierKind($0.type) == nil }
     }
 
-    /// Whether this flow can take the user to a created account. Exactly one identifier may be required until several
-    /// are supported. An optional one is left out: the server lets the account be created without it.
-    var isSupported: Bool { !requiresUnsupportedKind && required.count == 1 }
+    /// Whether this flow can take the user to a created account: at least one identifier is required, and none of the
+    /// required ones is a kind this flow has no screens for. An optional kind it can't render is ignored: the server
+    /// lets the account be created without it.
+    var isSupported: Bool { !requiresUnsupportedKind && !roles.required.isEmpty }
 }
 
 /// The server's `next`, read for sign-up.

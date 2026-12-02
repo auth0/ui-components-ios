@@ -21,7 +21,8 @@ public struct LoginErrorScreen: View {
             title: title,
             message: message.isEmpty
                 ? "We are unable to process your request. Please try again in a few minutes."
-                : message
+                : message,
+            scrolls: true
         ) {
             LoginPrimaryButton(retryTitle, action: onRetry)
         }

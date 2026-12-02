@@ -77,4 +77,11 @@ struct LiveEmbeddedAuthClient: EmbeddedAuthClient {
 protocol CredentialsDelivering {
     /// Throws when the app can't take them; the sign-in then ends as "couldn't be saved".
     func deliver(credentials: Credentials) throws
+    /// Sign-up created a new account, and its credentials have just been delivered. Not called when sign-up signed an
+    /// existing user in, or for a login. Most deliveries have nothing to do here.
+    func accountCreated()
+}
+
+extension CredentialsDelivering {
+    func accountCreated() {}
 }

@@ -34,6 +34,25 @@ public struct LoginCodeScreen: View {
 
     private enum Pending { case verify, newCode, password }
 
+    /// Creates the code screen.
+    ///
+    /// - Parameters:
+    ///   - title: The heading over the code boxes.
+    ///   - subtitle: The line under the heading, e.g. where the code was sent. `nil` shows none.
+    ///   - subtitleLineLimit: How many lines the subtitle may take; `nil` wraps. The default keeps it to one,
+    ///     truncated in the middle.
+    ///   - fieldLabel: The label over the code boxes.
+    ///   - digitCount: How many digits the code has.
+    ///   - isLoading: A request is on its way: the button that started it shows a spinner, and the screen is locked.
+    ///   - errorMessage: Rejection to show under the boxes. Hidden once the user retypes, unless the code expired.
+    ///   - isCodeExpired: The code timed out: only a new one helps. Verify stays off, Resend is offered at once, and
+    ///     the error stays.
+    ///   - onVerify: Called with the code the user entered.
+    ///   - onEdit: Called when the user taps Edit beside the subtitle, to change where the code went. `nil` hides Edit.
+    ///   - onResend: Called when the user asks for a new code. `nil` hides the resend row.
+    ///   - onUsePassword: Called when the user chooses a password instead. `nil` hides the way to a password.
+    ///   - usePasswordTitle: The words of the button for a password.
+    ///   - usePasswordIcon: The icon on the button for a password. `nil` shows none.
     public init(title: String = "Enter the 6-digit code",
                 subtitle: String? = nil,
                 subtitleLineLimit: Int? = 1,

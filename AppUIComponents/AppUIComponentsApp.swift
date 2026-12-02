@@ -6,6 +6,7 @@ import Auth0
 struct AppUIComponentsApp: App {
     @StateObject private var router = Router<SampleAppRoute>()
     @StateObject private var themeManager = ThemeManager()
+    @StateObject private var toastCenter = ToastCenter()
 
     var body: some Scene {
         WindowGroup {
@@ -24,6 +25,7 @@ struct AppUIComponentsApp: App {
             .auth0Theme(themeManager.currentTheme)
             .environmentObject(router)
             .environmentObject(themeManager)
+            .environmentObject(toastCenter)
         }
     }
 }

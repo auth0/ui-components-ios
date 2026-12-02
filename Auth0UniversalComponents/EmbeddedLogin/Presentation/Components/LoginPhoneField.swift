@@ -10,23 +10,25 @@ struct LoginPhoneField: View {
     let isEnabled: Bool
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
+    /// Replaces the label over the field ("Phone number (Optional)"). `nil` keeps "Phone number".
+    var label: String?
+    /// What VoiceOver reads for the field ("Phone number, optional"). `nil` keeps "Phone number".
+    var accessibilityLabel: String?
+    /// A verified number: shown greyed and read-only, read by VoiceOver as one element ("Phone number,
+    /// verified"), and not editable. There is no country button.
+    var isLocked = false
+    /// A request is on its way: taps and edits are ignored in the number, but it keeps its focus.
+    var ignoresInput = false
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isPickerVisible = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginFieldLabel(LoginChannel.phone.fieldLabel)
-            LoginInputField(isInvalid: error != nil) {
-                HStack(spacing: theme.spacing.md) {
-                    countryButton
-                    TextField("", text: $number)
-                        .phoneInput()
-                        .focused(isFocused)
-                        .onSubmit(onSubmit)
-                        .accessibilityLabel(LoginChannel.phone.fieldLabel)
-                }
-            }
+            LoginFieldLabel(label ?? LoginChannel.phone.fieldLabel)
+                .accessibilityHidden(accessibilityLabel != nil || isLocked)
+            if isLocked { verifiedField } else { editableField }
 
             if let error {
                 LoginInlineError(error)
@@ -36,6 +38,44 @@ struct LoginPhoneField: View {
         .sheet(isPresented: $isPickerVisible) {
             CountryPickerView(selectedCountry: $country, isPickerVisible: $isPickerVisible)
         }
+    }
+
+    private var editableField: some View {
+        // Edits are dropped rather than the field disabled, which would take away its focus.
+        let text = Binding(get: { number }, set: { if !ignoresInput { number = $0 } })
+        return LoginInputField(isInvalid: error != nil) {
+            // Side by side, one under the other once large text leaves the number too little room.
+            fieldLayout {
+                countryButton
+                TextField("", text: text)
+                    .phoneInput()
+                    .focused(isFocused)
+                    .onSubmit(onSubmit)
+                    .allowsHitTesting(!ignoresInput)
+                    .accessibilityLabel(accessibilityLabel ?? LoginChannel.phone.fieldLabel)
+                    .accessibilityValue(LoginFieldErrors.accessibilityValue(text: number, error: error))
+            }
+        }
+    }
+
+    private var verifiedField: some View {
+        LoginInputField(isReadOnly: true) {
+            fieldLayout {
+                if let country { Text("\(country.flag) \(country.code)") }
+                Text(number)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel ?? "\(LoginChannel.phone.fieldLabel), verified")
+        .accessibilityValue([country?.code, number].compactMap { $0 }.joined(separator: " "))
+    }
+
+    private var fieldLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.spacing.xs))
+            : AnyLayout(HStackLayout(spacing: theme.spacing.md))
     }
 
     private var countryButton: some View {
