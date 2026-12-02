@@ -19,8 +19,10 @@ struct LoginCodeDeliveryScreen: View {
     @Environment(\.auth0Theme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selected: CodeDelivery
-    /// The last tap was the password button, so it, not Continue, answers the request in flight.
-    @State private var isUsingPassword = false
+    /// What the last tap asked for, so only that button answers the request in flight.
+    @State private var pending: Pending?
+
+    private enum Pending { case continuing, password }
 
     init(sentTo: String, ways: [CodeDelivery], isLoading: Bool = false, errorMessage: String? = nil,
          onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeDelivery) -> Void,
@@ -65,8 +67,8 @@ struct LoginCodeDeliveryScreen: View {
                     .padding(.top, theme.spacing.xs)
             }
 
-            LoginPrimaryButton("Continue", isLoading: isLoading && !isUsingPassword, isEnabled: !isLoading) {
-                isUsingPassword = false
+            LoginPrimaryButton("Continue", isLoading: isLoading && pending == .continuing, isEnabled: !isLoading) {
+                pending = .continuing
                 onContinue(selected)
             }
             .padding(.top, theme.spacing.xl)
@@ -75,8 +77,8 @@ struct LoginCodeDeliveryScreen: View {
                 LoginMethodDivider()
                     .padding(.vertical, theme.spacing.md)
                 LoginSecondaryButton("Continue with a password", icon: usePasswordIcon,
-                                     isLoading: isLoading && isUsingPassword, isEnabled: !isLoading) {
-                    isUsingPassword = true
+                                     isLoading: isLoading && pending == .password, isEnabled: !isLoading) {
+                    pending = .password
                     onUsePassword()
                 }
             }

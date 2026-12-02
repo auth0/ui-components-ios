@@ -30,7 +30,8 @@ public struct LoginCodeField: View {
     }
 
     private var digitColor: Color {
-        if isError { return theme.colors.loginError }
+        // On the rejected-code fill, red digits are too faint in dark mode: the border and message say it is wrong.
+        if isError { return theme.colors.text.bold }
         return isEnabled ? theme.colors.text.bold : theme.colors.text.disabled
     }
 
@@ -49,6 +50,8 @@ public struct LoginCodeField: View {
         )
         .frame(maxWidth: .infinity)
         .frame(height: theme.sizes.size3xlDimen)
+        .accessibilityLabel("Digit \(index + 1) of \(digitCount)")
+        .accessibilityValue(digit(at: index))
         .background(isError ? theme.colors.background.errorSubtle : theme.colors.background.layerTop, in: shape)
         .overlay(shape.strokeBorder(isError ? theme.colors.errorBorder : theme.colors.border.shadow,
                                        lineWidth: theme.sizes.borderWidth))
@@ -61,6 +64,12 @@ public struct LoginCodeField: View {
                    width: theme.sizes.errorRingWidth, overhang: theme.sizes.errorRingWidth - theme.sizes.borderWidth)
         .shadow(color: .black.opacity(isError ? 0 : 0.07), radius: 4, x: 0, y: 2)
         .focused($focusedField, equals: index)
+    }
+
+    /// What VoiceOver reads as the box's value: its digit, or "Empty".
+    private func digit(at index: Int) -> String {
+        guard index < code.count else { return "Empty" }
+        return String(code[code.index(code.startIndex, offsetBy: index)])
     }
 
     // Mirrors `OTPView.setTextAtIndex` — keeps focus advancing between digits.

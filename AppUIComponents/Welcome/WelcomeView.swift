@@ -9,6 +9,8 @@ struct WelcomeView: View {
 
     // MARK: - Router
     @EnvironmentObject var router: Router<SampleAppRoute>
+    /// "Account created", when Welcome follows a sign-up.
+    @EnvironmentObject private var toastCenter: ToastCenter
 
     // MARK: - Theme
     @Environment(\.auth0Theme) private var theme
@@ -39,6 +41,7 @@ struct WelcomeView: View {
         // Nothing here takes input. Pushed while the keyboard of the code screen is still going down, it would
         // otherwise keep the keyboard's height as a bottom inset.
         .ignoresSafeArea(.keyboard)
+        .auth0Toast($toastCenter.message)
     }
 
     // MARK: - Header View
