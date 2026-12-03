@@ -36,6 +36,8 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     var confirmRecoveryCodeResults: [Result<Credentials, Error>] = []
     var signupResults: [Error?] = []
     var confirmSignupResults: [Result<Credentials, Error>] = []
+    /// What each `confirmSignup(password:)` sent, in order; `nil` for none.
+    private(set) var confirmedPasswords: [String?] = []
 
     func authorize(connection: String) async throws {
         calls.append(.authorize(connection: connection))
@@ -92,8 +94,9 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         if let error = signupResults.popFirst() ?? nil { throw error }
     }
 
-    func confirmSignup() async throws -> Credentials {
+    func confirmSignup(password: String?) async throws -> Credentials {
         calls.append(.confirmSignup)
+        confirmedPasswords.append(password)
         return try (confirmSignupResults.popFirst() ?? .success(Credentials())).get()
     }
 }
