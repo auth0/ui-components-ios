@@ -91,13 +91,6 @@ struct SignupPasswordStep: Equatable {
     }
 }
 
-/// A code was accepted and the sign-up went on to another identifier's screen, which says so ("Email verified"). Each
-/// one is new, so a second one is shown even for the same kind.
-struct SignupVerifiedNotice: Equatable {
-    let id = UUID()
-    let kind: SignupIdentifierKind
-}
-
 /// What the screens send back.
 enum SignupEvent: Equatable {
     case start

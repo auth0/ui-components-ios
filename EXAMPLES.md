@@ -258,7 +258,7 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 - If an Edit reaches the server (the new value is sent) and its code can't be sent or the server turns the value down, the code the user had is gone: typing the old value back sends it again instead of returning to the old code screen. A lost connection before the server answers keeps the code the user holds.
 - Each code screen names what it verifies ("Verify your email", "Verify your phone number"), so the second code screen is a new screen for VoiceOver, which moves to its heading.
 - If the code of the second identifier times out after the first was verified, the sign-up ends with **Start over**, since a new code would start it again.
-- When the first code is verified and the other identifier's screen comes next, a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once.
+- When a code is verified and another screen comes next (the other identifier's, or the password's), a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once, including when the optional identifier was left empty: your app's "Account created" comes first.
 
 ### Sign up with a Password
 
@@ -269,6 +269,7 @@ When the connection also collects a password, the sign-up asks for one after the
 - A password that appears in a data breach ends the sign-up: the user starts again with another password.
 - If the connection is lost while the account is created, **Try again** sends the same password again, without typing it. The SDK keeps it in memory only while that request is pending, and stores and logs nothing.
 - **Back** returns to the form (or the first screen) with the verified identifiers read-only; Continue with nothing changed comes back to the password screen without sending anything.
+- The password screen opens with "Email verified" (or "Phone number verified") for the code just verified. Creating the account, or continuing without a password, then says "Account created" through `onAccountCreated`.
 - The field offers AutoFill's strong-password suggestion. For iCloud Keychain to offer to save it for your domain, add your Auth0 domain to the app's Associated Domains (`webcredentials:`).
 
 ### Say "Account created" on Your Next Screen

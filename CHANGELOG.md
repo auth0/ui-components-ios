@@ -6,6 +6,10 @@
 
 - **Auth0.swift 4.0.0-beta.4.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.4`, up from `4.0.0-beta.3`. Auth0.swift beta.4 changed `confirmSignup` and the `.signup` / `.confirmSignup` next actions, so this release doesn't build against beta.3. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.4`. Nothing changes for users: sign-in and sign-up work as before.
 
+**Changed**
+
+- **"Email verified" and "Phone number verified" before the password too.** Every verified code now says so on the screen that follows it: the other identifier's, as before, or now the password screen, so a sign-up with a password gets "Email verified" (and, with a phone number too, "Phone number verified") before the password. None shows when the code creates the account at once, including when an optional identifier is left out: "Account created" comes first. Creating the account from the password screen, or continuing without a password, says "Account created" through `onAccountCreated` as before.
+
 **Added**
 
 - **Sign-up with a password.** When the connection collects a password, `EmbeddedSignupView` (and the "Sign up" link of `EmbeddedLoginView`) asks for one after the last identifier is verified, on a **Create a password** screen, with no change to your code. The connection's rules (the shortest length, and the kinds of characters it must contain) are listed under the field and ticked as they are met, and **Create account** turns on once they all are. The server decides: a password it turns down stays on the screen with "This password isn't allowed. Choose a different one." An optional password can be left out with **Continue without password**. A password that appears in a data breach ends the sign-up. After a lost connection, **Try again** sends the same password again; it is kept in memory only while that request is pending. Works with an email, a phone number, or both. The field offers AutoFill's strong-password suggestion.

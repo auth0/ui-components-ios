@@ -66,6 +66,8 @@ extension SignupFlowCoordinator {
         // Nothing of the old sign-up carries over to the new one.
         roles = interactor.roles
         lastMenu = nil
+        verified = []
+        lastVerified = nil
         leftStep = nil
         passwordStep = nil
         passwordNowRequired = false
