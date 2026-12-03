@@ -161,14 +161,15 @@ struct SignupRenderingHostView: View {
             displayed = target
             displayedIdentity = identity
         }
-        announceScreenChange(to: target, alsoSaying: showVerifiedToast())
+        announceScreenChange(to: target, alsoSaying: showVerifiedToast(over: target))
     }
 
     /// Shows the coordinator's verified notice, if it is a new one, over the screen that comes in. Returns its words
     /// when they are to be read after that screen's heading instead of by the toast, so they are heard once, and
     /// neither cuts the other off.
-    private func showVerifiedToast() -> String? {
-        guard let notice = coordinator.verifiedNotice, notice.id != shownNotice else { return nil }
+    private func showVerifiedToast(over target: SignupStep) -> String? {
+        // A screen that ends the sign-up says nothing of a code: "Account created" is the app's, and comes first.
+        guard !target.endsSignup, let notice = coordinator.verifiedNotice, notice.id != shownNotice else { return nil }
         shownNotice = notice.id
         let text = notice.kind.verifiedToast
         var message = Auth0ToastMessage(text)

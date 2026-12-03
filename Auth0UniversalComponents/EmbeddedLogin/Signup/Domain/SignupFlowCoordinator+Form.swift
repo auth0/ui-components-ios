@@ -93,18 +93,10 @@ extension SignupFlowCoordinator {
         }
     }
 
-    /// `next`, the step a verified code led to. When it is another identifier's screen, it says the code was accepted.
-    /// The account created at once, or the form back to fix a value, says nothing.
+    /// `next`, the step a verified code led to, with what it says about the code: `SignupVerifiedNotice` decides.
     func noticingVerified(_ next: SignupStep) -> SignupStep {
-        let nextKind: SignupIdentifierKind?
-        switch next {
-        case let .chooseDelivery(choice): nextKind = choice.identifier.kind
-        case let .collectCode(code): nextKind = code.identifier.kind
-        case let .collectIdentifier(kind): nextKind = kind
-        default: nextKind = nil
-        }
-        if let kind = lastVerified, let nextKind, nextKind != kind {
-            verifiedNotice = SignupVerifiedNotice(kind: kind)
+        if let kind = lastVerified, let notice = SignupVerifiedNotice.after(verifying: kind, leadingTo: next) {
+            verifiedNotice = notice
         }
         return next
     }
