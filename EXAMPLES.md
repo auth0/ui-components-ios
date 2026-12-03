@@ -260,6 +260,17 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 - If the code of the second identifier times out after the first was verified, the sign-up ends with **Start over**, since a new code would start it again.
 - When the first code is verified and the other identifier's screen comes next, a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once.
 
+### Sign up with a Password
+
+When the connection also collects a password, the sign-up asks for one after the last identifier is verified, on its own **Create a password** screen; nothing changes in your code. The server sends the connection's rules (the shortest length, and the kinds of characters it must contain), and the screen lists them under the field, ticking each one as it is met. **Create account** turns on once every listed rule is met, and creates the account with the password.
+
+- The rules are hints: the server decides. A password that meets every one can still be turned down (it can enforce rules it doesn't list), and then the screen says "This password isn't allowed. Choose a different one." and keeps what was typed so it can be changed.
+- When the password is optional, the field reads "Password (Optional)" and **Continue without password** creates the account without one. If the server then says the account needs one after all, the screen becomes required.
+- A password that appears in a data breach ends the sign-up: the user starts again with another password.
+- If the connection is lost while the account is created, **Try again** sends the same password again, without typing it. The SDK keeps it in memory only while that request is pending, and stores and logs nothing.
+- **Back** returns to the form (or the first screen) with the verified identifiers read-only; Continue with nothing changed comes back to the password screen without sending anything.
+- The field offers AutoFill's strong-password suggestion. For iCloud Keychain to offer to save it for your domain, add your Auth0 domain to the app's Associated Domains (`webcredentials:`).
+
 ### Say "Account created" on Your Next Screen
 
 The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and [show the toast yourself](#toast). It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, not when the second identifier's code belonged to an existing account (the server signs that user in, whichever identifier it was), not for a sign-up started over after "couldn't be saved", and not when `onAuthenticated` threw. The view hands credentials over once, so create a new `EmbeddedSignupView` for each sign-up.
