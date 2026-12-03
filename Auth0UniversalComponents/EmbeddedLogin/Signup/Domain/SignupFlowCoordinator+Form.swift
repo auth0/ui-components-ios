@@ -76,8 +76,8 @@ extension SignupFlowCoordinator {
         switch SignupPlan.next(menu: menu, held: held, verified: verified) {
         case .confirm:
             // Still pending while the account is created: a request cancelled on the way resumes from the code.
-            let created = try await createAccount()
-            planPending = false; return created
+            let next = try await confirmOrAskForPassword(after: menu)
+            planPending = false; return next
         case let .identify(value):
             do {
                 let next = try await identifyAndSendCode(value)
