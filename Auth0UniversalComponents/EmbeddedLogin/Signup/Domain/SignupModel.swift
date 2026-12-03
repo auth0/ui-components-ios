@@ -109,8 +109,8 @@ struct SignupChallenge: Equatable, Sendable {
 struct SignupOffer: Equatable {
     /// The sign-up the server's menu offers, or `nil` when it offers none.
     init?(in actions: [NextAction]) {
-        for case let .signup(identifiers, _) in actions {
-            self.init(identifiers)
+        for case let .signup(identifiers, password) in actions {
+            self.init(identifiers, password: password)
             return
         }
         return nil
@@ -121,8 +121,8 @@ struct SignupOffer: Equatable {
     /// The server requires a kind this flow has no screens for, so the sign-up can't be finished here.
     let requiresUnsupportedKind: Bool
 
-    init(_ identifiers: [SignupIdentifier]) {
-        roles = SignupRoles(identifiers)
+    init(_ identifiers: [SignupIdentifier], password: CredentialRequirement = .none) {
+        roles = SignupRoles(identifiers, password: password)
         requiresUnsupportedKind = identifiers.contains { $0.isRequired && SignupIdentifierKind($0.type) == nil }
     }
 
@@ -140,6 +140,8 @@ struct SignupMenu: Equatable {
     let challenge: SignupChallenge?
     /// Every required identifier is verified: the account can be created.
     let canConfirm: Bool
+    /// The password the connection collects when the account is created; `nil` when it collects none.
+    let password: SignupPasswordRules?
 
     /// `preferring` are the kinds the sign-up requires: the ones asked for first, since a connection that requires a
     /// phone and allows an email must not start on the email.
@@ -150,6 +152,10 @@ struct SignupMenu: Equatable {
             SignupIdentifierKind.allCases.lazy.compactMap { $0.challenge(in: action) }.first
         }.first
         canConfirm = actions.contains { if case .confirmSignup = $0 { return true } else { return false } }
+        password = actions.lazy.compactMap { action -> SignupPasswordRules? in
+            guard case let .confirmSignup(password?) = action else { return nil }
+            return SignupPasswordRules(password)
+        }.first
     }
 }
 
