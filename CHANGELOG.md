@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+**⚠️ Breaking** (beta)
+
+- **Auth0.swift 4.0.0-beta.4.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.4`, up from `4.0.0-beta.3`. Auth0.swift beta.4 changed `confirmSignup` and the `.signup` / `.confirmSignup` next actions, so this release doesn't build against beta.3. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.4`. Nothing changes for users: sign-in and sign-up work as before.
+
 ## [1.0.0-beta.6](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.6) (2026-12-01)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.5...1.0.0-beta.6)
 
