@@ -38,7 +38,7 @@ ui-components-ios/
 │   │   └── Presentation/               # SavedAuthenticatorsScreen(ViewModel)
 │   ├── EmbeddedLogin/                  # Native Email or SMS OTP, or username and password, sign-in and sign-up (email, phone, or both on one form); hands over to MFA when the tenant asks for more
 │   │   ├── Domain/                     # LoginFlowCoordinator, AdditionalStep contract (no MFA types)
-│   │   ├── Signup/                     # Email, phone, or both on one form (`SignupFormScreen`): coordinator, interactor, host view and its screens (no MFA types)
+│   │   ├── Signup/                     # Email, phone, or both on one form (`SignupFormScreen`), then a password when the connection collects one (`SignupPasswordScreen`): coordinator, interactor, host view and its screens (no MFA types)
 │   │   ├── Mfa/                        # Adapter: EmbeddedMfaStep + one binding per factor (knows both sides)
 │   │   └── Presentation/               # EmbeddedLoginView, login screens, Entry/ (composable first screen), shared factor-screen pieces
 │   ├── MFA/                            # Multi-factor engine (no login, no Auth0, no factor names)
@@ -218,6 +218,7 @@ the end).
 
 - Use the button's loader: `LoginPrimaryButton(_, isLoading:)` (`MfaPrimaryButton` in MFA screens). The shared
   `CodeEntryForm(isVerifying:)` already does this, and also locks the digit boxes.
+- A text action that sends a request (e.g. "Continue without password") is a `LoginTextActionButton(isLoading:)`.
 - A screen with several actions records which one was tapped, so only that one spins.
 - Lock what the request makes meaningless (inputs, the other actions on the screen) instead of hiding it. A field
   locked by a request ignores input (`ignoresInput`) instead of being disabled, so it keeps the focus.
