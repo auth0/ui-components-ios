@@ -1,8 +1,8 @@
 import Auth0
 
 /// Which identifiers a sign-up asks for, and which of them are required. Read once, from the server's first answer
-/// (`NextAction.signup(identifiers:)`). Kinds this flow has no screens for are left out of both lists: a required
-/// one is reported by `SignupOffer.requiresUnsupportedKind` instead.
+/// (`NextAction.signup(identifiers:passwordRequirement:)`). Kinds this flow has no screens for are left out of both
+/// lists: a required one is reported by `SignupOffer.requiresUnsupportedKind` instead.
 struct SignupRoles: Equatable, Sendable {
     /// The kinds the account can't be created without, email before phone.
     let required: [SignupIdentifierKind]

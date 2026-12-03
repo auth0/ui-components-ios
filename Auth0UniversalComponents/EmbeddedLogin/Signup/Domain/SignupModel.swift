@@ -105,11 +105,11 @@ struct SignupChallenge: Equatable, Sendable {
     var firstDelivery: CodeDelivery? { deliveries.contains(.text) ? .text : deliveries.first }
 }
 
-/// What one sign-up requires, from `NextAction.signup(identifiers:)`.
+/// What one sign-up requires, from `NextAction.signup(identifiers:passwordRequirement:)`.
 struct SignupOffer: Equatable {
     /// The sign-up the server's menu offers, or `nil` when it offers none.
     init?(in actions: [NextAction]) {
-        for case let .signup(identifiers) in actions {
+        for case let .signup(identifiers, _) in actions {
             self.init(identifiers)
             return
         }

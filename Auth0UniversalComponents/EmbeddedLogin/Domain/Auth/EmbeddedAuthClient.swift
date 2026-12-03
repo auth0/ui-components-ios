@@ -17,7 +17,8 @@ protocol EmbeddedAuthClient {
     /// Starts registering a new user. Like every step that isn't the last, it always answers with a continuation.
     func signup() async throws
     /// Creates the account and exchanges the code for credentials.
-    func confirmSignup() async throws -> Credentials
+    /// `password` is `nil` when the connection collects none, or when the user goes on without an optional one.
+    func confirmSignup(password: String?) async throws -> Credentials
 }
 
 struct LiveEmbeddedAuthClient: EmbeddedAuthClient {
@@ -69,7 +70,9 @@ struct LiveEmbeddedAuthClient: EmbeddedAuthClient {
     func verifyRecoveryCode(_ code: String) async throws { try await auth.verifyRecoveryCode(code).start() }
     func confirmRecoveryCode() async throws -> Credentials { try await auth.confirmRecoveryCode().start() }
     func signup() async throws { try await auth.signup().start() }
-    func confirmSignup() async throws -> Credentials { try await auth.confirmSignup().start() }
+    func confirmSignup(password: String?) async throws -> Credentials {
+        try await auth.confirmSignup(password: password).start()
+    }
 }
 
 /// Where a finished sign-in's credentials go. The SDK keeps nothing: the app that embeds the login receives them.
