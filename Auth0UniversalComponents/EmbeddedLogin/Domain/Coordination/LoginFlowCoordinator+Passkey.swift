@@ -20,18 +20,24 @@ extension LoginOption {
 
 extension LoginFlowCoordinator {
 
-    /// A cancel changes nothing. A failure is shown under the button, and the user can try again or sign in another
-    /// way. When the server no longer offers a passkey, the button goes.
+    /// A cancel changes nothing, not even an error already on screen. A failure is shown under the button, and the
+    /// user can try again or sign in another way. When the server no longer offers a passkey, the button goes.
     func usePasskey() async {
         guard let passkeyAuthorizer, passkey.isAvailable, !isSubmitting,
               step == .collectOTPIdentifier(primaryChannel) else { return }
         isSubmitting = true
         passkey.isInProgress = true
-        inputError = nil
+        isPasskeyCancelled = false
         defer {
             isSubmitting = false
             passkey.isInProgress = false
         }
+        // An additional step left with Back may still have a request on the same client, and the SDK allows one at a
+        // time: wait for it. If it completed the sign-in (an approval being stored), there is nothing left to do.
+        await endAdditionalStep()
+        guard step == .collectOTPIdentifier(primaryChannel) else { return }
+        let shown = inputError
+        inputError = nil
         do {
             switch try await signIn(with: passkeyAuthorizer) {
             case .authenticated?:
@@ -39,7 +45,7 @@ extension LoginFlowCoordinator {
             case let .additionalStepRequired(context)?:
                 startAdditionalStep(context)
             case nil:
-                return
+                inputError = shown
             }
         } catch let failure as AuthFailure {
             if failure == .passkeyUnavailable { passkey.isAvailable = false }
@@ -48,23 +54,30 @@ extension LoginFlowCoordinator {
             // The passkey was accepted and the sign-in closed, so Try again starts a fresh one.
             fail(error, returningTo: .collectOTPIdentifier(primaryChannel))
         } catch {
-            // The server ended the sign-in: Try again opens a new one.
+            // The server refused or ended the sign-in, or a new one couldn't be opened: Try again starts over.
             fail(error, returningTo: nil)
         }
     }
 
-    /// A fresh challenge, the sheet, then the server's answer; `nil` when the user closed the sheet.
+    /// A fresh challenge, the sheet, then the server's answer; `nil` when the user closed the sheet or the login went
+    /// away. Once the passkey is sent, the sign-in completes as a code's or a password's does.
     private func signIn(with sheet: PasskeyAuthorizing) async throws -> AuthProgress? {
-        guard let challenge = try await interactor.passkeyChallenge() else { throw AuthFailure.passkeyUnavailable }
+        let challenge = try await interactor.passkeyChallenge()
+        // The login went away while the challenge was fetched: show no sheet over nothing.
+        if isPasskeyCancelled { return nil }
+        guard let challenge else { throw AuthFailure.passkeyUnavailable }
         switch await sheet.assertion(for: challenge) {
-        case let .assertion(assertion): return try await interactor.verifyPasskey(assertion)
+        // ...or while the sheet was answering: send nothing, so nobody is signed in.
+        case let .assertion(assertion): return isPasskeyCancelled ? nil : try await interactor.verifyPasskey(assertion)
         case .cancelled: return nil
         case .failed: throw AuthFailure.passkeyFailed
         }
     }
 
-    /// The login is going away: close the sheet, so a late answer signs nobody in.
+    /// The login is going away: close the sheet if it's up, and remember, so what is still running (the challenge on
+    /// the network, or an answer on its way back) shows and sends nothing.
     func cancelPasskey() {
+        isPasskeyCancelled = true
         passkeyAuthorizer?.cancel()
     }
 }

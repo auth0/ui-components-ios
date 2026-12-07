@@ -23,6 +23,8 @@ final class LoginFlowCoordinator: ObservableObject {
     @Published private(set) var canSignUp = false
     /// The first screen's passkey button: shown, spinning, or with its error.
     @Published var passkey = PasskeySignIn()
+    /// The login went away during a passkey try (`cancelPasskey()`): what is still running shows and sends nothing.
+    var isPasskeyCancelled = false
     /// What the user last submitted. Pre-fills its screen when the user comes back to it.
     private(set) var enteredIdentifier: LoginIdentifier?
     private var inputSteps = InputStepMemory()
