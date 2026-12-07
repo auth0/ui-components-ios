@@ -11,6 +11,9 @@ struct LoginPhoneForm: View {
     let serverError: String?
     /// The bottom of the screen (a phone-only screen), or right under the field (the first of several ways).
     var pinsContinueToBottom = false
+    /// Another request on this screen is on its way (the passkey): the field ignores input but keeps its focus, and
+    /// Continue is off, with no spinner of its own.
+    var ignoresInput = false
     /// Receives the number in E.164 form, e.g. `+14155550123`.
     let onContinue: (String) -> Void
 
@@ -21,10 +24,11 @@ struct LoginPhoneForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LoginPhoneField(country: $country, number: $number, error: errors.shown(server: serverError),
-                            isEnabled: !isLoading, isFocused: $isFocused, onSubmit: submit)
+                            isEnabled: !isLoading, isFocused: $isFocused, onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
             LoginPrimaryButton("Continue", isLoading: isLoading,
-                               isEnabled: !number.isEmpty && country != nil && errors.validation == nil,
+                               isEnabled: !number.isEmpty && country != nil && errors.validation == nil
+                                   && !ignoresInput,
                                action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)
         }
@@ -59,7 +63,7 @@ struct LoginPhoneForm: View {
 
     private func submit() {
         // Return on the keyboard bypasses the button's guards.
-        guard !isLoading, errors.validation == nil else { return }
+        guard !isLoading, !ignoresInput, errors.validation == nil else { return }
         guard let country,
               let e164 = PhoneNumberValidator.e164(dialCode: country.code, number: number, mask: country.format) else {
             errors.validation = "Please enter a valid phone number."
