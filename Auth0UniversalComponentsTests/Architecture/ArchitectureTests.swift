@@ -70,6 +70,15 @@ struct ArchitectureTests {
         #expect(found.isEmpty, "\(found)")
     }
 
+    /// The passkey sign-in logic decides what to do with an offer and an answer; only the sheet (`Presentation/Passkey`)
+    /// and the Auth0 client touch the system's passkey types. So the logic is tested without the system UI.
+    @Test func passkeyLogic_knowsNothingOfTheSystemSheet() throws {
+        let logic = try code(in: "EmbeddedLogin/Domain/Auth/Passkey") + code(in: "EmbeddedLogin/Domain/Coordination")
+        #expect(logic.count >= 8, "the rule would pass vacuously if no files were read")
+        let found = try violations(in: logic, matching: #"import AuthenticationServices|\bASAuthorization\w*|\bLoginPasskey\b"#)
+        #expect(found.isEmpty, "\(found)")
+    }
+
     @Test func login_knowsNothingAboutMfa() throws {
         // EmbeddedLoginView is where the two are put together; everything else in the login is blind to MFA.
         let login = try code(in: "EmbeddedLogin/Domain") + code(in: "EmbeddedLogin/Presentation",

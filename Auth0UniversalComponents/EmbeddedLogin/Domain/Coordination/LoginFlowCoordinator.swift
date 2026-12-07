@@ -6,20 +6,25 @@ import Foundation
 @MainActor
 final class LoginFlowCoordinator: ObservableObject {
 
-    @Published private(set) var step: LoginStep = .loading {
+    // Set only by the coordinator and its extensions (`+AdditionalStep`, `+Passkey`).
+    @Published var step: LoginStep = .loading {
         didSet { inputSteps.track(step) }
     }
     /// A recoverable failure, shown inline on the current input screen.
-    @Published private(set) var inputError: AuthFailure?
+    @Published var inputError: AuthFailure?
     /// True while an identifier submit, resend or verify is in flight. Blocks re-entry and Back.
-    @Published private(set) var isSubmitting = false
+    @Published var isSubmitting = false
     /// Runs the additional step while `step == .additionalStep`. Kept after it ends until the request it had in flight
     /// settles, because the SDK allows one request at a time.
-    @Published private(set) var additionalStep: AdditionalStepSession?
+    @Published var additionalStep: AdditionalStepSession?
     /// The sign-in methods the tenant offers, in its order. The first is the starting screen.
     @Published private(set) var channels: [LoginChannel] = []
     /// Whether the server offered sign-up next to the sign-in methods: the first screen then links to it.
     @Published private(set) var canSignUp = false
+    /// The first screen's passkey button: shown, spinning, or with its error.
+    @Published var passkey = PasskeySignIn()
+    /// The login went away during a passkey try (`cancelPasskey()`): what is still running shows and sends nothing.
+    var isPasskeyCancelled = false
     /// What the user last submitted. Pre-fills its screen when the user comes back to it.
     private(set) var enteredIdentifier: LoginIdentifier?
     private var inputSteps = InputStepMemory()
@@ -37,7 +42,7 @@ final class LoginFlowCoordinator: ObservableObject {
 
     enum BackOutcome { case movedBack, exitFlow, ignored }
 
-    private let interactor: AuthInteracting
+    let interactor: AuthInteracting
 
     // Outputs of earlier calls that later calls need.
     private var connection: String?
@@ -54,13 +59,16 @@ final class LoginFlowCoordinator: ObservableObject {
     private var hasStarted = false
 
     /// What runs after the first factor. Without one, a tenant that asks for more can't be served.
-    private let additionalStepProvider: AdditionalStepProviding?
+    let additionalStepProvider: AdditionalStepProviding?
+    /// The system passkey sheet. Without one, no passkey is offered.
+    let passkeyAuthorizer: PasskeyAuthorizing?
     private let now: @MainActor () -> Date
 
     init(interactor: AuthInteracting, additionalStep: AdditionalStepProviding? = nil,
-         now: @escaping @MainActor () -> Date = { Date() }) {
+         passkeyAuthorizer: PasskeyAuthorizing? = nil, now: @escaping @MainActor () -> Date = { Date() }) {
         self.interactor = interactor
         self.additionalStepProvider = additionalStep
+        self.passkeyAuthorizer = passkeyAuthorizer
         self.now = now
     }
 
@@ -76,16 +84,25 @@ final class LoginFlowCoordinator: ObservableObject {
             await verify(code)
         case let .submitPassword(password):
             await verifyPassword(password)
-        case .sendCodeInstead:
-            await sendCodeInstead()
         case let .chooseCodeDelivery(method):
             await sendChosenCode(by: method)
-        case .usePasswordInstead:
-            await usePasswordInstead()
+        case .sendCodeInstead, .usePasswordInstead, .usePasskey:
+            await useAnotherWay(event)
         case .retry:
             await retry()
         case .restart:
             await restart()
+        }
+    }
+
+    /// The other ways in, offered beside the one on screen: a code instead of the password, the password instead of
+    /// a code, or a passkey on the first screen.
+    private func useAnotherWay(_ event: LoginEvent) async {
+        switch event {
+        case .sendCodeInstead: await sendCodeInstead()
+        case .usePasswordInstead: await usePasswordInstead()
+        case .usePasskey: await usePasskey()
+        default: return
         }
     }
 
@@ -162,6 +179,7 @@ final class LoginFlowCoordinator: ObservableObject {
             var connection: String?
             var channels: [LoginChannel] = []
             canSignUp = options.contains(.signup)
+            passkey = PasskeySignIn(isAvailable: passkeyAuthorizer != nil && options.contains { $0.isPasskey })
             for option in options {
                 let offered: (connection: String, channel: LoginChannel)
                 switch option {
@@ -302,7 +320,7 @@ final class LoginFlowCoordinator: ObservableObject {
         await discover()
     }
 
-    private func fail(_ error: Error, returningTo step: LoginStep?) {
+    func fail(_ error: Error, returningTo step: LoginStep?) {
         retryStep = step
         let message = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
         self.step = .failed(message: message)
@@ -320,27 +338,6 @@ final class LoginFlowCoordinator: ObservableObject {
 }
 
 private extension LoginFlowCoordinator {
-    // MARK: Additional step
-
-    func startAdditionalStep(_ context: AdditionalStepContext) {
-        guard let additionalStepProvider else {
-            step = .additionalStepUnavailable
-            return
-        }
-        let session = additionalStepProvider.makeSession(context: context, delegate: self)
-        additionalStep = session
-        step = .additionalStep
-        session.start()
-    }
-
-    /// Ends the additional step, if it is still going, and waits for a request still in flight: the SDK allows one at a
-    /// time, and a reply that arrives after it ended is dropped.
-    func endAdditionalStep() async {
-        guard let additionalStep else { return }
-        await additionalStep.cancelAndWait()
-        self.additionalStep = nil
-    }
-
     /// Asks how the number wants its code, when it takes more than one way.
     func deliveryStep(_ identifier: LoginIdentifier, _ canUsePassword: Bool) -> LoginStep? {
         guard let choice = deliveryChoice, choice.ways.count > 1 else { return nil }
@@ -375,25 +372,5 @@ private extension LoginFlowCoordinator {
             guard outcome.offersPassword else { throw AuthFailure.passwordNotAvailable }
             return .collectPassword(identifier: identifier, canSendCode: outcome.offersCode)
         }
-    }
-}
-
-extension LoginFlowCoordinator: AdditionalStepDelegate {
-    func additionalStepDidFinish(_ result: AdditionalStepResult) {
-        switch result {
-        case .completed:
-            step = .authenticated
-        case .cancelled:
-            step = .collectOTPIdentifier(primaryChannel)        // the first screen; the code is spent
-        case let .unavailable(reported):
-            // If the app was told it routes the user itself. Otherwise say so rather than leave a spinner.
-            if !reported { step = .additionalStepUnavailable }
-        case .failed:
-            break                                               // the additional step shows its own error and way out
-        }
-    }
-
-    func additionalStepRequestedRestart() {
-        Task { await send(.restart) }
     }
 }
