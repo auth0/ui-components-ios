@@ -50,13 +50,23 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
         pending = nil
     }
 
-    /// The app's key window, for the sheet to sit over.
+    /// What a controller answered, from the delegate. Only the current controller's first answer counts: a sheet
+    /// closed by a newer request, or a second callback, answers nobody.
+    func receive(_ outcome: PasskeyOutcome, from controller: ASAuthorizationController) {
+        guard controller === self.controller else { return }
+        finish(outcome)
+    }
+
+    /// The window for the sheet: the key window of a scene in the foreground (an iPad or visionOS app can have several
+    /// scenes, each with its own key window), else a visible one.
     static func keyWindow() -> ASPresentationAnchor? {
         #if os(macOS)
-        return NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first
+        return NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first(where: \.isVisible)
         #else
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        return windows.first(where: \.isKeyWindow) ?? windows.first
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let live = scenes.filter { $0.activationState == .foregroundActive }
+        let windows = (live.isEmpty ? scenes : live).flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow) ?? windows.first(where: { !$0.isHidden }) ?? windows.first
         #endif
     }
 }
@@ -64,28 +74,26 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
 extension SystemPasskeyAuthorizer: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController,
                                  didCompleteWithAuthorization authorization: ASAuthorization) {
-        // A sheet closed by a newer request answers nobody.
-        guard controller === self.controller else { return }
-        guard let credential = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion else {
-            finish(.failed)
-            return
-        }
-        finish(.assertion(PasskeyAssertion(credential)))
+        receive(.reading(authorization.credential), from: controller)
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {
-        guard controller === self.controller else { return }
         #if DEBUG
-        if let hint = PasskeyAuthorizationErrorMapper.debugHint(for: error) {
+        if controller === self.controller, let hint = PasskeyAuthorizationErrorMapper.debugHint(for: error) {
             print("[Auth0UniversalComponents] \(hint)")
         }
         #endif
-        finish(PasskeyAuthorizationErrorMapper.outcome(for: error))
+        receive(PasskeyAuthorizationErrorMapper.outcome(for: error), from: controller)
     }
 }
 
 extension SystemPasskeyAuthorizer: ASAuthorizationControllerPresentationContextProviding {
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        anchor() ?? ASPresentationAnchor()
+        if let window = anchor() { return window }
+        #if DEBUG
+        // Said here, so a sheet that then fails isn't put down to the Associated Domains setup.
+        print("[Auth0UniversalComponents] Passkey sign-in found no window to show the sheet on.")
+        #endif
+        return ASPresentationAnchor()
     }
 }

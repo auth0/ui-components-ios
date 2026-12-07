@@ -23,6 +23,48 @@ import Testing
     }
 }
 
+/// What the sheet's credential means: a passkey, mapped field by field, or anything else, which this flow didn't ask
+/// for.
+@Suite struct PasskeyCredentialReadingTests {
+
+    struct FakePasskey: SystemPasskeyCredential {
+        var credentialID = Data([1])
+        var userID: Data! = Data([2])
+        var rawClientDataJSON = Data([3])
+        var rawAuthenticatorData: Data! = Data([4])
+        var signature: Data! = Data([5])
+        var isCrossPlatform = false
+    }
+
+    @Test func aPasskey_isReadFieldByField() {
+        let outcome = PasskeyOutcome.reading(FakePasskey())
+        #expect(outcome == .assertion(PasskeyAssertion(credentialID: Data([1]), userID: Data([2]),
+                                                       clientDataJSON: Data([3]), authenticatorData: Data([4]),
+                                                       signature: Data([5]), attachment: .platform)))
+    }
+
+    @Test func aPasskeyFromAnotherDevice_saysSo() {
+        guard case let .assertion(assertion) = PasskeyOutcome.reading(FakePasskey(isCrossPlatform: true)) else {
+            Issue.record("expected a passkey")
+            return
+        }
+        #expect(assertion.attachment == .crossPlatform)
+    }
+
+    @Test func aPasskeyWithoutAUserHandle_isStillReturned_forTheSDKToRefuse() {
+        guard case let .assertion(assertion) = PasskeyOutcome.reading(FakePasskey(userID: nil)) else {
+            Issue.record("expected a passkey")
+            return
+        }
+        #expect(assertion.userID == nil)
+    }
+
+    @Test func anythingButAPasskey_isAFailure() {
+        #expect(PasskeyOutcome.reading(ASPasswordCredential(user: "sarah", password: "x")) == .failed)
+        #expect(PasskeyOutcome.reading("not a credential") == .failed)
+    }
+}
+
 @Suite struct PasskeyAuthorizationErrorMapperTests {
 
     @Test func closingTheSheet_isACancel() {
@@ -134,6 +176,56 @@ struct SystemPasskeyAuthorizerTests {
         sut.authorizationController(controller: controllers.made[1],
                                     didCompleteWithError: ASAuthorizationError(.canceled))
         #expect(await second.value == .cancelled, "the late failure from the first sheet was dropped")
+    }
+
+    @Test func theController_isWiredToTheAuthorizer() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers)
+
+        #expect(controllers.made[0].delegate === sut)
+        #expect(controllers.made[0].presentationContextProvider === sut)
+        #expect(controllers.made[0].authorizationRequests.count == 1)
+
+        sut.cancel()
+        _ = await request.value
+    }
+
+    @Test func aPickedPasskey_isTheAnswer_andASecondCallbackChangesNothing() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers)
+
+        sut.receive(.assertion(PasskeyFixtures.assertion), from: controllers.made[0])
+        sut.receive(.failed, from: controllers.made[0])
+        sut.authorizationController(controller: controllers.made[0],
+                                    didCompleteWithError: ASAuthorizationError(.canceled))
+
+        #expect(await request.value == .assertion(PasskeyFixtures.assertion))
+    }
+
+    @Test func afterACancel_theOldSheetsLateError_leavesTheNextRequestsAnswer() async {
+        let (sut, controllers) = makeSUT()
+        let first = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers)
+        sut.cancel()
+        #expect(await first.value == .cancelled)
+
+        let second = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers, count: 2)
+        sut.authorizationController(controller: controllers.made[0],
+                                    didCompleteWithError: ASAuthorizationError(.canceled))
+        sut.receive(.assertion(PasskeyFixtures.assertion), from: controllers.made[1])
+
+        #expect(await second.value == .assertion(PasskeyFixtures.assertion))
+    }
+
+    @Test func noWindowFromTheAnchor_stillGivesTheSheetOne() {
+        let (sut, _) = makeSUT()
+        let controller = SilentController(
+            authorizationRequests: [PasskeyAssertionRequestBuilder.request(for: PasskeyFixtures.challenge)])
+        // `makeSUT` gives the authorizer an anchor that finds no window: the sheet still gets one, and nothing crashes.
+        _ = sut.presentationAnchor(for: controller)
     }
 
     @Test func cancel_withNothingUp_isHarmless() {
