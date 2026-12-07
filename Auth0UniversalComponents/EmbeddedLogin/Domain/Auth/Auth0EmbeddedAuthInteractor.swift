@@ -29,7 +29,11 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     private var loop: SignInLoop = .closed
     /// What the server offered last.
-    private var lastNextActions: [NextAction] = []
+    private var lastNextActions: [NextAction] = [] {
+        didSet { passkeyOffer.update(from: lastNextActions) }
+    }
+    /// The passkey in the server's latest menu, until it's answered.
+    private var passkeyOffer = PasskeyOffer()
 
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil,
          preference: EmbeddedLoginPreference = .server) {
@@ -41,15 +45,17 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     /// Reads `clientId`/`domain` from `Auth0.plist`. `additionalStepCapabilities` are the extra steps whatever runs the
     /// additional step can render; without any, a tenant that asks for more can't be served. `offersSignup` tells the
-    /// server the app can send the user to sign-up, so the first screen can offer it.
+    /// server the app can send the user to sign-up, so the first screen can offer it. `offersPasskey` tells it the
+    /// first screen can sign in with a passkey (only where the OS supports them).
     convenience init(credentialsDelivery: CredentialsDelivering, session: URLSession = .shared, bundle: Bundle = .main,
                      connection: String? = nil, preference: EmbeddedLoginPreference = .server,
-                     additionalStepCapabilities: [EmbeddedCapability] = [], offersSignup: Bool = false) {
+                     additionalStepCapabilities: [EmbeddedCapability] = [], offersSignup: Bool = false,
+                     offersPasskey: Bool = false) {
         let extra = additionalStepCapabilities + (offersSignup ? LiveEmbeddedAuthClient.signupCapabilities : [])
         self.init(
             client: LiveEmbeddedAuthClient(
                 auth: Auth0.embeddedAuth(session: session, bundle: bundle),
-                capabilities: LiveEmbeddedAuthClient.capabilities(adding: extra)),
+                capabilities: LiveEmbeddedAuthClient.capabilities(adding: extra, passkey: offersPasskey)),
             credentialsDelivery: credentialsDelivery,
             connection: connection,
             preference: preference
@@ -246,11 +252,11 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         }
     }
 
-    /// The SDK's rule: a continuation or a network error leaves the sign-in alive; any other failure ends it, and every
-    /// later call fails with `no_active_session`.
+    /// The SDK's rule: a continuation or a network error leaves the sign-in alive, and so does a local check that sent
+    /// nothing (`invalidInput`); any other failure ends it, and every later call fails with `no_active_session`.
     private func record(_ error: EmbeddedAuthError) {
         switch error.reason {
-        case .insufficientAuthorization, .network:
+        case .insufficientAuthorization, .network, .invalidInput:
             return
         default:
             loop = loop.identity.map(SignInLoop.ended) ?? .closed
@@ -319,9 +325,10 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         }
         return nil
     }
+}
 
-    // MARK: SDK → engine mapping
-
+// The SDK's answers, read for the login.
+extension Auth0EmbeddedAuthInteractor {
     /// Rate limits stay inline, where the next try opens a new sign-in; anything else goes full-screen.
     private static func failure(for error: EmbeddedAuthError) -> Error {
         switch error.reason {
@@ -340,9 +347,32 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
             return .password(connection: connection)
         case .signup:
             return .signup
+        case .verifyPasskey:
+            return .passkey(connection: connection)
         default:
             return .unsupported(String(describing: action))
         }
+    }
+}
+
+// MARK: Passkey
+
+// In this file, so it uses the sign-in's own steps (`runStep`, `settle`) and keeps the class body to its size.
+extension Auth0EmbeddedAuthInteractor {
+    func passkeyChallenge() async throws -> PasskeyChallenge? {
+        if let challenge = passkeyOffer.challenge { return challenge }
+        // The offer went with a step submitted since, or was answered: a new sign-in brings a fresh one.
+        guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
+        try await runStep { try await client.authorize(connection: connection) }
+        loop = .opened(nil)
+        return passkeyOffer.challenge
+    }
+
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> AuthProgress {
+        // One answer per challenge, whatever comes back: a rejection carries the next offer, if any.
+        _ = passkeyOffer.spend()
+        return try await settle(attempt: { try await client.verifyPasskey(assertion) },
+                                rejection: PasskeyRejection.failure)
     }
 }
 

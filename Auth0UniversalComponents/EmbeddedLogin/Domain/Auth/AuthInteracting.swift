@@ -7,6 +7,8 @@ enum LoginOption: Equatable {
     case emailOTP(connection: String)
     case phoneOTP(connection: String)
     case password(connection: String)
+    /// The tenant offers a passkey on the first screen: one tap signs the user in, with nothing typed.
+    case passkey(connection: String)
     /// The tenant lets new users register: the first screen offers "Sign up".
     case signup
     /// Advertised but not supported by this flow; ignored by the coordinator.
@@ -163,4 +165,10 @@ protocol AuthInteracting {
     func verifyOTP(code: String) async throws -> AuthProgress
     /// `.authenticated` means the credentials are already with the app.
     func verifyPassword(_ password: String) async throws -> AuthProgress
+    /// The passkey the server offers now, for the system sheet. When the last offer is spent or gone (something else
+    /// was submitted since), a new sign-in is opened for a fresh one. `nil`: the server offers no passkey any more.
+    func passkeyChallenge() async throws -> PasskeyChallenge?
+    /// Answers the offer with the passkey the user picked. `.authenticated` means the credentials are already with the
+    /// app. Throws `AuthFailure.passkeyFailed` or `.passkeyConnectionLost` for what the first screen shows.
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> AuthProgress
 }

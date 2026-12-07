@@ -168,7 +168,7 @@ final class LoginFlowCoordinator: ObservableObject {
                 case let .emailOTP(value): offered = (value, .email)
                 case let .phoneOTP(value): offered = (value, .phone)
                 case let .password(value): offered = (value, .password)
-                case .signup, .unsupported: continue
+                case .signup, .passkey, .unsupported: continue
                 }
                 connection = connection ?? offered.connection
                 if !channels.contains(offered.channel) { channels.append(offered.channel) }

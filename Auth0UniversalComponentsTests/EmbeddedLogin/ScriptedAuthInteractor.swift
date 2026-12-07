@@ -7,7 +7,7 @@ import Foundation
 final class ScriptedAuthInteractor: AuthInteracting {
 
     enum Call: Hashable {
-        case discover, identify, startOTP, verifyOTP, verifyPassword
+        case discover, identify, startOTP, verifyOTP, verifyPassword, passkeyChallenge, verifyPasskey
     }
 
     enum Request: Equatable {
@@ -16,6 +16,21 @@ final class ScriptedAuthInteractor: AuthInteracting {
         case verifyOTP(code: String)
         case identify(connection: String, identifier: LoginIdentifier)
         case verifyPassword(String)
+        case passkeyChallenge
+        case verifyPasskey(PasskeyAssertion)
+
+        /// The call's name, for tests that check the order of calls.
+        var name: String {
+            switch self {
+            case .discover: return "discover"
+            case .identify: return "identify"
+            case .startOTP: return "startOTP"
+            case .verifyOTP: return "verifyOTP"
+            case .verifyPassword: return "verifyPassword"
+            case .passkeyChallenge: return "passkeyChallenge"
+            case .verifyPasskey: return "verifyPasskey"
+            }
+        }
     }
 
     enum ScriptedAuthError: LocalizedError, Equatable {
@@ -43,6 +58,9 @@ final class ScriptedAuthInteractor: AuthInteracting {
     /// What the server offers once it has the email, number or username. A code only, unless a test says otherwise.
     var identifyResult: Result<IdentifierOutcome, Error>? = .success(.codeOffered(canUsePassword: false))
     var verifyPasswordResult: Result<AuthProgress, Error>?
+    /// The passkey the server offers when the button is tapped; one per tap, the last one repeating.
+    var passkeyChallengeResults: [Result<PasskeyChallenge?, Error>] = []
+    var verifyPasskeyResult: Result<AuthProgress, Error>?
 
     var held: Set<Call> = []
     private var gates: [Call: CheckedContinuation<Void, Never>] = [:]
@@ -91,6 +109,20 @@ final class ScriptedAuthInteractor: AuthInteracting {
         receivedRequests.append(.verifyPassword(password))
         await gate(.verifyPassword)
         return try resolve(verifyPasswordResult, call: "verifyPassword")
+    }
+
+    func passkeyChallenge() async throws -> PasskeyChallenge? {
+        receivedRequests.append(.passkeyChallenge)
+        await gate(.passkeyChallenge)
+        let next = passkeyChallengeResults.count > 1 ? passkeyChallengeResults.removeFirst()
+            : passkeyChallengeResults.first
+        return try resolve(next, call: "passkeyChallenge")
+    }
+
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> AuthProgress {
+        receivedRequests.append(.verifyPasskey(assertion))
+        await gate(.verifyPasskey)
+        return try resolve(verifyPasskeyResult, call: "verifyPasskey")
     }
 
     /// Suspends until `call` is held at its gate.
