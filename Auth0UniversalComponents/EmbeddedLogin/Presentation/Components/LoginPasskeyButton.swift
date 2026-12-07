@@ -4,17 +4,15 @@ import SwiftUI
 struct LoginPasskeyOption: Equatable {
     /// The sheet is up, or the passkey is being checked: the button spins, and the rest of the screen waits.
     var isLoading = false
-    /// Why the last try didn't sign the user in, under the button.
+    /// Why the last try didn't sign the user in. The screen shows it at the end of the buttons under "OR".
     var errorMessage: String?
 }
 
-/// "Continue with passkey", with the reason the last try failed under it. One tap shows the system passkey sheet.
+/// "Continue with passkey". One tap shows the system passkey sheet. Its error is the screen's to place.
 struct LoginPasskeyButton: View {
     let option: LoginPasskeyOption
     let isEnabled: Bool
     let action: () -> Void
-
-    @Environment(\.auth0Theme) private var theme
 
     static let title = "Continue with passkey"
 
@@ -24,13 +22,8 @@ struct LoginPasskeyButton: View {
     }
 
     var body: some View {
-        VStack(spacing: theme.spacing.xs) {
-            LoginSecondaryButton(Self.title, icon: Self.icon, isLoading: option.isLoading, isEnabled: isEnabled,
-                                 action: action)
-            if let errorMessage = option.errorMessage {
-                LoginInlineError(errorMessage)
-            }
-        }
+        LoginSecondaryButton(Self.title, icon: Self.icon, isLoading: option.isLoading, isEnabled: isEnabled,
+                             action: action)
     }
 }
 
@@ -38,8 +31,7 @@ struct LoginPasskeyButton: View {
     VStack(spacing: 12) {
         LoginPasskeyButton(option: LoginPasskeyOption(), isEnabled: true) {}
         LoginPasskeyButton(option: LoginPasskeyOption(isLoading: true), isEnabled: true) {}
-        LoginPasskeyButton(option: LoginPasskeyOption(errorMessage: AuthFailure.passkeyFailed.message(for: .email)),
-                           isEnabled: true) {}
+        LoginPasskeyButton(option: LoginPasskeyOption(), isEnabled: false) {}
     }
     .padding()
 }

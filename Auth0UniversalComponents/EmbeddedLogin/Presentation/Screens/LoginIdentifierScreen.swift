@@ -16,7 +16,7 @@ struct LoginIdentifierScreen: View {
     /// The way to the other flow, under Continue. `nil` offers none.
     let accountLink: LoginAccountLink?
     let onAccountLink: () -> Void
-    /// "Continue with passkey", between the phone and the password; `nil` offers none.
+    /// "Continue with passkey", first under "OR", with its error at the end of the buttons; `nil` offers none.
     let passkey: LoginPasskeyOption?
     let onPasskey: () -> Void
 
@@ -55,11 +55,28 @@ struct LoginIdentifierScreen: View {
     var body: some View {
         LoginEntryScaffold(title: resolvedTitle, form: AnyView(form), accountLink: accountLink,
                            isEnabled: !isBusy, onAccountLink: onAccountLink,
-                           alternatives: alternatives.isEmpty && passkey == nil ? nil : AnyView(alternativeButtons))
+                           alternatives: otherWays.isEmpty ? nil : AnyView(alternativeButtons))
     }
 
+    /// A way to sign in under "OR".
+    enum OtherWay: Hashable {
+        case channel(LoginChannel)
+        case passkey
+    }
+
+    /// What goes under "OR": the passkey first (one tap, nothing to type), then the other ways in the tenant's order.
+    static func otherWays(_ alternatives: [LoginChannel], passkey: Bool) -> [OtherWay] {
+        (passkey ? [.passkey] : []) + alternatives.map(OtherWay.channel)
+    }
+
+    /// While the passkey's request runs, the form waits too (its field ignores input, Continue is off), with no
+    /// spinner on Continue.
+    static func formIgnoresInput(passkey: LoginPasskeyOption?) -> Bool { passkey?.isLoading == true }
+
+    private var otherWays: [OtherWay] { Self.otherWays(alternatives, passkey: passkey != nil) }
     /// A request is in flight, from Continue or the passkey: everything waits.
-    private var isBusy: Bool { isLoading || passkey?.isLoading == true }
+    private var isBusy: Bool { isLoading || isPasskeyBusy }
+    private var isPasskeyBusy: Bool { Self.formIgnoresInput(passkey: passkey) }
 
     /// Sign-up's own title when given; otherwise the login's: "Log in or sign up" when sign-up is offered, else the
     /// brand's, else the way's own.
@@ -74,12 +91,18 @@ struct LoginIdentifierScreen: View {
             LoginMethodDivider()
                 .padding(.bottom, theme.spacing.md)
             VStack(spacing: theme.spacing.sm) {
-                // The design's order: the code ways, the passkey, then the password.
-                ForEach(alternatives.filter { $0 != .password }, id: \.self, content: alternativeButton)
-                if let passkey {
-                    LoginPasskeyButton(option: passkey, isEnabled: !isBusy, action: onPasskey)
+                ForEach(otherWays, id: \.self) { way in
+                    switch way {
+                    case let .channel(channel): alternativeButton(channel)
+                    case .passkey:
+                        if let passkey { LoginPasskeyButton(option: passkey, isEnabled: !isBusy, action: onPasskey) }
+                    }
                 }
-                ForEach(alternatives.filter { $0 == .password }, id: \.self, content: alternativeButton)
+            }
+            // At the end of the buttons, so none of them moves when it shows.
+            if let error = passkey?.errorMessage {
+                LoginInlineError(error)
+                    .padding(.top, theme.spacing.xs)
             }
         }
     }
@@ -94,15 +117,18 @@ struct LoginIdentifierScreen: View {
     private var form: some View {
         switch channel {
         case .email:
-            LoginEmailForm(email: $email, isLoading: isLoading, serverError: errorMessage) {
+            LoginEmailForm(email: $email, isLoading: isLoading, serverError: errorMessage,
+                           ignoresInput: isPasskeyBusy) {
                 onContinue(.email($0))
             }
         case .phone:
-            LoginPhoneForm(country: $country, number: $number, isLoading: isLoading, serverError: errorMessage) {
+            LoginPhoneForm(country: $country, number: $number, isLoading: isLoading, serverError: errorMessage,
+                           ignoresInput: isPasskeyBusy) {
                 onContinue(.phone($0))
             }
         case .password:
-            LoginUsernameForm(username: $username, isLoading: isLoading, serverError: errorMessage) {
+            LoginUsernameForm(username: $username, isLoading: isLoading, serverError: errorMessage,
+                              ignoresInput: isPasskeyBusy) {
                 onContinue(.username($0))
             }
         }

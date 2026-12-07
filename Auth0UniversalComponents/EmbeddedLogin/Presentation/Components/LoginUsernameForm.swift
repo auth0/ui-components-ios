@@ -9,6 +9,9 @@ struct LoginUsernameForm: View {
     let serverError: String?
     /// The bottom of the screen (a username-only screen), or right under the field (the first of several ways).
     var pinsContinueToBottom = false
+    /// Another request on this screen is on its way (the passkey): the field ignores input but keeps its focus, and
+    /// Continue is off, with no spinner of its own.
+    var ignoresInput = false
     let onContinue: (String) -> Void
 
     @Environment(\.auth0Theme) private var theme
@@ -20,9 +23,10 @@ struct LoginUsernameForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LoginUsernameField(username: $username, error: errors.shown(server: serverError), isFocused: $isFocused,
-                               onSubmit: submit)
+                               onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton("Continue", isLoading: isLoading, isEnabled: !trimmed.isEmpty, action: submit)
+            LoginPrimaryButton("Continue", isLoading: isLoading, isEnabled: !trimmed.isEmpty && !ignoresInput,
+                               action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)
         }
         .onAppear { isFocused = true }
@@ -33,7 +37,7 @@ struct LoginUsernameForm: View {
 
     private func submit() {
         // Return on the keyboard bypasses the button's guards.
-        guard !isLoading, !trimmed.isEmpty else { return }
+        guard !isLoading, !ignoresInput, !trimmed.isEmpty else { return }
         onContinue(trimmed)
     }
 }

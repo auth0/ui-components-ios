@@ -10,14 +10,28 @@ public enum EmbeddedLoginSignup: Sendable, Equatable {
     case hidden
 }
 
-/// Whether the login's first screen offers to sign in with a passkey.
+/// Whether the login's first screen offers to sign in with a passkey. Off unless the app turns it on: a passkey only
+/// works once the app is set up for it, which the SDK can't check.
 public enum EmbeddedLoginPasskey: Sendable, Equatable {
     /// "Continue with passkey" on the first screen, when the tenant offers it and the OS supports passkeys (iOS 16.6,
-    /// macOS 13.5, visionOS 1). The tenant needs a custom domain, and the app an Associated Domains
-    /// `webcredentials:` entry for it: see "Sign in with a Passkey" in EXAMPLES.md.
+    /// macOS 13.5, visionOS 1). Pass it once the app is set up: the tenant's custom domain as the app's `Domain`, the
+    /// app's Team ID and bundle ID in the Auth0 application's Device Settings, and an Associated Domains
+    /// `webcredentials:` entry for the domain. Without them every passkey fails: see "Sign in with a Passkey" in
+    /// EXAMPLES.md.
     case offered
-    /// No passkey button, and the server isn't told the login can use one.
+    /// No passkey button, and the server isn't told the login can use one. The default.
     case hidden
+}
+
+extension EmbeddedLoginPasskey {
+    /// Whether the login tells the server it can sign in with a passkey (it then checks the OS supports them).
+    var isAdvertised: Bool { self == .offered }
+
+    /// The system sheet the first screen uses, or `nil` for no passkey button.
+    @MainActor
+    func makeAuthorizer() -> PasskeyAuthorizing? {
+        self == .offered ? SystemPasskeyAuthorizer() : nil
+    }
 }
 
 /// Embedded Login against the tenant in `Auth0.plist`: an email or phone number with a one-time code or a password,
@@ -52,8 +66,8 @@ public struct EmbeddedLoginView: View {
     ///     default follows the order the tenant lists them in.
     ///   - signup: Whether the first screen links to sign-up when the tenant offers it. The default does; pass
     ///     `.hidden` to keep the login to signing in. How the first screen looks is set with `embeddedEntry(_:)`.
-    ///   - passkey: Whether the first screen offers "Continue with passkey" when the tenant does. The default does;
-    ///     pass `.hidden` to leave passkeys out.
+    ///   - passkey: Whether the first screen offers "Continue with passkey" when the tenant does. The default
+    ///     doesn't; pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
     ///   - mfa: Copy, screens and presentation for the MFA steps. The defaults need no configuration.
     ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of an
     ///     account the user just created from the "Sign up" link, so the app can say so on its next screen, for
@@ -64,7 +78,7 @@ public struct EmbeddedLoginView: View {
     ///     `CredentialsManager`. If the closure throws, the user sees the "couldn't save" error screen and can start
     ///     again; nothing is kept by the SDK. Call `clear()` on the manager first when replacing an earlier session.
     public init(connection: String? = nil, preference: EmbeddedLoginPreference = .server,
-                signup: EmbeddedLoginSignup = .offered, passkey: EmbeddedLoginPasskey = .offered,
+                signup: EmbeddedLoginSignup = .offered, passkey: EmbeddedLoginPasskey = .hidden,
                 mfa: MfaConfiguration = MfaConfiguration(),
                 onAccountCreated: (@MainActor () -> Void)? = nil,
                 onAuthenticated: @escaping @MainActor (Credentials) throws -> Void) {
@@ -92,9 +106,9 @@ public struct EmbeddedLoginView: View {
                                                     preference: preference,
                                                     additionalStepCapabilities: additionalStep.capabilities,
                                                     offersSignup: signup == .offered,
-                                                    offersPasskey: passkey == .offered),
+                                                    offersPasskey: passkey.isAdvertised),
             additionalStep: additionalStep,
-            passkeyAuthorizer: passkey == .offered ? SystemPasskeyAuthorizer() : nil,
+            passkeyAuthorizer: passkey.makeAuthorizer(),
             makeSignup: signup == .offered ? { backToLogin in
                 AnyView(SignupRenderingHostView(
                     interactor: Auth0SignupInteractor(credentialsDelivery: handOver.forSignup(),
