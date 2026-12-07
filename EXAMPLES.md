@@ -359,6 +359,41 @@ Two things to know when you adopt this:
 - The password and username screens are internal for now: use them through `EmbeddedLoginView`.
 - There's no **Forgot password?** or **Sign up** in this flow yet. Auth0.swift has no embedded password reset, so send users who forgot their password to your own screen.
 
+### Sign in with a Passkey
+
+When the tenant offers a passkey, the first screen lists **Continue with passkey** under **OR**, after the code ways and before the password. One tap shows the system passkey sheet (Face ID, Touch ID, the device passcode, or a passkey from a nearby device), and the user is signed in with nothing typed. Nothing changes in your code:
+
+```swift
+EmbeddedLoginView(connection: "Username-Password-Authentication") { credentials in
+    try session.store(credentials)
+}
+```
+
+- **Closing the sheet** changes nothing: the first screen stays as it was, with no error.
+- **A passkey the server can't verify** shows "We couldn't log you in with your passkey. Try again or log in another way." under the button. The next tap uses the server's new challenge.
+- **A lost connection** shows "Check your connection and try again." The passkey isn't sent again: the next tap asks for a new challenge.
+- **When the server no longer offers a passkey** (the user typed an email since, and the new sign-in offers none), the button goes and the screen says "Passkey sign-in isn't available right now. Please log in another way."
+- **If the policy asks for more**, the passkey hands over to multi-factor authentication, as a code or a password does.
+- Only the passkey button spins while the sheet is up and while the passkey is checked; the rest of the screen waits.
+
+To leave passkeys out, pass `passkey: .hidden`: the login then doesn't tell the server it can use one.
+
+```swift
+EmbeddedLoginView(connection: "Username-Password-Authentication", passkey: .hidden) { credentials in
+    try session.store(credentials)
+}
+```
+
+The button shows only when all of these are true, so check them if it doesn't appear:
+
+1. **The OS supports passkey sign-in:** iOS 16.6, macOS 13.5 or visionOS 1. Before that, the login doesn't advertise passkeys.
+2. **The tenant has a custom domain**, and your app uses it as the `Domain` in `Auth0.plist`. Passkeys belong to a domain (the relying party), and the server never offers one on `*.auth0.com`.
+3. **Passkeys are on** for the database connection, with the tenant's passkey policy set.
+4. **The Auth0 application** has your app's Team ID and bundle ID in **Settings → Advanced Settings → Device Settings**, and the **Passkey** grant type. Auth0 then serves `https://<custom domain>/.well-known/apple-app-site-association` listing `<TeamID>.<BundleID>` under `webcredentials` (the IDs are matched exactly, case included).
+5. **Your app's Associated Domains** entitlement has `webcredentials:<custom domain>`. In Debug builds, add `?mode=developer` so the device reads the file straight from your domain instead of Apple's cache (it needs Developer Mode on the device); leave it out of Release builds.
+
+If the sheet fails with `ASAuthorizationError` 1004, the app isn't associated with the domain: one of 2, 4 or 5 is missing. DEBUG builds print a hint to the console, naming the setup to check and never the challenge or the passkey. Test on a real device signed into iCloud with Keychain on. The SDK stores nothing: the passkey stays in the user's keychain, and the credentials go to `onAuthenticated`.
+
 ### Multi-Factor Authentication
 
 When the tenant's MFA policy asks for more than the one-time code, `EmbeddedLoginView` moves into MFA in place. MFA is a separate engine, whose decisions are pure logic with no UI, with its own screens, so the login only hands over and takes the result back. It runs Guardian push, SMS (a code texted to a registered phone), voice (a code read out in a call to it), email (a code sent to a registered address), the code from an authenticator app, and a recovery code. With more than one on offer (several devices, several phones, a phone that takes both texts and calls, or several kinds) the user picks one from a list first. Push is listed first, because an approval on a registered device can't be phished and a typed code can; the authenticator app comes next, because its code never travels over the phone network; then a text, a call and an email, in that order, and the recovery code is last. Other factors aren't supported in this flow yet.
