@@ -23,9 +23,9 @@ final class SignupFlowCoordinator: ObservableObject {
     /// True while a request is in flight. The screen stays as it is, with progress in its button. Blocks re-entry
     /// and Back.
     @Published private(set) var isSubmitting = false
-    /// Set when a verified code leads to another identifier's screen, for that screen to say the code was accepted.
-    /// Not when the code leads straight to the account, and never with a single identifier. Set by the extension for
-    /// more than one identifier, and wiped here, nowhere else.
+    /// Set when a code is accepted and another screen follows (the other identifier's, or the password's), for that
+    /// screen to say so; never when the code creates the account at once ("Account created" comes first). The rule is
+    /// `SignupVerifiedNotice.after(verifying:leadingTo:)`. Set by `noticingVerified`, and wiped here, nowhere else.
     @Published var verifiedNotice: SignupVerifiedNotice?
     /// What the user last submitted. Pre-fills its screen when they come back to it.
     private(set) var entered: SignupIdentifierValue?
@@ -224,7 +224,11 @@ final class SignupFlowCoordinator: ObservableObject {
         switch try await interactor.verify(code: code) {
         case .authenticated: return .authenticated
         case let .next(menu):
-            guard hasSeveralIdentifiers else { return try await advance(after: menu) }
+            guard hasSeveralIdentifiers else {
+                verified = [current.identifier.kind]
+                lastVerified = current.identifier.kind
+                return noticingVerified(try await advance(after: menu))
+            }
             verified.insert(current.identifier.kind)
             lastVerified = current.identifier.kind
             lastMenu = menu

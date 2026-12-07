@@ -104,7 +104,7 @@ import Testing
 
         let step = try #require(harness.passwordStep)
         #expect(step.account == email, "named after the first identifier")
-        #expect(harness.sut.verifiedNotice?.kind == .email, "the notice is for the phone's screen, not the password's")
+        #expect(harness.sut.verifiedNotice?.kind == .phone, "the password screen says the phone's code was accepted")
 
         await harness.sut.send(.submitPassword(password))
         #expect(harness.sut.step == .authenticated)
