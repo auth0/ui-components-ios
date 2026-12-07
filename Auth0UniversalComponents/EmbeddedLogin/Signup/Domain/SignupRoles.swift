@@ -8,19 +8,24 @@ struct SignupRoles: Equatable, Sendable {
     let required: [SignupIdentifierKind]
     /// The kinds the account can be created without, email before phone. Never one that is also required.
     let optional: [SignupIdentifierKind]
+    /// Whether the connection also collects a password, at the end.
+    let password: SignupPasswordRequirement
 
-    init(required: [SignupIdentifierKind], optional: [SignupIdentifierKind] = []) {
+    init(required: [SignupIdentifierKind], optional: [SignupIdentifierKind] = [],
+         password: SignupPasswordRequirement = .none) {
         self.required = Self.ordered(required)
         self.optional = Self.ordered(optional).filter { !required.contains($0) }
+        self.password = password
     }
 
     /// Reads the server's offer. A kind that appears twice counts once, as required when either entry requires it.
-    init(_ identifiers: [SignupIdentifier]) {
+    init(_ identifiers: [SignupIdentifier], password: CredentialRequirement = .none) {
         let supported = identifiers.compactMap { identifier in
             SignupIdentifierKind(identifier.type).map { (kind: $0, isRequired: identifier.isRequired) }
         }
         self.init(required: supported.filter(\.isRequired).map(\.kind),
-                  optional: supported.filter { !$0.isRequired }.map(\.kind))
+                  optional: supported.filter { !$0.isRequired }.map(\.kind),
+                  password: SignupPasswordRequirement(password))
     }
 
     /// Every kind the sign-up asks for, required ones first.
@@ -29,5 +34,21 @@ struct SignupRoles: Equatable, Sendable {
     /// The order the sign-up goes in: the kinds' own, so email comes before phone.
     private static func ordered(_ kinds: [SignupIdentifierKind]) -> [SignupIdentifierKind] {
         SignupIdentifierKind.allCases.filter(kinds.contains)
+    }
+}
+
+/// Whether a sign-up collects a password, from the server's first answer. The password screen is built from the
+/// confirmation's rules; this says whether it may be left out.
+enum SignupPasswordRequirement: Equatable, Sendable {
+    case none
+    case optional
+    case required
+
+    init(_ requirement: CredentialRequirement) {
+        switch requirement {
+        case .none: self = .none
+        case .optional: self = .optional
+        case .required: self = .required
+        }
     }
 }

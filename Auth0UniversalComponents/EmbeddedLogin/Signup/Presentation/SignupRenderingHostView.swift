@@ -97,6 +97,13 @@ struct SignupRenderingHostView: View {
                             isCodeExpired: code.isExpired, onVerify: { send(.submitCode($0)) },
                             onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
 
+        case let .collectPassword(passwordStep):
+            SignupPasswordScreen(rules: passwordStep.rules, account: passwordStep.account.value,
+                                 isLoading: coordinator.isSubmitting,
+                                 errorMessage: coordinator.inputError?.message(for: passwordStep.account.kind),
+                                 onCreateAccount: { send(.submitPassword($0)) },
+                                 onContinueWithoutPassword: { send(.continueWithoutPassword) })
+
         case .authenticated:
             LoginSuccessScreen()
 
@@ -235,6 +242,7 @@ extension SignupStep {
         case let .collectIdentifier(kind): return "identifier.\(kind)"
         case .collectForm: return "form"
         case let .collectCode(code): return "code.\(code.identifier.kind)"
+        case .collectPassword: return "password"
         case .chooseDelivery: return "delivery"
         case .authenticated: return "authenticated"
         case .unavailable: return "unavailable"
@@ -256,7 +264,8 @@ extension SignupStep {
         case .collectIdentifier, .collectForm: return 1
         case .chooseDelivery: return 2
         case .collectCode: return 3
-        case .authenticated, .unavailable, .failed: return 4
+        case .collectPassword: return 4
+        case .authenticated, .unavailable, .failed: return 5
         }
     }
 }

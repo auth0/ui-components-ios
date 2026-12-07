@@ -13,6 +13,8 @@ enum SignupStep: Equatable {
     case chooseDelivery(SignupDeliveryStep)
     /// A code went out to `identifier`.
     case collectCode(SignupCodeStep)
+    /// Every identifier is verified and the connection collects a password: the last step before the account.
+    case collectPassword(SignupPasswordStep)
     case authenticated
     /// The connection offers no sign-up this flow can finish.
     case unavailable
@@ -73,6 +75,22 @@ struct SignupCodeStep: Equatable {
     }
 }
 
+/// The password step: what it must meet, and who the account is for.
+struct SignupPasswordStep: Equatable {
+    var rules: SignupPasswordRules
+    /// Who the account is for, as the user entered it: the first identifier.
+    let account: SignupIdentifierValue
+
+    var isRequired: Bool { rules.isRequired }
+
+    /// The same step, now that the server said the account needs a password.
+    func requiringPassword() -> SignupPasswordStep {
+        var copy = self
+        copy.rules.isRequired = true
+        return copy
+    }
+}
+
 /// A code was accepted and the sign-up went on to another identifier's screen, which says so ("Email verified"). Each
 /// one is new, so a second one is shown even for the same kind.
 struct SignupVerifiedNotice: Equatable {
@@ -93,5 +111,9 @@ enum SignupEvent: Equatable {
     case resend
     /// Continue on the screen that asks how to get the code: send it that way.
     case chooseDelivery(CodeDelivery)
+    /// Create account, with the password typed.
+    case submitPassword(String)
+    /// "Continue without password": the password is optional, and the account is created without one.
+    case continueWithoutPassword
     case retry
 }
