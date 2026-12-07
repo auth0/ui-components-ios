@@ -20,6 +20,7 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         case confirmRecoveryCode
         case signup
         case confirmSignup
+        case verifyPasskey
     }
 
     private(set) var calls: [Call] = []
@@ -36,6 +37,7 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     var confirmRecoveryCodeResults: [Result<Credentials, Error>] = []
     var signupResults: [Error?] = []
     var confirmSignupResults: [Result<Credentials, Error>] = []
+    var verifyPasskeyResults: [Result<Credentials, Error>] = []
     /// What each `confirmSignup(password:)` sent, in order; `nil` for none.
     private(set) var confirmedPasswords: [String?] = []
 
@@ -98,6 +100,11 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         calls.append(.confirmSignup)
         confirmedPasswords.append(password)
         return try (confirmSignupResults.popFirst() ?? .success(Credentials())).get()
+    }
+
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials {
+        calls.append(.verifyPasskey)
+        return try (verifyPasskeyResults.popFirst() ?? .success(Credentials())).get()
     }
 }
 
