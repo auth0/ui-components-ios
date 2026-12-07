@@ -16,6 +16,8 @@ struct RenderContext {
     var codeAvailableAt: Date?
     /// How a code is sent to `identifier` when it is asked for from the password screen; `nil` for an email.
     var usualCodeMethod: CodeDelivery?
+    /// The first screen's passkey button.
+    var passkey = PasskeySignIn()
     let dispatch: (LoginEvent) -> Void
     let resend: () -> Void
     let back: () -> Void
@@ -191,10 +193,18 @@ struct LoginRenderer {
         let prefill = ctx.identifier?.channel == channel ? ctx.identifier : nil
         let error = ctx.inputError?.message(for: channel)
         if isFirst {
+            // A passkey's failure goes under its button, while there is one; Continue spins only for its own request.
+            let underPasskey = ctx.inputError?.isPasskeyFailure == true && ctx.passkey.isAvailable
             LoginIdentifierScreen(channel: channel, alternatives: alternatives, prefill: prefill,
-                                  isLoading: ctx.isSubmitting, errorMessage: error,
+                                  isLoading: ctx.isSubmitting && !ctx.passkey.isInProgress,
+                                  errorMessage: underPasskey ? nil : error,
                                   accountLink: ctx.signUp == nil ? nil : .signUp,
                                   onAccountLink: { ctx.signUp?() },
+                                  passkey: ctx.passkey.isAvailable
+                                    ? LoginPasskeyOption(isLoading: ctx.passkey.isInProgress,
+                                                         errorMessage: underPasskey ? error : nil)
+                                    : nil,
+                                  onPasskey: { ctx.dispatch(.usePasskey) },
                                   onContinue: { ctx.dispatch(.submitIdentifier($0)) },
                                   onChoose: { ctx.dispatch(.chooseChannel($0)) })
         } else {

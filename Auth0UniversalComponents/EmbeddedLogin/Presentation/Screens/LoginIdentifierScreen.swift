@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The first screen when the tenant offers more than one way to sign in: the first way's form, with Continue under it,
-/// then "OR" and a button for each other way. Choosing one opens that way's own screen.
+/// then "OR" and a button for each other way. Choosing one opens that way's own screen. A passkey, when offered, is one
+/// of the other ways: its button signs the user in from here.
 struct LoginIdentifierScreen: View {
     let channel: LoginChannel
     let alternatives: [LoginChannel]
@@ -15,6 +16,9 @@ struct LoginIdentifierScreen: View {
     /// The way to the other flow, under Continue. `nil` offers none.
     let accountLink: LoginAccountLink?
     let onAccountLink: () -> Void
+    /// "Continue with passkey", between the phone and the password; `nil` offers none.
+    let passkey: LoginPasskeyOption?
+    let onPasskey: () -> Void
 
     @Environment(\.auth0Theme) private var theme
     @Environment(\.embeddedEntry) private var entryConfiguration
@@ -26,7 +30,8 @@ struct LoginIdentifierScreen: View {
     /// - Parameter prefill: What the user last submitted on this screen, when they come back to it.
     init(channel: LoginChannel, alternatives: [LoginChannel], prefill: LoginIdentifier? = nil, isLoading: Bool = false,
          errorMessage: String? = nil, title: String? = nil, accountLink: LoginAccountLink? = nil,
-         onAccountLink: @escaping () -> Void = {}, onContinue: @escaping (LoginIdentifier) -> Void,
+         onAccountLink: @escaping () -> Void = {}, passkey: LoginPasskeyOption? = nil,
+         onPasskey: @escaping () -> Void = {}, onContinue: @escaping (LoginIdentifier) -> Void,
          onChoose: @escaping (LoginChannel) -> Void = { _ in }) {
         self.channel = channel
         self.alternatives = alternatives
@@ -37,6 +42,8 @@ struct LoginIdentifierScreen: View {
         self.title = title
         self.accountLink = accountLink
         self.onAccountLink = onAccountLink
+        self.passkey = passkey
+        self.onPasskey = onPasskey
         _email = State(initialValue: prefill?.channel == .email ? prefill?.value ?? "" : "")
         // Set before the first render, so the phone form doesn't take it for an edit and hide `errorMessage`.
         let entry = LoginPhoneForm.startingEntry(for: prefill?.channel == .phone ? prefill?.value ?? "" : "")
@@ -47,9 +54,12 @@ struct LoginIdentifierScreen: View {
 
     var body: some View {
         LoginEntryScaffold(title: resolvedTitle, form: AnyView(form), accountLink: accountLink,
-                           isEnabled: !isLoading, onAccountLink: onAccountLink,
-                           alternatives: alternatives.isEmpty ? nil : AnyView(alternativeButtons))
+                           isEnabled: !isBusy, onAccountLink: onAccountLink,
+                           alternatives: alternatives.isEmpty && passkey == nil ? nil : AnyView(alternativeButtons))
     }
+
+    /// A request is in flight, from Continue or the passkey: everything waits.
+    private var isBusy: Bool { isLoading || passkey?.isLoading == true }
 
     /// Sign-up's own title when given; otherwise the login's: "Log in or sign up" when sign-up is offered, else the
     /// brand's, else the way's own.
@@ -64,11 +74,19 @@ struct LoginIdentifierScreen: View {
             LoginMethodDivider()
                 .padding(.bottom, theme.spacing.md)
             VStack(spacing: theme.spacing.sm) {
-                ForEach(alternatives, id: \.self) { alternative in
-                    LoginSecondaryButton(alternative.continueTitle, icon: alternative.continueIcon,
-                                         isEnabled: !isLoading) { onChoose(alternative) }
+                // The design's order: the code ways, the passkey, then the password.
+                ForEach(alternatives.filter { $0 != .password }, id: \.self, content: alternativeButton)
+                if let passkey {
+                    LoginPasskeyButton(option: passkey, isEnabled: !isBusy, action: onPasskey)
                 }
+                ForEach(alternatives.filter { $0 == .password }, id: \.self, content: alternativeButton)
             }
+        }
+    }
+
+    private func alternativeButton(_ alternative: LoginChannel) -> some View {
+        LoginSecondaryButton(alternative.continueTitle, icon: alternative.continueIcon, isEnabled: !isBusy) {
+            onChoose(alternative)
         }
     }
 
@@ -179,6 +197,21 @@ extension LoginChannel {
 
 #Preview("Password first, email offered") {
     LoginIdentifierScreen(channel: .password, alternatives: [.email], onContinue: { _ in }, onChoose: { _ in })
+}
+
+#Preview("Email first, phone, passkey and password offered") {
+    LoginIdentifierScreen(channel: .email, alternatives: [.phone, .password], passkey: LoginPasskeyOption(),
+                          onContinue: { _ in }, onChoose: { _ in })
+}
+
+#Preview("Email and passkey only") {
+    LoginIdentifierScreen(channel: .email, alternatives: [], passkey: LoginPasskeyOption(), onContinue: { _ in })
+}
+
+#Preview("Passkey failed") {
+    LoginIdentifierScreen(channel: .email, alternatives: [.phone],
+                          passkey: LoginPasskeyOption(errorMessage: AuthFailure.passkeyFailed.message(for: .email)),
+                          onContinue: { _ in }, onChoose: { _ in })
 }
 
 #Preview("Phone first, email offered") {
