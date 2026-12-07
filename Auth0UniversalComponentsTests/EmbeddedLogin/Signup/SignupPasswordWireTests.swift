@@ -43,7 +43,7 @@ struct SignupPasswordWireTests {
         let server = self.server
         if server.confirmAnswers.isEmpty { server.confirmAnswers = [(200, ["authorization_code": "code-1"])] }
         MockURLProtocol.requestHandler = { request in
-            let body = Self.body(of: request)
+            let body = request.bodyFields
             server.record(body)
             let answer: (status: Int, body: [String: Any])
             if request.url?.path.hasSuffix("oauth/token") == true {
@@ -91,24 +91,6 @@ struct SignupPasswordWireTests {
         await sut.send(.start)
         await sut.send(.submitIdentifier(SignupHarness.email))
         await sut.send(.submitCode("123456"))
-    }
-
-    private static func body(of request: URLRequest) -> [String: Any] {
-        var data = request.httpBody
-        if data == nil, let stream = request.httpBodyStream {
-            stream.open()
-            defer { stream.close() }
-            var bytes = Data()
-            var buffer = [UInt8](repeating: 0, count: 4096)
-            while stream.hasBytesAvailable {
-                let count = stream.read(&buffer, maxLength: buffer.count)
-                if count <= 0 { break }
-                bytes.append(buffer, count: count)
-            }
-            data = bytes
-        }
-        guard let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
-        return object
     }
 
     // MARK: Tests

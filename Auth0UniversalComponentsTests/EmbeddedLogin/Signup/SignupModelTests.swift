@@ -30,6 +30,25 @@ import Testing
         let offer = SignupOffer(identifiers.map { SignupIdentifier(type: $0.0, isRequired: $0.1) })
         #expect(!offer.isSupported)
     }
+
+    // MARK: Passkey (this flow can't create one)
+
+    @Test func aRequiredPasskey_isNotSupported() throws {
+        let menu: [NextAction] = [.signup(identifiers: [SignupIdentifier(type: .email, isRequired: true)],
+                                          passwordRequirement: .none, passkeyRequirement: .required)]
+        let offer = try #require(SignupOffer(in: menu))
+        #expect(offer.requiresPasskey)
+        #expect(!offer.isSupported)
+    }
+
+    @Test(arguments: [CredentialRequirement.optional, .none])
+    func anOptionalOrNoPasskey_isLeftOut_andSupported(passkey: CredentialRequirement) throws {
+        let menu: [NextAction] = [.signup(identifiers: [SignupIdentifier(type: .email, isRequired: true)],
+                                          passwordRequirement: .none, passkeyRequirement: passkey)]
+        let offer = try #require(SignupOffer(in: menu))
+        #expect(!offer.requiresPasskey)
+        #expect(offer.isSupported)
+    }
 }
 
 @Suite struct SignupMenuTests {
@@ -49,7 +68,7 @@ import Testing
     }
 
     @Test func theMenuAfterTheCode_offersToCreateTheAccount() {
-        let menu = SignupMenu([.confirmSignup(password: nil)])
+        let menu = SignupMenu([.confirmSignup(password: nil, passkey: nil)])
         #expect(menu.canConfirm)
         #expect(menu.askedFor.isEmpty)
         #expect(menu.challenge == nil)

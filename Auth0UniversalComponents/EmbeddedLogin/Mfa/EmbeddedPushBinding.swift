@@ -80,7 +80,7 @@ final class EmbeddedPushTransport: PushTransport {
         case .none: return .anotherFactor(menu(nextActions))
         // No code, password or passkey is sent to a push check.
         case .invalidCode, .invalidIdentifierOrCode, .invalidIdentifierOrPassword, .passwordRequired,
-             .passwordNotAccepted, .invalidPassword, .invalidPasskey:
+             .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
             throw MfaError.unexpected(nil)
         @unknown default: throw MfaError.unexpected(nil)
         }

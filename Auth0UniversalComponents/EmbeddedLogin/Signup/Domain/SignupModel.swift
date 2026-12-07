@@ -105,12 +105,12 @@ struct SignupChallenge: Equatable, Sendable {
     var firstDelivery: CodeDelivery? { deliveries.contains(.text) ? .text : deliveries.first }
 }
 
-/// What one sign-up requires, from `NextAction.signup(identifiers:passwordRequirement:)`.
+/// What one sign-up requires, from `NextAction.signup(identifiers:passwordRequirement:passkeyRequirement:)`.
 struct SignupOffer: Equatable {
     /// The sign-up the server's menu offers, or `nil` when it offers none.
     init?(in actions: [NextAction]) {
-        for case let .signup(identifiers, password) in actions {
-            self.init(identifiers, password: password)
+        for case let .signup(identifiers, password, passkey) in actions {
+            self.init(identifiers, password: password, passkey: passkey)
             return
         }
         return nil
@@ -120,16 +120,21 @@ struct SignupOffer: Equatable {
     let roles: SignupRoles
     /// The server requires a kind this flow has no screens for, so the sign-up can't be finished here.
     let requiresUnsupportedKind: Bool
+    /// The server requires a passkey, which this flow can't create, so the sign-up can't be finished here. An optional
+    /// passkey is ignored: the account is created without it.
+    let requiresPasskey: Bool
 
-    init(_ identifiers: [SignupIdentifier], password: CredentialRequirement = .none) {
+    init(_ identifiers: [SignupIdentifier], password: CredentialRequirement = .none,
+         passkey: CredentialRequirement = .none) {
         roles = SignupRoles(identifiers, password: password)
         requiresUnsupportedKind = identifiers.contains { $0.isRequired && SignupIdentifierKind($0.type) == nil }
+        requiresPasskey = passkey == .required
     }
 
-    /// Whether this flow can take the user to a created account: at least one identifier is required, and none of the
-    /// required ones is a kind this flow has no screens for. An optional kind it can't render is ignored: the server
-    /// lets the account be created without it.
-    var isSupported: Bool { !requiresUnsupportedKind && !roles.required.isEmpty }
+    /// Whether this flow can take the user to a created account: at least one identifier is required, and nothing
+    /// required is something this flow has no screens for (an identifier kind, or a passkey). An optional kind it can't
+    /// render is ignored: the server lets the account be created without it.
+    var isSupported: Bool { !requiresUnsupportedKind && !requiresPasskey && !roles.required.isEmpty }
 }
 
 /// The server's `next`, read for sign-up.
@@ -153,7 +158,7 @@ struct SignupMenu: Equatable {
         }.first
         canConfirm = actions.contains { if case .confirmSignup = $0 { return true } else { return false } }
         password = actions.lazy.compactMap { action -> SignupPasswordRules? in
-            guard case let .confirmSignup(password?) = action else { return nil }
+            guard case let .confirmSignup(password?, _) = action else { return nil }
             return SignupPasswordRules(password)
         }.first
     }
