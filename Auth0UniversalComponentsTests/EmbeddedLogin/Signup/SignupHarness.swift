@@ -175,8 +175,8 @@ final class SuspendableSignupInteractor: SignupInteracting {
         await hold(.verify)
         return try await base.verify(code: code)
     }
-    func confirm() async throws {
+    func confirm(password: String?) async throws {
         await hold(.confirm)
-        try await base.confirm()
+        try await base.confirm(password: password)
     }
 }

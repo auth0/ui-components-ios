@@ -9,6 +9,13 @@ enum SignupFailure: Error, Equatable {
     case invalidCode
     /// The server offered no way to send a code.
     case codeNotSent
+    /// The password doesn't meet the connection's policy.
+    case invalidPassword
+    /// No password was sent, but the connection needs one.
+    case passwordRequired
+    /// A password was sent, but the connection collects none. The flow sends the confirmation again without it, so the
+    /// user never sees this unless it happens twice.
+    case passwordNotAccepted
 
     /// The server refused an email address or phone number in a way that closed its session (`invalid_request`), so it
     /// can't be corrected where the user is.
@@ -18,6 +25,8 @@ enum SignupFailure: Error, Equatable {
     case tooManyWrongCodes
     case codeExpired
     case tooManyCodesRequested
+    /// The password appears in a data breach. The server ends the sign-up.
+    case passwordLeaked
     /// Refused before the account existed, for example by a pre-registration Action.
     case denied
     /// Anything else that closed the session, or an answer this flow has no screen for (a second factor after the
@@ -26,9 +35,11 @@ enum SignupFailure: Error, Equatable {
 
     var endsSignup: Bool {
         switch self {
-        case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent: return false
-        case .identifierRejected, .tooManyAttempts, .tooManyWrongCodes, .codeExpired, .tooManyCodesRequested, .denied,
-             .ended:
+        case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent, .invalidPassword, .passwordRequired: return false
+        // Sent once more without the password first: getting it again means nothing this flow sends will do.
+        case .passwordNotAccepted: return true
+        case .identifierRejected, .tooManyAttempts, .tooManyWrongCodes, .codeExpired, .tooManyCodesRequested,
+             .passwordLeaked, .denied, .ended:
             return true
         }
     }
@@ -43,6 +54,7 @@ enum SignupFailure: Error, Equatable {
         case .tooManyAttempts: return "Too many attempts. Please try again later."
         case .tooManyWrongCodes: return "Too many incorrect codes. Please start again."
         case .tooManyCodesRequested: return "Too many codes were requested. Please start again later."
+        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordLeaked: return passwordMessage
         case .denied: return "We couldn't create your account. Please try again later."
         case .ended: return "We couldn't finish creating your account. Please start again."
         }
@@ -50,6 +62,17 @@ enum SignupFailure: Error, Equatable {
 }
 
 private extension SignupFailure {
+    /// The words about the password.
+    var passwordMessage: String {
+        switch self {
+        case .invalidPassword: return "This password isn't allowed. Choose a different one."
+        case .passwordRequired: return "A password is required to create your account."
+        case .passwordLeaked:
+            return "This password appeared in a data breach and can't be used. Start again and choose a different one."
+        default: return "We couldn't finish creating your account. Please start again."
+        }
+    }
+
     /// The words about the code, which depend on what it was sent to.
     func codeMessage(for kind: SignupIdentifierKind) -> String {
         switch self {
@@ -91,6 +114,9 @@ extension SignupFailure {
         case (.insufficientAuthorization(.invalidCode, _), _),
              (.insufficientAuthorization(.invalidIdentifierOrCode, _), _):
             return .invalidCode
+        case (.insufficientAuthorization(.invalidPassword, _), _): return .invalidPassword
+        case (.insufficientAuthorization(.passwordRequired, _), _): return .passwordRequired
+        case (.insufficientAuthorization(.passwordNotAccepted, _), _): return .passwordNotAccepted
         default: return nil
         }
     }
@@ -104,6 +130,7 @@ extension SignupFailure {
         case (.tooManyWrongOtpAttempts, _): return .tooManyWrongCodes
         case (.challengeExpired, _): return .codeExpired
         case (.accessDenied, "too_many_resend_attempts"?): return .tooManyCodesRequested
+        case (.passwordLeaked, _): return .passwordLeaked
         case (.accessDenied, _): return .denied
         case (.insufficientAuthorization, _), (.network, _): return nil
         default: return .ended
