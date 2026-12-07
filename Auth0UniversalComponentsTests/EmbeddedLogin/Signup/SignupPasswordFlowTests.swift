@@ -149,20 +149,21 @@ import Testing
 
     @Test func theOffer_saysWhetherAPasswordFollows() {
         let identifiers = [SignupIdentifier(type: .email, isRequired: true)]
-        #expect(SignupOffer(in: [.signup(identifiers: identifiers, passwordRequirement: .required)])?.roles.password
-                == .required)
-        #expect(SignupOffer(in: [.signup(identifiers: identifiers, passwordRequirement: .optional)])?.roles.password
-                == .optional)
-        #expect(SignupOffer(in: [.signup(identifiers: identifiers, passwordRequirement: CredentialRequirement.none)])?
-                .roles.password == SignupPasswordRequirement.none)
+        func password(_ requirement: CredentialRequirement) -> SignupPasswordRequirement? {
+            SignupOffer(in: [.signup(identifiers: identifiers, passwordRequirement: requirement,
+                                     passkeyRequirement: .none)])?.roles.password
+        }
+        #expect(password(.required) == .required)
+        #expect(password(.optional) == .optional)
+        #expect(password(.none) == SignupPasswordRequirement.none)
     }
 
     @Test func theConfirmation_carriesTheRules() {
         let password = SignupPassword(isRequired: false,
                                       complexity: SignupPasswordComplexity(minLength: 8, characterTypes: [.number]))
-        #expect(SignupMenu([.identifyPhone, .confirmSignup(password: password)]).password
+        #expect(SignupMenu([.identifyPhone, .confirmSignup(password: password, passkey: nil)]).password
                 == SignupPasswordRules(minLength: 8, characterTypes: [.number], isRequired: false))
-        #expect(SignupMenu([.confirmSignup(password: nil)]).password == nil)
+        #expect(SignupMenu([.confirmSignup(password: nil, passkey: nil)]).password == nil)
         #expect(SignupMenu([.identifyEmail]).password == nil)
     }
 

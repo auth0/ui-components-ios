@@ -54,7 +54,7 @@ import Testing
         let actions: [NextAction] = [
             .signup(identifiers: [SignupIdentifier(type: .email, isRequired: true),
                                   SignupIdentifier(type: .phone, isRequired: false)],
-                    passwordRequirement: CredentialRequirement.none),
+                    passwordRequirement: CredentialRequirement.none, passkeyRequirement: .none),
             .identifyEmail
         ]
         #expect(SignupOffer(in: actions)?.roles == SignupRoles(required: [.email], optional: [.phone]))

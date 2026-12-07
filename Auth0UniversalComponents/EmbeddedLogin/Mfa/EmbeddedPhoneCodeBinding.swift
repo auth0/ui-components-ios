@@ -95,7 +95,7 @@ final class EmbeddedPhoneCodeTransport: PhoneCodeTransport {
             case .none: return .anotherFactor(menu(nextActions))
             // Push, password and passkey answers; a code check never gets them.
             case .authorizationPending, .slowDown, .invalidIdentifierOrPassword, .passwordRequired,
-                 .passwordNotAccepted, .invalidPassword, .invalidPasskey:
+                 .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
                 throw MfaError.unexpected(nil)
             @unknown default: throw MfaError.unexpected(nil)
             }

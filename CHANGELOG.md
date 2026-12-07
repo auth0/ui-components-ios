@@ -4,7 +4,7 @@
 
 **⚠️ Breaking** (beta)
 
-- **Auth0.swift 4.0.0-beta.4.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.4`, up from `4.0.0-beta.3`. Auth0.swift beta.4 changed `confirmSignup` and the `.signup` / `.confirmSignup` next actions, so this release doesn't build against beta.3. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.4`. Nothing changes for users: sign-in and sign-up work as before.
+- **Auth0.swift 4.0.0-beta.5.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.5`, up from `4.0.0-beta.3`. Auth0.swift beta.4 and beta.5 changed `confirmSignup` and the `.signup` / `.confirmSignup` next actions, so this release doesn't build against an earlier version. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.5`. Nothing changes for users: sign-in and sign-up work as before.
 
 **Added**
 
@@ -13,6 +13,8 @@
 **Changed**
 
 - **"Email verified" and "Phone number verified" before the password too.** Every verified code now says so on the screen that follows it: the other identifier's, as before, or now the password screen, so a sign-up with a password gets "Email verified" (and, with a phone number too, "Phone number verified") before the password. None shows when the code creates the account at once, including when an optional identifier is left out: "Account created" comes first. Creating the account from the password screen, or continuing without a password, says "Account created" through `onAccountCreated` as before.
+- **Embedded sign-in and sign-up use PKCE.** With Auth0.swift `4.0.0-beta.5`, the first request of every Embedded Login and sign-up sends a PKCE challenge, and the code is exchanged for credentials only with its matching verifier, which the SDK keeps in memory for that sign-in. There is nothing to configure and no API change.
+- **A sign-up that requires a passkey isn't offered.** Auth0.swift `4.0.0-beta.5` lets a connection ask for a passkey at sign-up, which `EmbeddedSignupView` can't create yet. When the connection requires one, the sign-up is treated as unavailable, like one that requires an identifier it has no screen for. An optional passkey is left out, and the account is created without it.
 
 ## [1.0.0-beta.6](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.6) (2026-12-01)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.5...1.0.0-beta.6)
