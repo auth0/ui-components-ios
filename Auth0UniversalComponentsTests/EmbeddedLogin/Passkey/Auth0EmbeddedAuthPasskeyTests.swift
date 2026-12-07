@@ -67,6 +67,53 @@ struct Auth0EmbeddedAuthPasskeyTests {
         #expect(try await sut.passkeyChallenge() == nil)
     }
 
+    @Test func aSignInThatFailedToOpen_dropsTheOldOffer_andTheNextTapOpensAnother() async throws {
+        // The SDK drops the session as soon as a new sign-in starts: the old offer can't be answered after that.
+        let newOffer = Pass.offer(challenge: "bmV3")
+        client.scripted.authorizeResults = [Fix.needs([Fix.identifyEmail, Pass.offer()]), Fix.network,
+                                            Fix.needs([Fix.identifyEmail, newOffer])]
+        let sut = makeSUT()
+        _ = try await sut.discover()
+        await #expect(throws: (any Error).self) { try await sut.discover() }
+        #expect(!client.hasSession)
+
+        let challenge = try await sut.passkeyChallenge()
+
+        #expect(authorizes == 3, "a new sign-in, not the dead one's offer")
+        #expect(challenge?.challenge == Data("new".utf8))
+        #expect(challenge != Pass.challenge)
+    }
+
+    @Test func aFreshOfferThatFailedToOpen_leavesNoOfferBehind() async throws {
+        client.scripted.identifyResults = [Fix.needs([Fix.challengeEmail])]
+        client.scripted.authorizeResults = [Fix.needs([Fix.identifyEmail, Pass.offer()]), Fix.network,
+                                            Fix.needs([Fix.identifyEmail, Pass.offer(challenge: "bmV3")])]
+        let sut = makeSUT()
+        _ = try await sut.discover()
+        _ = try await sut.identify(connection: "db", identifier: .email("sarah.doe@atko.email"))
+        await #expect(throws: AuthFailure.passkeyConnectionLost) { try await sut.passkeyChallenge() }
+
+        #expect(try await sut.passkeyChallenge()?.challenge == Data("new".utf8))
+        #expect(authorizes == 3)
+    }
+
+    @Test func aLostConnectionFetchingAFreshOffer_isTheButtonsToShow_butOtherFailuresAreNot() async throws {
+        client.scripted.authorizeResults = [Fix.needs([Fix.identifyEmail, Pass.offer()]), Fix.network,
+                                            Fix.terminal("access_denied", description: "denied")]
+        client.scripted.verifyPasskeyResults = [.failure(Fix.network)]
+        let sut = makeSUT()
+        _ = try await sut.discover()
+        await #expect(throws: AuthFailure.passkeyConnectionLost) { try await sut.verifyPasskey(Pass.assertion) }
+
+        await #expect(throws: AuthFailure.passkeyConnectionLost) { try await sut.passkeyChallenge() }
+        await #expect(throws: Auth0EmbeddedAuthError.self) { try await sut.passkeyChallenge() }
+    }
+
+    @Test func discovery_stillReadsALostConnectionAsAnyStepDoes() async throws {
+        client.scripted.authorizeResults = [Fix.network]
+        await #expect(throws: Auth0EmbeddedAuthError.self) { try await makeSUT().discover() }
+    }
+
     // MARK: The answer
 
     @Test func anAcceptedPasskey_handsTheCredentialsToTheApp() async throws {

@@ -66,8 +66,7 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     func discover() async throws -> [LoginOption] {
         guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
-        try await runStep { try await client.authorize(connection: connection) }
-        loop = .opened(nil)
+        try await openSignIn(on: connection)
         return lastNextActions.map { Self.option(for: $0, connection: connection) }
     }
 
@@ -239,14 +238,26 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         loop = .identified(identity)
     }
 
+    /// Opens a new sign-in. The SDK drops the old session as soon as this starts, so its menu (and passkey offer) goes
+    /// first: if opening fails, nothing is left that can't be answered. `failure` reads an error the step ends with.
+    private func openSignIn(
+        on connection: String, failure: (EmbeddedAuthError) -> Error = Auth0EmbeddedAuthInteractor.failure(for:)
+    ) async throws {
+        loop = .closed
+        lastNextActions = []
+        try await runStep(failure: failure) { try await client.authorize(connection: connection) }
+        loop = .opened(nil)
+    }
+
     /// Runs one intermediate step, keeping the advertised `nextActions`.
-    private func runStep(_ step: () async throws -> Void) async throws {
+    private func runStep(failure: (EmbeddedAuthError) -> Error = Auth0EmbeddedAuthInteractor.failure(for:),
+                         _ step: () async throws -> Void) async throws {
         do {
             try await step()
         } catch let error as EmbeddedAuthError {
             record(error)
             guard case let .insufficientAuthorization(_, nextActions) = error.reason else {
-                throw Self.failure(for: error)
+                throw failure(error)
             }
             lastNextActions = nextActions
         }
@@ -327,44 +338,17 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
     }
 }
 
-// The SDK's answers, read for the login.
-extension Auth0EmbeddedAuthInteractor {
-    /// Rate limits stay inline, where the next try opens a new sign-in; anything else goes full-screen.
-    private static func failure(for error: EmbeddedAuthError) -> Error {
-        switch error.reason {
-        case .tooManyWrongOtpAttempts, .tooManyAttempts, .tooManyLogins: return AuthFailure.tooManyAttempts
-        default: return Auth0EmbeddedAuthError.requestFailed(message: error.displayMessage)
-        }
-    }
-
-    private static func option(for action: NextAction, connection: String) -> LoginOption {
-        switch action {
-        case .identifyEmail, .verifyOTP(.email, _):
-            return .emailOTP(connection: connection)
-        case .identifyPhone, .verifyOTP(.sms, _), .verifyOTP(.voice, _):
-            return .phoneOTP(connection: connection)
-        case .identifyUsername:
-            return .password(connection: connection)
-        case .signup:
-            return .signup
-        case .verifyPasskey:
-            return .passkey(connection: connection)
-        default:
-            return .unsupported(String(describing: action))
-        }
-    }
-}
-
-// MARK: Passkey
-
-// In this file, so it uses the sign-in's own steps (`runStep`, `settle`) and keeps the class body to its size.
+// MARK: Passkey (in this file, so it uses `openSignIn` and `settle`, and keeps the class body to its size)
 extension Auth0EmbeddedAuthInteractor {
     func passkeyChallenge() async throws -> PasskeyChallenge? {
         if let challenge = passkeyOffer.challenge { return challenge }
         // The offer went with a step submitted since, or was answered: a new sign-in brings a fresh one.
         guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
-        try await runStep { try await client.authorize(connection: connection) }
-        loop = .opened(nil)
+        // A lost connection here is shown under the button, as it is after the sheet; anything else as for any step.
+        try await openSignIn(on: connection) { error in
+            if case .network = error.reason { return AuthFailure.passkeyConnectionLost }
+            return Self.failure(for: error)
+        }
         return passkeyOffer.challenge
     }
 
