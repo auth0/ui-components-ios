@@ -78,6 +78,18 @@ enum AuthFailure: Error, Equatable {
     /// The server rejected the email, number or username, or the password, and doesn't say which. Also shown when it
     /// offers no password step for a username, so the screen never tells an account that exists from one that doesn't.
     case invalidPassword
+    /// The passkey sheet couldn't run, or the server couldn't verify the passkey. The user can try again, or sign in
+    /// another way.
+    case passkeyFailed
+    /// The server no longer offers a passkey for this sign-in. The button goes; the other ways stay.
+    case passkeyUnavailable
+    /// The connection dropped while the passkey was being checked. The next try asks for a new one.
+    case passkeyConnectionLost
+
+    /// A failure of the passkey button, shown under it rather than under the field.
+    var isPasskeyFailure: Bool {
+        self == .passkeyFailed || self == .passkeyUnavailable || self == .passkeyConnectionLost
+    }
 
     /// Only a new code helps: the one on the screen can't be checked any more.
     var needsNewCode: Bool { self == .codeExpired || self == .codeNoLongerValid }
@@ -99,6 +111,12 @@ enum AuthFailure: Error, Equatable {
             // A username has no code to check.
             return channel == .password ? Self.somethingWentWrong
                 : "Invalid Code. Please double check the code sent to your \(channel == .email ? "email" : "phone")."
+        case .passkeyFailed:
+            return "We couldn't log you in with your passkey. Try again or log in another way."
+        case .passkeyUnavailable:
+            return "Passkey sign-in isn't available right now. Please log in another way."
+        case .passkeyConnectionLost:
+            return "Check your connection and try again."
         case .codeNotSent:
             let destination = channel == .email ? "email address" : "phone number"
             return channel == .password ? Self.somethingWentWrong
