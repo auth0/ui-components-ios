@@ -49,7 +49,7 @@ import Testing
     }
 
     @Test func theMenuAfterTheCode_offersToCreateTheAccount() {
-        let menu = SignupMenu([.confirmSignup])
+        let menu = SignupMenu([.confirmSignup(password: nil)])
         #expect(menu.canConfirm)
         #expect(menu.askedFor.isEmpty)
         #expect(menu.challenge == nil)

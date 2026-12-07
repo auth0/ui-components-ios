@@ -74,7 +74,7 @@ final class Auth0SignupInteractor: SignupInteracting {
 
     func confirm() async throws {
         do {
-            try deliver(try await client.confirmSignup())
+            try deliver(try await client.confirmSignup(password: nil))
             // Only here: credentials from a verified code mean the server signed an existing user in.
             credentialsDelivery.accountCreated()
         } catch let error as EmbeddedAuthError {
