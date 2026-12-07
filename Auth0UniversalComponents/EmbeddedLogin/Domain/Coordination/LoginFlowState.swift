@@ -54,4 +54,6 @@ enum LoginEvent: Equatable {
     case retry
     /// Starts a new sign-in, e.g. after the additional step failed.
     case restart
+    /// "Continue with passkey" on the first screen: the system sheet, then the server's answer.
+    case usePasskey
 }
