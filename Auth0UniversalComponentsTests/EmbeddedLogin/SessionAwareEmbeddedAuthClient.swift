@@ -67,8 +67,12 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
         try await run { try await scripted.signup() }
     }
 
-    func confirmSignup() async throws -> Credentials {
-        try await run { try await scripted.confirmSignup() }
+    func confirmSignup(password: String?) async throws -> Credentials {
+        try await run { try await scripted.confirmSignup(password: password) }
+    }
+
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials {
+        try await run { try await scripted.verifyPasskey(assertion) }
     }
 
     /// A call needs a session; a failure that isn't a continuation or a network error ends it. A call refused for want
@@ -86,7 +90,8 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
     private static func keepsSession(after error: Error) -> Bool {
         guard let error = error as? EmbeddedAuthError else { return false }
         switch error.reason {
-        case .insufficientAuthorization, .network: return true
+        // `invalidInput` is the SDK's own check: nothing was sent.
+        case .insufficientAuthorization, .network, .invalidInput: return true
         default: return false
         }
     }

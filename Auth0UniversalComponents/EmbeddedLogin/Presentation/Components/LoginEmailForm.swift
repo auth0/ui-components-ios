@@ -9,6 +9,9 @@ struct LoginEmailForm: View {
     let serverError: String?
     /// The bottom of the screen (an email-only screen), or right under the field (the first of several ways).
     var pinsContinueToBottom = false
+    /// Another request on this screen is on its way (the passkey): the field ignores input but keeps its focus, and
+    /// Continue is off, with no spinner of its own.
+    var ignoresInput = false
     let onContinue: (String) -> Void
 
     @Environment(\.auth0Theme) private var theme
@@ -18,10 +21,10 @@ struct LoginEmailForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LoginEmailField(email: $email, error: errors.shown(server: serverError), isFocused: $isFocused,
-                            onSubmit: submit)
+                            onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton("Continue", isLoading: isLoading, isEnabled: !email.isEmpty && errors.validation == nil,
-                               action: submit)
+            LoginPrimaryButton("Continue", isLoading: isLoading,
+                               isEnabled: !email.isEmpty && errors.validation == nil && !ignoresInput, action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)
         }
         .onAppear { isFocused = true }
@@ -32,7 +35,7 @@ struct LoginEmailForm: View {
 
     private func submit() {
         // Return on the keyboard bypasses the button's guards.
-        guard !isLoading, errors.validation == nil else { return }
+        guard !isLoading, !ignoresInput, errors.validation == nil else { return }
         guard EmailValidator.isValid(email) else {
             errors.validation = "Please enter a valid email address."
             return

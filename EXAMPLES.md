@@ -258,7 +258,19 @@ When the connection asks for both, the same `EmbeddedSignupView` shows one form 
 - If an Edit reaches the server (the new value is sent) and its code can't be sent or the server turns the value down, the code the user had is gone: typing the old value back sends it again instead of returning to the old code screen. A lost connection before the server answers keeps the code the user holds.
 - Each code screen names what it verifies ("Verify your email", "Verify your phone number"), so the second code screen is a new screen for VoiceOver, which moves to its heading.
 - If the code of the second identifier times out after the first was verified, the sign-up ends with **Start over**, since a new code would start it again.
-- When the first code is verified and the other identifier's screen comes next, a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once.
+- When a code is verified and another screen comes next (the other identifier's, or the password's), a toast at the top says "Email verified" (or "Phone number verified") over it. There is none when the code creates the account at once, including when the optional identifier was left empty: your app's "Account created" comes first.
+
+### Sign up with a Password
+
+When the connection also collects a password, the sign-up asks for one after the last identifier is verified, on its own **Create a password** screen; nothing changes in your code. The server sends the connection's rules (the shortest length, and the kinds of characters it must contain), and the screen lists them under the field, ticking each one as it is met. **Create account** turns on once every listed rule is met, and creates the account with the password.
+
+- The rules are hints: the server decides. A password that meets every one can still be turned down (it can enforce rules it doesn't list), and then the screen says "This password isn't allowed. Choose a different one." and keeps what was typed so it can be changed.
+- When the password is optional, the field reads "Password (Optional)" and **Continue without password** creates the account without one. If the server then says the account needs one after all, the screen becomes required.
+- A password that appears in a data breach ends the sign-up: the user starts again with another password.
+- If the connection is lost while the account is created, **Try again** sends the same password again, without typing it. The SDK keeps it in memory only while that request is pending, and stores and logs nothing.
+- **Back** returns to the form (or the first screen) with the verified identifiers read-only; Continue with nothing changed comes back to the password screen without sending anything.
+- The password screen opens with "Email verified" (or "Phone number verified") for the code just verified. Creating the account, or continuing without a password, then says "Account created" through `onAccountCreated`.
+- The field offers AutoFill's strong-password suggestion. For iCloud Keychain to offer to save it for your domain, add your Auth0 domain to the app's Associated Domains (`webcredentials:`).
 
 ### Say "Account created" on Your Next Screen
 
@@ -346,6 +358,38 @@ Two things to know when you adopt this:
 - Password sign-in is always on. The login tells the server it can render a password, so a connection that offers both a code and a password lists both. Pass a connection that offers only what you want shown, or use `preference` to choose which leads.
 - The password and username screens are internal for now: use them through `EmbeddedLoginView`.
 - There's no **Forgot password?** or **Sign up** in this flow yet. Auth0.swift has no embedded password reset, so send users who forgot their password to your own screen.
+
+### Sign in with a Passkey
+
+Passkeys are off until you turn them on, because they need setup in your app and tenant that the SDK can't check (the list below). Once that's done, pass `passkey: .offered`:
+
+```swift
+EmbeddedLoginView(connection: "Username-Password-Authentication", passkey: .offered) { credentials in
+    try session.store(credentials)
+}
+```
+
+When the tenant offers a passkey, the first screen then lists **Continue with passkey** first under **OR**, above the other ways. One tap shows the system passkey sheet (Face ID, Touch ID, the device passcode, or a passkey from a nearby device), and the user is signed in with nothing typed.
+
+- **Closing the sheet** changes nothing: the first screen stays as it was, with no error.
+- **A passkey the server can't verify** shows "We couldn't log you in with your passkey. Try again or log in another way." at the end of the buttons under **OR**. The next tap uses the server's new challenge.
+- **A lost connection** shows "Check your connection and try again." The passkey isn't sent again: the next tap asks for a new challenge.
+- **When the server no longer offers a passkey** (the user typed an email since, and the new sign-in offers none), the button goes and the screen says "Passkey sign-in isn't available right now. Please log in another way."
+- **If the policy asks for more**, the passkey hands over to multi-factor authentication, as a code or a password does.
+- Only the passkey button spins while the sheet is up and while the passkey is checked; the rest of the screen waits.
+
+Without `passkey: .offered` (the default is `.hidden`), there's no button, and the login doesn't tell the server it can use a passkey.
+
+The button shows only when all of these are true, so check them if it doesn't appear. Set up 3 to 6 before you pass `.offered`: without them every passkey fails with error 1004, so the button would fail on every tap.
+
+1. **You passed `passkey: .offered`.**
+2. **The OS supports passkey sign-in:** iOS 16.6, macOS 13.5 or visionOS 1. Before that, the login doesn't advertise passkeys.
+3. **The tenant has a custom domain**, and your app uses it as the `Domain` in `Auth0.plist`. Passkeys belong to a domain (the relying party), and the server never offers one on `*.auth0.com`.
+4. **Passkeys are on** for the database connection, with the tenant's passkey policy set.
+5. **The Auth0 application** has your app's Team ID and bundle ID in **Settings → Advanced Settings → Device Settings**, and the **Passkey** grant type. Auth0 then serves `https://<custom domain>/.well-known/apple-app-site-association` listing `<TeamID>.<BundleID>` under `webcredentials` (the IDs are matched exactly, case included).
+6. **Your app's Associated Domains** entitlement has `webcredentials:<custom domain>`. In Debug builds, add `?mode=developer` so the device reads the file straight from your domain instead of Apple's cache (it needs Developer Mode on the device); leave it out of Release builds.
+
+If the sheet fails with `ASAuthorizationError` 1004, the app isn't associated with the domain: one of 3, 5 or 6 is missing. DEBUG builds print a hint to the console, naming the setup to check and never the challenge or the passkey. Test on a real device signed into iCloud with Keychain on. The SDK stores nothing: the passkey stays in the user's keychain, and the credentials go to `onAuthenticated`.
 
 ### Multi-Factor Authentication
 

@@ -60,8 +60,10 @@ final class EmbeddedTotpTransport: TotpTransport {
             case .invalidCode, .invalidIdentifierOrCode: return .rejected
             // Accepted, and the policy asks for another factor.
             case .none: return .anotherFactor(menu(nextActions))
-            // Push answers; a code check never gets them.
-            case .authorizationPending, .slowDown: throw MfaError.unexpected(nil)
+            // Push, password and passkey answers; a code check never gets them.
+            case .authorizationPending, .slowDown, .invalidIdentifierOrPassword, .passwordRequired,
+                 .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
+                throw MfaError.unexpected(nil)
             @unknown default: throw MfaError.unexpected(nil)
             }
         }

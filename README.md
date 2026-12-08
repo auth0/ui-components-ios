@@ -24,7 +24,7 @@ This library provides ready-to-use UI components for multi-factor authentication
 - 💬 **SMS OTP** - Phone number verification via one-time codes
 - 📧 **Email OTP** - Email-based verification, and its code as a step when signing in with Embedded Login
 - 🔑 **Recovery Codes** - Backup authentication codes for account recovery, enrolled in My Account and usable as a step when signing in with Embedded Login
-- 🔓 **Embedded Login (beta)** - Native email or SMS one-time-code sign-in, or a password, with `EmbeddedLoginView`, and sign-up with an email, a phone number, or both with `EmbeddedSignupView`; the logo, layout and words of the entry screen follow your theme and can be replaced. When the tenant asks for more, multi-factor steps run in place: Guardian push, the code from an authenticator app, SMS, voice and email codes, and recovery codes. See [Examples](EXAMPLES.md#embedded-login)
+- 🔓 **Embedded Login (beta)** - Native email or SMS one-time-code sign-in, or a password, with `EmbeddedLoginView`, and sign-up with an email, a phone number, or both, and a password when the connection collects one, with `EmbeddedSignupView`; the logo, layout and words of the entry screen follow your theme and can be replaced. When the tenant asks for more, multi-factor steps run in place: Guardian push, the code from an authenticator app, SMS, voice and email codes, and recovery codes. See [Examples](EXAMPLES.md#embedded-login)
 - 🔐 **Passkeys** - Passwordless authentication using FIDO2/WebAuthn standards (Requires iOS 16.6+, macOS 13.5+, visionOS 1.0+)
 - ✨ **Skeleton shimmer loading** - Card screens show animated, theme-aware skeleton placeholders while data loads (light/dark mode, Reduce Motion aware)
 
@@ -55,7 +55,7 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 | 1.0.0-beta.1 | 4.0.0-beta.0+ (< 5.0.0) | Adds Embedded Login. Breaking: needs the Auth0.swift 4 beta |
 | 1.0.0-beta.0 | 2.21.0+ (< 3.0.0) | First beta |
 
-> ⚠️ **Auth0.swift is pinned.** Swift Package Manager uses exactly Auth0.swift `4.0.0-beta.3`, the version the Cartfile pins and this SDK is tested against, so a newer Auth0.swift pre-release can't change what it builds against. `1.0.0-beta.5` and earlier accepted any version from `4.0.0-beta.3` and don't build against `4.0.0-beta.4`: until you update to a release with this pin, keep Auth0.swift at `4.0.0-beta.3` in your `Package.resolved`.
+> ⚠️ **Auth0.swift is pinned.** Swift Package Manager uses exactly Auth0.swift `4.0.0-beta.5`, the version the Cartfile pins and this SDK is tested against, so a newer Auth0.swift pre-release can't change what it builds against. If your app also depends on Auth0.swift directly, use `4.0.0-beta.5` too. `1.0.0-beta.6` pins `4.0.0-beta.3`, and `1.0.0-beta.5` and earlier accepted any version from `4.0.0-beta.3` but don't build against `4.0.0-beta.4` or later.
 
 > ⚠️ **Breaking change in 1.0.0-beta.1:** This SDK now depends on the **pre-release Auth0.swift `4.0.0-beta.0`**, up from Auth0.swift 2.x. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.0` or later. If you aren't ready to move, pin this SDK with `exact: "1.0.0-beta.0"`. See the [CHANGELOG](CHANGELOG.md) for the migration notes.
 

@@ -72,14 +72,15 @@ final class Auth0SignupInteractor: SignupInteracting {
         }
     }
 
-    func confirm() async throws {
+    func confirm(password: String?) async throws {
         do {
-            try deliver(try await client.confirmSignup())
+            try deliver(try await client.confirmSignup(password: password))
             // Only here: credentials from a verified code mean the server signed an existing user in.
             credentialsDelivery.accountCreated()
         } catch let error as EmbeddedAuthError {
-            // A continuation here means the tenant wants more than sign-up gave (a second factor, say), which this
-            // flow doesn't run. Sending the confirmation again would get the same answer.
+            // The password's rejections are continuations too, and come out of `continuation` as their failure. Any
+            // other continuation means the tenant wants more than sign-up gave (a second factor, say), which this flow
+            // doesn't run: sending the confirmation again would get the same answer.
             _ = try Self.continuation(of: error)
             throw SignupFailure.ended
         }

@@ -7,6 +7,8 @@ enum LoginOption: Equatable {
     case emailOTP(connection: String)
     case phoneOTP(connection: String)
     case password(connection: String)
+    /// The tenant offers a passkey on the first screen: one tap signs the user in, with nothing typed.
+    case passkey(connection: String)
     /// The tenant lets new users register: the first screen offers "Sign up".
     case signup
     /// Advertised but not supported by this flow; ignored by the coordinator.
@@ -78,6 +80,18 @@ enum AuthFailure: Error, Equatable {
     /// The server rejected the email, number or username, or the password, and doesn't say which. Also shown when it
     /// offers no password step for a username, so the screen never tells an account that exists from one that doesn't.
     case invalidPassword
+    /// The passkey sheet couldn't run, or the server couldn't verify the passkey. The user can try again, or sign in
+    /// another way.
+    case passkeyFailed
+    /// The server no longer offers a passkey for this sign-in. The button goes; the other ways stay.
+    case passkeyUnavailable
+    /// The connection dropped while the passkey was being checked. The next try asks for a new one.
+    case passkeyConnectionLost
+
+    /// A failure of the passkey button, shown under it rather than under the field.
+    var isPasskeyFailure: Bool {
+        self == .passkeyFailed || self == .passkeyUnavailable || self == .passkeyConnectionLost
+    }
 
     /// Only a new code helps: the one on the screen can't be checked any more.
     var needsNewCode: Bool { self == .codeExpired || self == .codeNoLongerValid }
@@ -99,6 +113,12 @@ enum AuthFailure: Error, Equatable {
             // A username has no code to check.
             return channel == .password ? Self.somethingWentWrong
                 : "Invalid Code. Please double check the code sent to your \(channel == .email ? "email" : "phone")."
+        case .passkeyFailed:
+            return "We couldn't log you in with your passkey. Try again or log in another way."
+        case .passkeyUnavailable:
+            return "Passkey sign-in isn't available right now. Please log in another way."
+        case .passkeyConnectionLost:
+            return "Check your connection and try again."
         case .codeNotSent:
             let destination = channel == .email ? "email address" : "phone number"
             return channel == .password ? Self.somethingWentWrong
@@ -145,4 +165,10 @@ protocol AuthInteracting {
     func verifyOTP(code: String) async throws -> AuthProgress
     /// `.authenticated` means the credentials are already with the app.
     func verifyPassword(_ password: String) async throws -> AuthProgress
+    /// The passkey the server offers now, for the system sheet. When the last offer is spent or gone (something else
+    /// was submitted since), a new sign-in is opened for a fresh one. `nil`: the server offers no passkey any more.
+    func passkeyChallenge() async throws -> PasskeyChallenge?
+    /// Answers the offer with the passkey the user picked. `.authenticated` means the credentials are already with the
+    /// app. Throws `AuthFailure.passkeyFailed` or `.passkeyConnectionLost` for what the first screen shows.
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> AuthProgress
 }

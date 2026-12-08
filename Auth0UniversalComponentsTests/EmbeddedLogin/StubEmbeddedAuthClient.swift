@@ -20,6 +20,7 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         case confirmRecoveryCode
         case signup
         case confirmSignup
+        case verifyPasskey
     }
 
     private(set) var calls: [Call] = []
@@ -36,6 +37,9 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     var confirmRecoveryCodeResults: [Result<Credentials, Error>] = []
     var signupResults: [Error?] = []
     var confirmSignupResults: [Result<Credentials, Error>] = []
+    var verifyPasskeyResults: [Result<Credentials, Error>] = []
+    /// What each `confirmSignup(password:)` sent, in order; `nil` for none.
+    private(set) var confirmedPasswords: [String?] = []
 
     func authorize(connection: String) async throws {
         calls.append(.authorize(connection: connection))
@@ -92,9 +96,15 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         if let error = signupResults.popFirst() ?? nil { throw error }
     }
 
-    func confirmSignup() async throws -> Credentials {
+    func confirmSignup(password: String?) async throws -> Credentials {
         calls.append(.confirmSignup)
+        confirmedPasswords.append(password)
         return try (confirmSignupResults.popFirst() ?? .success(Credentials())).get()
+    }
+
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials {
+        calls.append(.verifyPasskey)
+        return try (verifyPasskeyResults.popFirst() ?? .success(Credentials())).get()
     }
 }
 
@@ -128,14 +138,22 @@ enum EmbeddedAuthFixtures {
         ["action": "action:confirm:recovery-code:v1", "new_code": newCode]
     }
     /// The sign-up offer: which identifiers the connection takes, and whether each is required. `nil` leaves it out.
-    static func signup(email: Bool? = true, phone: Bool? = nil) -> [String: Any] {
+    /// `password` is whether the connection also collects a password (required or not); `nil` collects none.
+    static func signup(email: Bool? = true, phone: Bool? = nil, password: Bool? = nil) -> [String: Any] {
         var identifiers: [String: Any] = [:]
         if let email { identifiers["email"] = ["required": email] }
         if let phone { identifiers["phone_number"] = ["required": phone] }
-        return ["action": "action:signup:v1", "identifiers": identifiers]
+        var entry: [String: Any] = ["action": "action:signup:v1", "identifiers": identifiers]
+        if let password { entry["authentication_methods"] = ["password": ["required": password]] }
+        return entry
     }
     /// The last step of a sign-up.
     static let confirmSignup: [String: Any] = ["action": "action:signup:confirm:v1"]
+    /// The last step of a sign-up that collects a password, with the rules the server sends as hints.
+    static func confirmSignup(minLength: Int, characterTypes: [String] = ["lowercase", "number"]) -> [String: Any] {
+        ["action": "action:signup:confirm:v1",
+         "password_complexity_options": ["min_length": minLength, "character_types": characterTypes]]
+    }
     static let identifyUsername: [String: Any] = ["action": "action:identify:username:v1"]
     static let verifyPassword: [String: Any] = ["action": "action:verify:password:v1"]
 

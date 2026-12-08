@@ -29,7 +29,11 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     private var loop: SignInLoop = .closed
     /// What the server offered last.
-    private var lastNextActions: [NextAction] = []
+    private var lastNextActions: [NextAction] = [] {
+        didSet { passkeyOffer.update(from: lastNextActions) }
+    }
+    /// The passkey in the server's latest menu, until it's answered.
+    private var passkeyOffer = PasskeyOffer()
 
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil,
          preference: EmbeddedLoginPreference = .server) {
@@ -41,15 +45,17 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     /// Reads `clientId`/`domain` from `Auth0.plist`. `additionalStepCapabilities` are the extra steps whatever runs the
     /// additional step can render; without any, a tenant that asks for more can't be served. `offersSignup` tells the
-    /// server the app can send the user to sign-up, so the first screen can offer it.
+    /// server the app can send the user to sign-up, so the first screen can offer it. `offersPasskey` tells it the
+    /// first screen can sign in with a passkey (only where the OS supports them).
     convenience init(credentialsDelivery: CredentialsDelivering, session: URLSession = .shared, bundle: Bundle = .main,
                      connection: String? = nil, preference: EmbeddedLoginPreference = .server,
-                     additionalStepCapabilities: [EmbeddedCapability] = [], offersSignup: Bool = false) {
+                     additionalStepCapabilities: [EmbeddedCapability] = [], offersSignup: Bool = false,
+                     offersPasskey: Bool = false) {
         let extra = additionalStepCapabilities + (offersSignup ? LiveEmbeddedAuthClient.signupCapabilities : [])
         self.init(
             client: LiveEmbeddedAuthClient(
                 auth: Auth0.embeddedAuth(session: session, bundle: bundle),
-                capabilities: LiveEmbeddedAuthClient.capabilities(adding: extra)),
+                capabilities: LiveEmbeddedAuthClient.capabilities(adding: extra, passkey: offersPasskey)),
             credentialsDelivery: credentialsDelivery,
             connection: connection,
             preference: preference
@@ -60,8 +66,7 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
 
     func discover() async throws -> [LoginOption] {
         guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
-        try await runStep { try await client.authorize(connection: connection) }
-        loop = .opened(nil)
+        try await openSignIn(on: connection)
         return lastNextActions.map { Self.option(for: $0, connection: connection) }
     }
 
@@ -233,24 +238,36 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         loop = .identified(identity)
     }
 
+    /// Opens a new sign-in. The SDK drops the old session as soon as this starts, so its menu (and passkey offer) goes
+    /// first: if opening fails, nothing is left that can't be answered. `failure` reads an error the step ends with.
+    private func openSignIn(
+        on connection: String, failure: (EmbeddedAuthError) -> Error = Auth0EmbeddedAuthInteractor.failure(for:)
+    ) async throws {
+        loop = .closed
+        lastNextActions = []
+        try await runStep(failure: failure) { try await client.authorize(connection: connection) }
+        loop = .opened(nil)
+    }
+
     /// Runs one intermediate step, keeping the advertised `nextActions`.
-    private func runStep(_ step: () async throws -> Void) async throws {
+    private func runStep(failure: (EmbeddedAuthError) -> Error = Auth0EmbeddedAuthInteractor.failure(for:),
+                         _ step: () async throws -> Void) async throws {
         do {
             try await step()
         } catch let error as EmbeddedAuthError {
             record(error)
             guard case let .insufficientAuthorization(_, nextActions) = error.reason else {
-                throw Self.failure(for: error)
+                throw failure(error)
             }
             lastNextActions = nextActions
         }
     }
 
-    /// The SDK's rule: a continuation or a network error leaves the sign-in alive; any other failure ends it, and every
-    /// later call fails with `no_active_session`.
+    /// The SDK's rule: a continuation or a network error leaves the sign-in alive, and so does a local check that sent
+    /// nothing (`invalidInput`); any other failure ends it, and every later call fails with `no_active_session`.
     private func record(_ error: EmbeddedAuthError) {
         switch error.reason {
-        case .insufficientAuthorization, .network:
+        case .insufficientAuthorization, .network, .invalidInput:
             return
         default:
             loop = loop.identity.map(SignInLoop.ended) ?? .closed
@@ -319,30 +336,27 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         }
         return nil
     }
+}
 
-    // MARK: SDK → engine mapping
-
-    /// Rate limits stay inline, where the next try opens a new sign-in; anything else goes full-screen.
-    private static func failure(for error: EmbeddedAuthError) -> Error {
-        switch error.reason {
-        case .tooManyWrongOtpAttempts, .tooManyAttempts, .tooManyLogins: return AuthFailure.tooManyAttempts
-        default: return Auth0EmbeddedAuthError.requestFailed(message: error.displayMessage)
+// MARK: Passkey (in this file, so it uses `openSignIn` and `settle`, and keeps the class body to its size)
+extension Auth0EmbeddedAuthInteractor {
+    func passkeyChallenge() async throws -> PasskeyChallenge? {
+        if let challenge = passkeyOffer.challenge { return challenge }
+        // The offer went with a step submitted since, or was answered: a new sign-in brings a fresh one.
+        guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
+        // A lost connection here is shown under the button, as it is after the sheet; anything else as for any step.
+        try await openSignIn(on: connection) { error in
+            if case .network = error.reason { return AuthFailure.passkeyConnectionLost }
+            return Self.failure(for: error)
         }
+        return passkeyOffer.challenge
     }
 
-    private static func option(for action: NextAction, connection: String) -> LoginOption {
-        switch action {
-        case .identifyEmail, .verifyOTP(.email, _):
-            return .emailOTP(connection: connection)
-        case .identifyPhone, .verifyOTP(.sms, _), .verifyOTP(.voice, _):
-            return .phoneOTP(connection: connection)
-        case .identifyUsername:
-            return .password(connection: connection)
-        case .signup:
-            return .signup
-        default:
-            return .unsupported(String(describing: action))
-        }
+    func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> AuthProgress {
+        // One answer per challenge, whatever comes back: a rejection carries the next offer, if any.
+        _ = passkeyOffer.spend()
+        return try await settle(attempt: { try await client.verifyPasskey(assertion) },
+                                rejection: PasskeyRejection.failure)
     }
 }
 

@@ -3,12 +3,12 @@ import Foundation
 
 /// Drives a sign-up: `SignupEvent`s in, `SignupStep`s out. UI-agnostic. The server's menu decides each next screen,
 /// never a fixed order, so a second identifier is a new kind and its screens, not a change here. The part for more
-/// than one identifier is in `SignupFlowCoordinator+Form.swift`.
+/// than one identifier is in `SignupFlowCoordinator+Form.swift`, and the password at the end in `+Password.swift`.
 @MainActor
 final class SignupFlowCoordinator: ObservableObject {
 
-    /// Set here and by the extension for more than one identifier, nowhere else. Once the sign-up has ended (the
-    /// account is created, or only "Start over" is left), what the user typed is wiped.
+    /// Set here and by the extensions (the form, the password), nowhere else. Once the sign-up has ended (the account
+    /// is created, or only "Start over" is left), what the user typed is wiped.
     @Published var step: SignupStep = .loading {
         didSet {
             if case .failed = step { failureCount += 1 }
@@ -18,14 +18,14 @@ final class SignupFlowCoordinator: ObservableObject {
     /// How many failure screens there have been, so a failure that follows another is a new screen to the user, even
     /// when it says the same.
     @Published private(set) var failureCount = 0
-    /// A recoverable failure, shown inline on the current input screen.
-    @Published private(set) var inputError: SignupFailure?
+    /// A recoverable failure, shown inline on the current input screen. Set here and by the extensions.
+    @Published var inputError: SignupFailure?
     /// True while a request is in flight. The screen stays as it is, with progress in its button. Blocks re-entry
     /// and Back.
     @Published private(set) var isSubmitting = false
-    /// Set when a verified code leads to another identifier's screen, for that screen to say the code was accepted.
-    /// Not when the code leads straight to the account, and never with a single identifier. Set by the extension for
-    /// more than one identifier, and wiped here, nowhere else.
+    /// Set when a code is accepted and another screen follows (the other identifier's, or the password's), for that
+    /// screen to say so; never when the code creates the account at once ("Account created" comes first). The rule is
+    /// `SignupVerifiedNotice.after(verifying:leadingTo:)`. Set by `noticingVerified`, and wiped here, nowhere else.
     @Published var verifiedNotice: SignupVerifiedNotice?
     /// What the user last submitted. Pre-fills its screen when they come back to it.
     private(set) var entered: SignupIdentifierValue?
@@ -34,15 +34,25 @@ final class SignupFlowCoordinator: ObservableObject {
 
     enum BackOutcome { case movedBack, exitFlow, ignored }
 
-    private let interactor: SignupInteracting
+    let interactor: SignupInteracting
     /// Where "Try again" returns to; `nil` opens the sign-up again.
     private var retryStep: SignupStep?
     /// The SDK allows one request at a time, and `.start` runs again whenever the screen reappears.
     private var isOpening = false
     private var hasStarted = false
     /// The last code is verified and the account isn't created yet: a lost connection leaves the sign-up here, so
-    /// "Try again" creates it without asking for the code again.
-    private var accountPending = false
+    /// "Try again" creates it without asking for the code again. Set by `createAccount(password:)` only.
+    var accountPending = false
+
+    // The password the connection collects at the end. Read and written by `+Password`.
+    /// The password screen last shown, for "Try again" and Back to return to.
+    var passwordStep: SignupPasswordStep?
+    /// The password sent with the account request, kept only while that request is pending, so "Try again" can send it
+    /// again after a lost connection: the SDK keeps none. Never shown, logged or stored.
+    var pendingPassword: String?
+    /// The server said the account needs a password after one was left out: the password screen is required from then
+    /// on, whatever the first answer said.
+    var passwordNowRequired = false
 
     // A sign-up with more than one identifier. Unused (and empty) for one. Read and written by the extension for it.
     var roles = SignupRoles(required: [])
@@ -80,13 +90,15 @@ final class SignupFlowCoordinator: ObservableObject {
         case let .submitCode(code): await request { screen in try await self.verify(code, from: screen) }
         case .resend: await request { screen in try await self.resend(from: screen) }
         case let .chooseDelivery(way): await request { screen in try await self.sendCode(via: way, from: screen) }
+        case .submitPassword, .continueWithoutPassword:
+            await request { screen in try await self.submitPassword(event.password, from: screen) }
         case .retry: await retry()
         }
     }
 
-    /// Edit and Back on the code screen, and on the one that asks how to get it, return to the entry (the form, with
-    /// more than one identifier), with what was typed. Anywhere else leaves the flow: a verified identifier can't be
-    /// changed, so there is nothing to go back to, and what was typed is wiped.
+    /// Edit and Back on the code screen, the one that asks how to get it and the password screen return to the entry
+    /// (the form, with more than one identifier), with what was typed. Anywhere else leaves the flow: a verified
+    /// identifier can't be changed, so there is nothing to go back to, and what was typed is wiped.
     @discardableResult
     func goBack() -> BackOutcome {
         if isSubmitting { return .ignored }
@@ -97,6 +109,9 @@ final class SignupFlowCoordinator: ObservableObject {
             return .movedBack
         case let .chooseDelivery(choice):
             returnToEntry(of: choice.identifier.kind)
+            return .movedBack
+        case let .collectPassword(passwordStep):
+            returnFromPassword(passwordStep)
             return .movedBack
         default:
             wipe()
@@ -121,6 +136,9 @@ final class SignupFlowCoordinator: ObservableObject {
         typed = []
         lastMenu = nil
         leftStep = nil
+        passwordStep = nil
+        pendingPassword = nil
+        passwordNowRequired = false
     }
 
     private func open() async {
@@ -160,7 +178,10 @@ final class SignupFlowCoordinator: ObservableObject {
     /// how the user wants it.
     func identifyAndSendCode(_ value: SignupIdentifierValue, from screen: SignupStep) async throws -> SignupStep {
         switch screen {
-        case .collectIdentifier, .collectForm: return try await identifyAndSendCode(value)
+        case .collectIdentifier:
+            if let back = try await continueFromEntry(afterPasswordWith: value) { return back }
+            return try await identifyAndSendCode(value)
+        case .collectForm: return try await identifyAndSendCode(value)
         default: return screen
         }
     }
@@ -203,7 +224,11 @@ final class SignupFlowCoordinator: ObservableObject {
         switch try await interactor.verify(code: code) {
         case .authenticated: return .authenticated
         case let .next(menu):
-            guard hasSeveralIdentifiers else { return try await advance(after: menu) }
+            guard hasSeveralIdentifiers else {
+                verified = [current.identifier.kind]
+                lastVerified = current.identifier.kind
+                return noticingVerified(try await advance(after: menu))
+            }
             verified.insert(current.identifier.kind)
             lastVerified = current.identifier.kind
             lastMenu = menu
@@ -231,21 +256,12 @@ final class SignupFlowCoordinator: ObservableObject {
         return .collectCode(codeStep(for: code.identifier, challenge: challenge, delivery: delivery))
     }
 
-    /// One rule for every menu: the account is created once every required identifier is verified, or something is
-    /// still to be entered.
+    /// One rule for every menu: the account is created (or its password asked for) once every required identifier is
+    /// verified, or something is still to be entered.
     private func advance(after menu: SignupMenu) async throws -> SignupStep {
-        if menu.canConfirm { return try await createAccount() }
+        if menu.canConfirm { return try await confirmOrAskForPassword(after: menu) }
         if let kind = menu.askedFor.first { return .collectIdentifier(kind) }
         return .failed(message: Self.somethingWentWrong, canRetry: false)
-    }
-
-    func createAccount() async throws -> SignupStep {
-        // A screen that was dismissed while the request ran gets no account, and the app no credentials.
-        try Task.checkCancellation()
-        accountPending = true
-        try await interactor.confirm()
-        accountPending = false
-        return .authenticated
     }
 
     // MARK: Requests
@@ -299,7 +315,7 @@ final class SignupFlowCoordinator: ObservableObject {
         if accountPending {
             retryStep = nil
             step = .loading
-            await request { _ in try await self.createAccount() }
+            await request { _ in try await self.createAccountAgain() }
         } else if planPending {
             retryStep = nil
             step = .loading
