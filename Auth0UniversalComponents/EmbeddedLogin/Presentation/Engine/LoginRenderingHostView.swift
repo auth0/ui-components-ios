@@ -21,11 +21,14 @@ struct LoginRenderingHostView: View {
     private let makeSignup: ((_ backToLogin: @escaping () -> Void) -> AnyView)?
     @State private var isShowingSignup = false
 
-    /// `interactor` is built once, with the coordinator: a parent re-rendering doesn't build another.
+    /// `interactor` and `passkeyAuthorizer` are built once, with the coordinator: a parent re-rendering doesn't build
+    /// another. Without an authorizer, no passkey is offered.
     init(interactor: @autoclosure @escaping () -> any AuthInteracting, additionalStep: AdditionalStepProviding? = nil,
+         passkeyAuthorizer: @autoclosure @escaping () -> PasskeyAuthorizing? = nil,
          makeSignup: ((_ backToLogin: @escaping () -> Void) -> AnyView)? = nil) {
         _coordinator = StateObject(
-            wrappedValue: LoginFlowCoordinator(interactor: interactor(), additionalStep: additionalStep))
+            wrappedValue: LoginFlowCoordinator(interactor: interactor(), additionalStep: additionalStep,
+                                               passkeyAuthorizer: passkeyAuthorizer()))
         self.makeSignup = makeSignup
     }
 
@@ -64,6 +67,8 @@ struct LoginRenderingHostView: View {
             transition.start(at: displayedPlan.navigationDepth)
         }
         .onChangeCompat(of: coordinator.step) { _ in syncDisplay() }
+        // A sheet left up would answer a login that's gone.
+        .onDisappear { coordinator.cancelPasskey() }
     }
 
     // MARK: Engine wiring
@@ -82,6 +87,7 @@ struct LoginRenderingHostView: View {
             inputError: coordinator.inputError,
             codeAvailableAt: coordinator.codeAvailableAt(for: coordinator.enteredIdentifier),
             usualCodeMethod: coordinator.usualCodeMethod,
+            passkey: coordinator.passkey,
             dispatch: { send($0) },
             resend: { Task { await coordinator.resendOTP() } },
             back: handleBack

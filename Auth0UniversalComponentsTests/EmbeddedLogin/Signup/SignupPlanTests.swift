@@ -14,10 +14,13 @@ import Testing
     private let challengePhone = NextAction.challengePhone(index: 1, identifier: "(4**)***-*900",
                                                           deliveryMethods: [.text, .voice])
     private let verifySMS = NextAction.verifyOTP(channel: .sms, identifier: "+1***99")
+    /// Every required identifier is verified: the account can be created (no password, no passkey offered).
+    private let confirm = NextAction.confirmSignup(password: nil, passkey: nil)
 
     private func offer(email: Bool, phone: Bool) -> NextAction {
         .signup(identifiers: [SignupIdentifier(type: .email, isRequired: email),
-                              SignupIdentifier(type: .phone, isRequired: phone)])
+                              SignupIdentifier(type: .phone, isRequired: phone)],
+                passwordRequirement: .none, passkeyRequirement: .none)
     }
 
     private func menu(_ actions: [NextAction], roles: SignupRoles) -> SignupMenu {
@@ -70,7 +73,7 @@ import Testing
         #expect(SignupPlan.next(menu: afterSend, held: held) == .ask(.phone))
 
         // the phone's code is verified; only confirm is left
-        let afterCode = menu([.confirmSignup], roles: roles)
+        let afterCode = menu([confirm], roles: roles)
         #expect(SignupPlan.next(menu: afterCode, held: held) == .confirm)
     }
 
@@ -92,7 +95,7 @@ import Testing
         held.removeFirst()
 
         // after the email's code the phone is still offered, with confirm
-        let afterEmail = menu([.identifyPhone, .confirmSignup], roles: roles)
+        let afterEmail = menu([.identifyPhone, confirm], roles: roles)
         #expect(afterEmail.canConfirm)
         #expect(SignupPlan.next(menu: afterEmail, held: held) == .confirm)
     }
@@ -106,17 +109,17 @@ import Testing
         held.removeFirst()
 
         // the email is verified: confirm is on offer, but the phone is held, so it is sent
-        let afterEmail = menu([.identifyPhone, .confirmSignup], roles: roles)
+        let afterEmail = menu([.identifyPhone, confirm], roles: roles)
         #expect(SignupPlan.next(menu: afterEmail, held: held) == .identify(phone))
         held.removeAll { $0 == phone }
 
         // the phone is identified: a code on its way, still editable, and the menu still offers to confirm
-        let afterPhone = menu([challengePhone, .identifyPhone, .confirmSignup], roles: roles)
+        let afterPhone = menu([challengePhone, .identifyPhone, confirm], roles: roles)
         #expect(afterPhone.challenge != nil)
         #expect(afterPhone.canConfirm)
 
         // verified: confirm only, nothing held
-        let afterCode = menu([.confirmSignup], roles: roles)
+        let afterCode = menu([confirm], roles: roles)
         #expect(SignupPlan.next(menu: afterCode, held: held) == .confirm)
     }
 
@@ -129,7 +132,7 @@ import Testing
         #expect(SignupPlan.next(menu: menu([.identifyEmail, .identifyPhone], roles: roles), held: []) == .ask(.phone))
 
         // the phone is verified: the optional email is still offered, with confirm
-        let afterPhone = menu([.identifyEmail, .confirmSignup], roles: roles)
+        let afterPhone = menu([.identifyEmail, confirm], roles: roles)
         #expect(afterPhone.canConfirm)
         // the email is held, so it is sent
         #expect(SignupPlan.next(menu: afterPhone, held: [email]) == .identify(email))
@@ -145,7 +148,7 @@ import Testing
     }
 
     @Test func aHeldValue_blocksConfirm() {
-        let menu = SignupMenu([.identifyPhone, .confirmSignup])
+        let menu = SignupMenu([.identifyPhone, confirm])
         #expect(SignupPlan.next(menu: menu, held: [phone]) == .identify(phone))
     }
 
@@ -156,12 +159,13 @@ import Testing
 
     @Test func confirmOnOffer_withAnOptionalValueTheMenuDoesNotAskFor_confirms() {
         // email is verified and required; the held phone is optional and the menu has no use for it
-        #expect(SignupPlan.next(menu: SignupMenu([.confirmSignup]), held: [phone]) == .confirm)
-        #expect(SignupPlan.next(menu: SignupMenu([.confirmSignup, .identifyEmail]), held: [phone]) == .confirm)
+        #expect(SignupPlan.next(menu: SignupMenu([confirm]), held: [phone]) == .confirm)
+        #expect(SignupPlan.next(menu: SignupMenu([confirm, .identifyEmail]), held: [phone])
+                == .confirm)
     }
 
     @Test func confirmOnOffer_withAHeldValueTheMenuAsksFor_stillSendsIt() {
-        #expect(SignupPlan.next(menu: SignupMenu([.confirmSignup, .identifyPhone]), held: [phone])
+        #expect(SignupPlan.next(menu: SignupMenu([confirm, .identifyPhone]), held: [phone])
                 == .identify(phone))
     }
 
@@ -176,6 +180,6 @@ import Testing
 
     @Test func aSingleIdentifierSignup_behavesAsBefore() {
         #expect(SignupPlan.next(menu: SignupMenu([.identifyEmail]), held: []) == .ask(.email))
-        #expect(SignupPlan.next(menu: SignupMenu([.confirmSignup]), held: []) == .confirm)
+        #expect(SignupPlan.next(menu: SignupMenu([confirm]), held: []) == .confirm)
     }
 }

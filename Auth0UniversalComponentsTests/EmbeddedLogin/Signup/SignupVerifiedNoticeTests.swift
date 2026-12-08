@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import Auth0UniversalComponents
 
-/// "Email verified" on the screen that follows a verified code, when that screen is another identifier's. Never when
-/// the code leads straight to the account, and never with a single identifier.
+/// "Email verified" on the screen that follows the first verified code, when another identifier's screen follows.
+/// Never when the code leads straight to the account. The password screen is in `SignupVerifiedNoticePasswordTests`.
 @MainActor
 @Suite struct SignupVerifiedNoticeTests {
 
@@ -109,7 +109,7 @@ import Testing
     }
 
     @Test(arguments: [SignupIdentifierKind.email, .phone])
-    func aSingleIdentifier_neverHasANotice(kind: SignupIdentifierKind) async {
+    func aSingleIdentifier_whoseCodeCreatesTheAccount_hasNoNotice(kind: SignupIdentifierKind) async {
         let harness = SignupHarness(kind: kind)
         await harness.onTheCodeScreen(kind == .email ? email : phone)
         if case .chooseDelivery = harness.sut.step { await harness.sut.send(.chooseDelivery(.text)) }

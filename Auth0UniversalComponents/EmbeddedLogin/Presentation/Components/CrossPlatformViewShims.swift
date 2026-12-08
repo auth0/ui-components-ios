@@ -76,6 +76,24 @@ extension View {
         #endif
     }
 
+    /// A password being created: no autocorrect or autocapitalization, and AutoFill suggests a strong one and offers to
+    /// save it. On macOS before 14, a plain password field.
+    @ViewBuilder
+    func newPasswordInput() -> some View {
+        #if os(iOS) || os(visionOS)
+        self.textInputAutocapitalization(.never)
+            .autocorrectionDisabled(true)
+            .textContentType(.newPassword)
+        #else
+        if #available(macOS 14, *) {
+            self.autocorrectionDisabled(true)
+                .textContentType(.newPassword)
+        } else {
+            self.autocorrectionDisabled(true)
+        }
+        #endif
+    }
+
     /// A drag on the scroll view dismisses the keyboard. visionOS has no such setting.
     @ViewBuilder
     func scrollDismissesKeyboardInteractively() -> some View {

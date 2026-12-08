@@ -53,7 +53,8 @@ import Testing
     @Test func theOfferIsReadFromTheMenusSignupAction() {
         let actions: [NextAction] = [
             .signup(identifiers: [SignupIdentifier(type: .email, isRequired: true),
-                                  SignupIdentifier(type: .phone, isRequired: false)]),
+                                  SignupIdentifier(type: .phone, isRequired: false)],
+                    passwordRequirement: CredentialRequirement.none, passkeyRequirement: .none),
             .identifyEmail
         ]
         #expect(SignupOffer(in: actions)?.roles == SignupRoles(required: [.email], optional: [.phone]))

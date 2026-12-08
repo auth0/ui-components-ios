@@ -34,15 +34,7 @@ struct LoginFlowCoordinatorPasswordOfferTests {
     }
 
     private func requests(_ interactor: ScriptedAuthInteractor) -> [String] {
-        interactor.receivedRequests.map {
-            switch $0 {
-            case .discover: return "discover"
-            case .identify: return "identify"
-            case .startOTP: return "startOTP"
-            case .verifyOTP: return "verifyOTP"
-            case .verifyPassword: return "verifyPassword"
-            }
-        }
+        interactor.receivedRequests.map(\.name)
     }
 
     // MARK: The offer

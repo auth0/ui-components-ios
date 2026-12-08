@@ -16,6 +16,8 @@ struct RenderContext {
     var codeAvailableAt: Date?
     /// How a code is sent to `identifier` when it is asked for from the password screen; `nil` for an email.
     var usualCodeMethod: CodeDelivery?
+    /// The first screen's passkey button.
+    var passkey = PasskeySignIn()
     let dispatch: (LoginEvent) -> Void
     let resend: () -> Void
     let back: () -> Void
@@ -191,10 +193,13 @@ struct LoginRenderer {
         let prefill = ctx.identifier?.channel == channel ? ctx.identifier : nil
         let error = ctx.inputError?.message(for: channel)
         if isFirst {
+            let first = Self.firstScreen(channel, context: ctx)
             LoginIdentifierScreen(channel: channel, alternatives: alternatives, prefill: prefill,
-                                  isLoading: ctx.isSubmitting, errorMessage: error,
+                                  isLoading: first.isLoading, errorMessage: first.fieldError,
                                   accountLink: ctx.signUp == nil ? nil : .signUp,
                                   onAccountLink: { ctx.signUp?() },
+                                  passkey: first.passkey,
+                                  onPasskey: { ctx.dispatch(.usePasskey) },
                                   onContinue: { ctx.dispatch(.submitIdentifier($0)) },
                                   onChoose: { ctx.dispatch(.chooseChannel($0)) })
         } else {
@@ -213,6 +218,31 @@ struct LoginRenderer {
                 }
             }
         }
+    }
+}
+
+/// What the first screen shows of the login's state.
+struct FirstScreenState: Equatable {
+    /// Continue spins: only for its own request, not for the passkey's.
+    var isLoading: Bool
+    /// The error under the field.
+    var fieldError: String?
+    /// The passkey button, with its own error; `nil` when there is none.
+    var passkey: LoginPasskeyOption?
+}
+
+extension LoginRenderer {
+    /// A passkey's failure goes under its button while there is one, and under the field once the button has gone;
+    /// any other error goes under the field.
+    static func firstScreen(_ channel: LoginChannel, context ctx: RenderContext) -> FirstScreenState {
+        let error = ctx.inputError?.message(for: channel)
+        let underPasskey = ctx.inputError?.isPasskeyFailure == true && ctx.passkey.isAvailable
+        return FirstScreenState(
+            isLoading: ctx.isSubmitting && !ctx.passkey.isInProgress,
+            fieldError: underPasskey ? nil : error,
+            passkey: ctx.passkey.isAvailable
+                ? LoginPasskeyOption(isLoading: ctx.passkey.isInProgress, errorMessage: underPasskey ? error : nil)
+                : nil)
     }
 }
 
