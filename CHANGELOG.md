@@ -1,5 +1,12 @@
 # Change Log
 
+## [1.0.0-beta.7](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.7) (2026-12-08)
+[Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.6...1.0.0-beta.7)
+
+**Added**
+- Move to Auth0.swift 4.0.0-beta.5 [\#124](https://github.com/auth0/ui-components-ios/pull/124) ([Sudhanshu96](https://github.com/Sudhanshu96))
+- Embedded sign-up with a password [\#122](https://github.com/auth0/ui-components-ios/pull/122) ([Sudhanshu96](https://github.com/Sudhanshu96))
+
 ## Unreleased
 
 **⚠️ Breaking** (beta)
