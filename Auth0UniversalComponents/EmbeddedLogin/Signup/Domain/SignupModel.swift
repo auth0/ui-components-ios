@@ -120,21 +120,22 @@ struct SignupOffer: Equatable {
     let roles: SignupRoles
     /// The server requires a kind this flow has no screens for, so the sign-up can't be finished here.
     let requiresUnsupportedKind: Bool
-    /// The server requires a passkey, which this flow can't create, so the sign-up can't be finished here. An optional
-    /// passkey is ignored: the account is created without it.
+    /// The server requires a passkey. Only a sign-up that creates passkeys can finish it.
     let requiresPasskey: Bool
 
     init(_ identifiers: [SignupIdentifier], password: CredentialRequirement = .none,
          passkey: CredentialRequirement = .none) {
-        roles = SignupRoles(identifiers, password: password)
+        roles = SignupRoles(identifiers, password: password, passkey: passkey)
         requiresUnsupportedKind = identifiers.contains { $0.isRequired && SignupIdentifierKind($0.type) == nil }
         requiresPasskey = passkey == .required
     }
 
     /// Whether this flow can take the user to a created account: at least one identifier is required, and nothing
-    /// required is something this flow has no screens for (an identifier kind, or a passkey). An optional kind it can't
-    /// render is ignored: the server lets the account be created without it.
-    var isSupported: Bool { !requiresUnsupportedKind && !requiresPasskey && !roles.required.isEmpty }
+    /// required is something this flow has no screens for (an identifier kind, or a passkey when `creatingPasskeys` is
+    /// off). An optional kind it can't render is ignored: the server lets the account be created without it.
+    func isSupported(creatingPasskeys: Bool = false) -> Bool {
+        !requiresUnsupportedKind && (creatingPasskeys || !requiresPasskey) && !roles.required.isEmpty
+    }
 }
 
 /// The server's `next`, read for sign-up.
@@ -147,6 +148,9 @@ struct SignupMenu: Equatable {
     let canConfirm: Bool
     /// The password the connection collects when the account is created; `nil` when it collects none.
     let password: SignupPasswordRules?
+    /// The passkey the connection offers to create instead of the password; `nil` when it offers none, or none this
+    /// device can create.
+    private(set) var passkey: SignupPasskeyChallenge?
 
     /// `preferring` are the kinds the sign-up requires: the ones asked for first, since a connection that requires a
     /// phone and allows an email must not start on the email.
@@ -161,6 +165,18 @@ struct SignupMenu: Equatable {
             guard case let .confirmSignup(password?, _) = action else { return nil }
             return SignupPasswordRules(password)
         }.first
+        passkey = actions.lazy.compactMap { action -> SignupPasskeyChallenge? in
+            guard case let .confirmSignup(_, offer?) = action else { return nil }
+            return SignupPasskeyChallenge(offer)
+        }.first
+    }
+
+    /// The same menu without its passkey, for a sign-up that doesn't create passkeys: nothing past this sees an offer
+    /// it can't use.
+    func withoutPasskey() -> SignupMenu {
+        var copy = self
+        copy.passkey = nil
+        return copy
     }
 }
 

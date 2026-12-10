@@ -16,6 +16,12 @@ enum SignupFailure: Error, Equatable {
     /// A password was sent, but the connection collects none. The flow sends the confirmation again without it, so the
     /// user never sees this unless it happens twice.
     case passwordNotAccepted
+    /// No passkey created the account: the sheet was closed or couldn't run, or the server didn't take the passkey.
+    /// The offer still holds, so the user can try again or go on without one.
+    case passkeyNotCreated
+    /// No passkey created the account, and none can now: the server offers no other, or no answer came (it may have
+    /// spent the challenge). Only going on without one is left.
+    case passkeyUnavailable
 
     /// The server refused an email address or phone number in a way that closed its session (`invalid_request`), so it
     /// can't be corrected where the user is.
@@ -35,7 +41,9 @@ enum SignupFailure: Error, Equatable {
 
     var endsSignup: Bool {
         switch self {
-        case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent, .invalidPassword, .passwordRequired: return false
+        case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent, .invalidPassword, .passwordRequired,
+             .passkeyNotCreated, .passkeyUnavailable:
+            return false
         // Sent once more without the password first: getting it again means nothing this flow sends will do.
         case .passwordNotAccepted: return true
         case .identifierRejected, .tooManyAttempts, .tooManyWrongCodes, .codeExpired, .tooManyCodesRequested,
@@ -54,7 +62,9 @@ enum SignupFailure: Error, Equatable {
         case .tooManyAttempts: return "Too many attempts. Please try again later."
         case .tooManyWrongCodes: return "Too many incorrect codes. Please start again."
         case .tooManyCodesRequested: return "Too many codes were requested. Please start again later."
-        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordLeaked: return passwordMessage
+        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordLeaked, .passkeyNotCreated,
+             .passkeyUnavailable:
+            return credentialMessage
         case .denied: return "We couldn't create your account. Please try again later."
         case .ended: return "We couldn't finish creating your account. Please start again."
         }
@@ -62,9 +72,11 @@ enum SignupFailure: Error, Equatable {
 }
 
 private extension SignupFailure {
-    /// The words about the password.
-    var passwordMessage: String {
+    /// The words about the password, or the passkey that replaces it.
+    var credentialMessage: String {
         switch self {
+        case .passkeyNotCreated: return "We couldn't create your passkey. Try again or continue without one."
+        case .passkeyUnavailable: return "We couldn't create your passkey. Please continue without one."
         case .invalidPassword: return "This password isn't allowed. Choose a different one."
         case .passwordRequired: return "A password is required to create your account."
         case .passwordLeaked:

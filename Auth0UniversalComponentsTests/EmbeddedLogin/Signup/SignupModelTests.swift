@@ -5,20 +5,20 @@ import Testing
 @Suite struct SignupOfferTests {
 
     @Test func aRequiredEmail_isSupported() {
-        #expect(SignupOffer.of((.email, true)).isSupported)
+        #expect(SignupOffer.of((.email, true)).isSupported())
     }
 
     @Test func anOptionalPhone_besideARequiredEmail_isLeftOut_butSupported() {
-        #expect(SignupOffer.of((.email, true), (.phone, false)).isSupported)
+        #expect(SignupOffer.of((.email, true), (.phone, false)).isSupported())
     }
 
     @Test func aRequiredPhone_isSupported() {
-        #expect(SignupOffer.of((.phone, true)).isSupported)
+        #expect(SignupOffer.of((.phone, true)).isSupported())
         #expect(SignupOffer.of((.email, false), (.phone, true)).roles.required == [.phone])
     }
 
     @Test func twoRequired_areSupported() {
-        #expect(SignupOffer.of((.email, true), (.phone, true)).isSupported)
+        #expect(SignupOffer.of((.email, true), (.phone, true)).isSupported())
     }
 
     @Test(arguments: [
@@ -28,7 +28,7 @@ import Testing
     ] as [[(IdentifierType, Bool)]])
     func anythingElse_isNotSupported(identifiers: [(IdentifierType, Bool)]) {
         let offer = SignupOffer(identifiers.map { SignupIdentifier(type: $0.0, isRequired: $0.1) })
-        #expect(!offer.isSupported)
+        #expect(!offer.isSupported())
     }
 
     // MARK: Passkey (this flow can't create one)
@@ -38,7 +38,7 @@ import Testing
                                           passwordRequirement: .none, passkeyRequirement: .required)]
         let offer = try #require(SignupOffer(in: menu))
         #expect(offer.requiresPasskey)
-        #expect(!offer.isSupported)
+        #expect(!offer.isSupported())
     }
 
     @Test(arguments: [CredentialRequirement.optional, .none])
@@ -47,7 +47,7 @@ import Testing
                                           passwordRequirement: .none, passkeyRequirement: passkey)]
         let offer = try #require(SignupOffer(in: menu))
         #expect(!offer.requiresPasskey)
-        #expect(offer.isSupported)
+        #expect(offer.isSupported())
     }
 }
 

@@ -73,9 +73,12 @@ struct ArchitectureTests {
     /// The passkey sign-in logic decides what to do with an offer and an answer; only the sheet (`Presentation/Passkey`)
     /// and the Auth0 client touch the system's passkey types. So the logic is tested without the system UI.
     @Test func passkeyLogic_knowsNothingOfTheSystemSheet() throws {
+        // Sign-in's and sign-up's decisions alike: the sheet is behind `PasskeyAuthorizing`.
         let logic = try code(in: "EmbeddedLogin/Domain/Auth/Passkey") + code(in: "EmbeddedLogin/Domain/Coordination")
+            + code(in: "EmbeddedLogin/Signup/Domain")
         #expect(logic.count >= 8, "the rule would pass vacuously if no files were read")
-        let found = try violations(in: logic, matching: #"import AuthenticationServices|\bASAuthorization\w*|\bLoginPasskey\b"#)
+        let found = try violations(in: logic, matching:
+            #"import AuthenticationServices|\bASAuthorization\w*|\bLoginPasskey\b|\bSignupPasskey\b"#)
         #expect(found.isEmpty, "\(found)")
     }
 
