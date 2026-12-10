@@ -9,24 +9,31 @@ final class Auth0SignupInteractor: SignupInteracting {
     private let client: EmbeddedAuthClient
     private let credentialsDelivery: CredentialsDelivering
     private let connection: String?
+    /// The app set up passkeys, so the sign-up can create one. Otherwise an offer is dropped as soon as it's read.
+    private let createsPasskeys: Bool
     /// What this sign-up asks for. A menu that asks for more than one kind starts on a required one.
     private(set) var roles = SignupRoles(required: [])
 
-    init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil) {
+    /// `createsPasskeys` also needs an OS that can create one (iOS 16.6, macOS 13.5, visionOS 1).
+    init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil,
+         createsPasskeys: Bool = false) {
         self.client = client
         self.credentialsDelivery = credentialsDelivery
         self.connection = connection
+        self.createsPasskeys = createsPasskeys && LiveEmbeddedAuthClient.supportsPasskeys
     }
 
     /// Reads `clientId`/`domain` from `Auth0.plist`.
     convenience init(credentialsDelivery: CredentialsDelivering, session: URLSession = .shared, bundle: Bundle = .main,
-                     connection: String? = nil) {
+                     connection: String? = nil, createsPasskeys: Bool = false) {
         let auth = Auth0.embeddedAuth(session: session, bundle: bundle)
         self.init(client: LiveEmbeddedAuthClient(auth: auth, capabilities: Self.capabilities),
-                  credentialsDelivery: credentialsDelivery, connection: connection)
+                  credentialsDelivery: credentialsDelivery, connection: connection, createsPasskeys: createsPasskeys)
     }
 
-    /// Sign-up's own steps, then each kind's, once each. Nothing is advertised that has no screen.
+    /// Sign-up's own steps, then each kind's, once each. Nothing is advertised that has no screen. There is no
+    /// capability for a passkey at sign-up (`confirmSignup` covers it): the server offers one whatever is sent here,
+    /// so a sign-up that doesn't create passkeys drops the offer itself.
     static var capabilities: [EmbeddedCapability] {
         var all: [EmbeddedCapability] = [.signup, .confirmSignup]
         for capability in SignupIdentifierKind.allCases.flatMap(\.capabilities) where !all.contains(capability) {
@@ -42,7 +49,9 @@ final class Auth0SignupInteractor: SignupInteracting {
         roles = SignupRoles(required: [])
         guard let connection else { throw Auth0EmbeddedAuthError.discoveryConnectionMissing }
         let initial = try await nextActions { try await client.authorize(connection: connection) }
-        guard let offer = SignupOffer(in: initial), offer.isSupported else { throw SignupUnavailable() }
+        guard let offer = SignupOffer(in: initial), offer.isSupported(creatingPasskeys: createsPasskeys) else {
+            throw SignupUnavailable()
+        }
         roles = offer.roles
         return menu(try await nextActions { try await client.signup() })
     }
@@ -86,10 +95,33 @@ final class Auth0SignupInteractor: SignupInteracting {
         }
     }
 
+    func confirm(passkey: PasskeyRegistration) async throws -> SignupMenu? {
+        do {
+            try deliver(try await client.confirmSignup(passkey: passkey))
+            credentialsDelivery.accountCreated()
+            return nil
+        } catch let error as EmbeddedAuthError {
+            switch error.reason {
+            // The server's answer carries a new offer, or none: the next passkey answers that one.
+            case let .insufficientAuthorization(.passkeyRegistrationFailed, nextActions):
+                return menu(nextActions)
+            // Nothing was sent, and the offer still holds.
+            case .invalidInput: throw SignupFailure.passkeyNotCreated
+            // Whether the account exists is unknown, and the challenge may be spent: the offer is over.
+            case .network: throw SignupFailure.passkeyUnavailable
+            default:
+                // As for a password: a continuation means the tenant wants more than sign-up gives.
+                _ = try Self.continuation(of: error)
+                throw SignupFailure.ended
+            }
+        }
+    }
+
     // MARK: Helpers
 
     private func menu(_ actions: [NextAction]) -> SignupMenu {
-        SignupMenu(actions, preferring: roles.required)
+        let menu = SignupMenu(actions, preferring: roles.required)
+        return createsPasskeys ? menu : menu.withoutPasskey()
     }
 
     /// Runs one step that always answers with the next menu, and returns it.
