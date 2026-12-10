@@ -272,6 +272,28 @@ When the connection also collects a password, the sign-up asks for one after the
 - The password screen opens with "Email verified" (or "Phone number verified") for the code just verified. Creating the account, or continuing without a password, then says "Account created" through `onAccountCreated`.
 - The field offers AutoFill's strong-password suggestion. For iCloud Keychain to offer to save it for your domain, add your Auth0 domain to the app's Associated Domains (`webcredentials:`).
 
+### Sign up with a Passkey
+
+When your app is set up for passkeys (the same setup as [Sign in with a Passkey](#sign-in-with-a-passkey)), pass `passkey: .offered` and a sign-up whose connection offers a passkey asks the user to create one, on a **Create a passkey** screen:
+
+```swift
+EmbeddedSignupView(connection: "Username-Password-Authentication", passkey: .offered) { credentials in
+    try session.store(credentials)
+}
+```
+
+`EmbeddedLoginView(passkey: .offered)` turns it on for the sign-up its "Sign up" link opens, too. The screen shows who the account is for and three reasons to use a passkey; **Create a passkey** opens the system sheet (Face ID, Touch ID, the device passcode, or a nearby device), and the account is created with it. The next sign-in is one tap on **Continue with passkey**. Each account gets one credential, a password or a passkey, never both:
+
+- **No password collected, passkey optional:** the passkey screen follows the last verified code. **Continue without a passkey** creates the account with neither.
+- **Password optional, passkey optional:** the **Create a password** screen comes first, as before. **Create account** creates it with the password; **Continue without password** leads to the passkey screen, where **Continue without a passkey** creates it with neither. Back from the passkey screen returns to the password.
+- **Password required, passkey optional:** only the password. A passkey can't replace a required password, so it isn't offered.
+- **Closing the sheet, or a sheet that can't run** (most often error 1004: the app isn't associated with the domain), shows "We couldn't create your passkey. Try again or continue without one." above the button, which then reads **Try again**. DEBUG builds print the setup to check.
+- **A passkey the server doesn't take** shows the same, and **Try again** creates a new passkey for the server's new challenge. When the server offers none, or the connection is lost while the passkey is sent (the server may already have used the challenge), the screen says "We couldn't create your passkey. Please continue without one." and only **Continue without a passkey** stays.
+- Only the tapped action spins while the sheet is up and while the passkey is sent.
+- A passkey that wasn't accepted stays in the user's keychain: apps can't delete one. The SDK stores nothing.
+
+Without `passkey: .offered` (the default is `.hidden`), sign-up works as before: the server may still offer a passkey (there's no capability to stop it), and the SDK leaves it out, so the account is created without one. A connection that *requires* a passkey then shows "Sign-up isn't available". Passkey sign-up needs iOS 16.6, macOS 13.5 or visionOS 1; on an older OS the offer is left out.
+
 ### Say "Account created" on Your Next Screen
 
 The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and [show the toast yourself](#toast). It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, not when the second identifier's code belonged to an existing account (the server signs that user in, whichever identifier it was), not for a sign-up started over after "couldn't be saved", and not when `onAuthenticated` threw. The view hands credentials over once, so create a new `EmbeddedSignupView` for each sign-up.
