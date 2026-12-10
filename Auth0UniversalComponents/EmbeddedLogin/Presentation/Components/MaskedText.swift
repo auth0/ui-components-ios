@@ -14,6 +14,8 @@ struct MaskedText: View {
 
     let value: String
     let style: Style
+    /// Set after the value in the same run of text, so it wraps with it: e.g. an inline "Edit" at the end of the line.
+    let trailing: Text?
 
     @Environment(\.auth0Theme) private var theme
     /// Lifts a `*` drawn at the helper size (13 pt) so its top meets the digits around it. In Inter the tops of digits
@@ -22,16 +24,22 @@ struct MaskedText: View {
     @ScaledMetric(relativeTo: .body) private var bodyLift: CGFloat = 2.9            // 0.728 × (17 − 13)
     @ScaledMetric(relativeTo: .callout) private var labelLift: CGFloat = 2.2        // 0.728 × (16 − 13)
 
-    init(_ value: String, style: Style = .body) {
+    init(_ value: String, style: Style = .body, trailing: Text? = nil) {
         self.value = value
         self.style = style
+        self.trailing = trailing
     }
 
     var body: some View {
-        Self.runs(of: value).reduce(Text(verbatim: "")) { text, run in
+        let masked = Self.runs(of: value).reduce(Text(verbatim: "")) { text, run in
             text + (run.isMask
                 ? Text(verbatim: run.text).font(theme.typography.helper.font).baselineOffset(maskLift)
                 : Text(verbatim: run.text))
+        }
+        if let trailing {
+            masked + trailing
+        } else {
+            masked
         }
     }
 

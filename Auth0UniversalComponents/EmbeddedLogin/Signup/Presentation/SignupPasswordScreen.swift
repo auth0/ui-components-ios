@@ -60,13 +60,13 @@ struct SignupPasswordScreen: View {
                 .padding(.top, theme.spacing.lg)
 
             if !rules.isRequired {
-                LoginTextActionButton("Continue without password",
-                                      hint: "Creates your account without a password",
-                                      isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
+                LoginSecondaryButton("Continue without password",
+                                     hint: "Creates your account without a password",
+                                     isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
                     isSkipping = true
                     onContinueWithoutPassword()
                 }
-                .padding(.top, theme.spacing.xs)
+                .padding(.top, theme.spacing.md)
             }
         }
         .embeddedScreenChrome(theme: theme, scrolls: true)
