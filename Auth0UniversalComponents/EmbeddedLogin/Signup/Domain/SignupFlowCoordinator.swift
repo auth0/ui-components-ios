@@ -3,7 +3,8 @@ import Foundation
 
 /// Drives a sign-up: `SignupEvent`s in, `SignupStep`s out. UI-agnostic. The server's menu decides each next screen,
 /// never a fixed order, so a second identifier is a new kind and its screens, not a change here. The part for more
-/// than one identifier is in `SignupFlowCoordinator+Form.swift`, and the password at the end in `+Password.swift`.
+/// than one identifier is in `SignupFlowCoordinator+Form.swift`, the password at the end in `+Password.swift`, and the
+/// passkey that can replace it in `+Passkey.swift`.
 @MainActor
 final class SignupFlowCoordinator: ObservableObject {
 
@@ -35,6 +36,8 @@ final class SignupFlowCoordinator: ObservableObject {
     enum BackOutcome { case movedBack, exitFlow, ignored }
 
     let interactor: SignupInteracting
+    /// The system passkey sheet; `nil` when the app hasn't set up passkeys. Read by `+Passkey`.
+    let passkeyAuthorizer: PasskeyAuthorizing?
     /// Where "Try again" returns to; `nil` opens the sign-up again.
     private var retryStep: SignupStep?
     /// The SDK allows one request at a time, and `.start` runs again whenever the screen reappears.
@@ -75,8 +78,9 @@ final class SignupFlowCoordinator: ObservableObject {
     var lastVerified: SignupIdentifierKind?
     var hasSeveralIdentifiers: Bool { roles.all.count > 1 }
 
-    init(interactor: SignupInteracting) {
+    init(interactor: SignupInteracting, passkeyAuthorizer: PasskeyAuthorizing? = nil) {
         self.interactor = interactor
+        self.passkeyAuthorizer = passkeyAuthorizer
     }
 
     func send(_ event: SignupEvent) async {
@@ -90,13 +94,14 @@ final class SignupFlowCoordinator: ObservableObject {
         case let .submitCode(code): await request { screen in try await self.verify(code, from: screen) }
         case .resend: await request { screen in try await self.resend(from: screen) }
         case let .chooseDelivery(way): await request { screen in try await self.sendCode(via: way, from: screen) }
-        case .submitPassword, .continueWithoutPassword:
-            await request { screen in try await self.submitPassword(event.password, from: screen) }
+        case .submitPassword, .continueWithoutPassword, .createPasskey, .continueWithoutPasskey:
+            await finish(with: event)
         case .retry: await retry()
         }
     }
 
-    /// Edit and Back on the code screen, the one that asks how to get it and the password screen return to the entry
+    /// Edit and Back on the code screen, the one that asks how to get it, and the password or passkey screen return to
+    /// the entry
     /// (the form, with more than one identifier), with what was typed. Anywhere else leaves the flow: a verified
     /// identifier can't be changed, so there is nothing to go back to, and what was typed is wiped.
     @discardableResult
@@ -111,7 +116,15 @@ final class SignupFlowCoordinator: ObservableObject {
             returnToEntry(of: choice.identifier.kind)
             return .movedBack
         case let .collectPassword(passwordStep):
-            returnFromPassword(passwordStep)
+            returnFromLastStep(.collectPassword(passwordStep), account: passwordStep.account)
+            return .movedBack
+        case let .createPasskey(passkeyStep):
+            if let password = passkeyStep.afterPassword {
+                // Back to the optional password it followed, as it was left.
+                step = .collectPassword(passwordStep ?? password)
+            } else {
+                returnFromLastStep(.createPasskey(passkeyStep), account: passkeyStep.account)
+            }
             return .movedBack
         default:
             wipe()
@@ -268,7 +281,7 @@ final class SignupFlowCoordinator: ObservableObject {
 
     /// Runs one request for the screen the user is on. A failure they can fix stays on that screen; one that ends the
     /// sign-up, or any other, goes full screen.
-    private func request(_ work: (SignupStep) async throws -> SignupStep) async {
+    func request(_ work: (SignupStep) async throws -> SignupStep) async {
         guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
