@@ -14,12 +14,18 @@ extension SignupFlowCoordinator {
         switch event {
         case .createPasskey: await request { screen in try await self.createPasskey(from: screen) }
         case .continueWithoutPasskey: await request { screen in try await self.continueWithoutPasskey(from: screen) }
-        default: await request { screen in try await self.submitPassword(event.password, from: screen) }
+        case .submitPassword, .continueWithoutPassword:
+            await request { screen in try await self.submitPassword(event.password, from: screen) }
+        // Not the last step's: `send` routes them elsewhere. Named, so a new event can't land here unseen.
+        case .start, .restart, .submitIdentifier, .submitForm, .submitCode, .resend, .chooseDelivery, .retry:
+            return
         }
     }
 
     /// "Create a passkey" (or "Try again"). A sheet the user closed, or one that couldn't run, says so, and the next
-    /// tap shows it again; a passkey the server didn't take is answered by its next offer.
+    /// tap shows it again; a passkey the server didn't take is answered by its next offer. Closing the sheet gets the
+    /// failure's words and **Try again** on purpose: Figma "M8 Passkey factor" leads both "Passkey creation fails or is
+    /// cancelled" to the same retry state.
     func createPasskey(from screen: SignupStep) async throws -> SignupStep {
         guard let sheet = passkeyAuthorizer, case let .createPasskey(current) = screen,
               let challenge = current.passkey else { return screen }
@@ -40,6 +46,11 @@ extension SignupFlowCoordinator {
         } catch SignupFailure.passkeyUnavailable {
             // No answer: the server may have spent the challenge, and even created the account. It's never answered
             // again, from this screen or from the password screen it may return to.
+            //
+            // Also where a screen that went away mid-request ends up, since its cancelled request arrives as a network
+            // error. The step is still returned (not a cancellation), on purpose: a screen that comes back must show
+            // the passkey gone, never offer the spent challenge again. Nothing is marked pending, unlike a password's
+            // account: no passkey is ever resent, and "Continue without a passkey" gets the server's own answer.
             lastMenu = lastMenu?.withoutPasskey()
             return try offering(nil, on: current)
         } catch SignupFailure.passwordRequired {
