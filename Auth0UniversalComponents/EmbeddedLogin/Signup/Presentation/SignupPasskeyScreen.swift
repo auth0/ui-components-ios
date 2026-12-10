@@ -24,6 +24,9 @@ struct SignupPasskeyScreen: View {
     @Environment(\.auth0Theme) private var theme
     /// The last tap was "Continue without a passkey", so it, not the passkey, answers the request in flight.
     @State private var isSkipping = false
+    /// A passkey wasn't created: the button reads **Try again** from then on, also while the next try runs (the
+    /// request clears the error as it starts).
+    @State private var hasFailed = false
 
     init(account: String, offersPasskey: Bool = true, canSkip: Bool = true, isLoading: Bool = false,
          errorMessage: String? = nil, benefits: [SignupPasskeyBenefit] = SignupPasskeyBenefit.standard,
@@ -50,7 +53,7 @@ struct SignupPasskeyScreen: View {
                     LoginInlineError(errorMessage)
                 }
                 if offersPasskey {
-                    LoginPrimaryButton(errorMessage == nil ? "Create a passkey" : "Try again",
+                    LoginPrimaryButton(hasFailed ? "Try again" : "Create a passkey",
                                        isLoading: isLoading && !isSkipping, isEnabled: !isLoading) {
                         isSkipping = false
                         onCreatePasskey()
@@ -68,6 +71,8 @@ struct SignupPasskeyScreen: View {
             .padding(.top, theme.spacing.lg)
         }
         .embeddedScreenChrome(theme: theme, scrolls: true)
+        .onAppear { if errorMessage != nil { hasFailed = true } }
+        .onChangeCompat(of: errorMessage) { if $0 != nil { hasFailed = true } }
         .onChangeCompat(of: isLoading) { if !$0 { isSkipping = false } }
         .announcing(errorMessage)
     }

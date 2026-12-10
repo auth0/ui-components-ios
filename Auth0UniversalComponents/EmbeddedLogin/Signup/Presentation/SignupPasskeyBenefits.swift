@@ -9,10 +9,21 @@ struct SignupPasskeyBenefit: Identifiable, Equatable {
 
     var id: String { title }
 
+    /// How this device confirms it's the user, in the words of its platform.
+    static var deviceUnlock: String {
+        #if os(visionOS)
+        return "Optic ID"
+        #elseif os(macOS)
+        return "Touch ID or your Mac's password"
+        #else
+        return "Face ID, Touch ID or your passcode"
+        #endif
+    }
+
     /// The design's three, adapted from Universal Login's "Passkey Creation".
     static let standard: [SignupPasskeyBenefit] = [
         SignupPasskeyBenefit(iconAssetName: "ic_passkey_fingerprint", title: "No password to remember",
-                             detail: "Use Face ID or your fingerprint to log in."),
+                             detail: "Use \(deviceUnlock) to log in."),
         SignupPasskeyBenefit(iconAssetName: "ic_passkey_devices", title: "Works on your devices",
                              detail: "Your passkey syncs across devices that use the same account."),
         SignupPasskeyBenefit(iconAssetName: "ic_passkey_shield", title: "Resistant to phishing",
@@ -27,7 +38,7 @@ struct SignupPasskeyBenefits: View {
     @Environment(\.auth0Theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.spacing.md + theme.spacing.xxs) {
+        VStack(alignment: .leading, spacing: theme.spacing.md) {
             ForEach(benefits) { benefit in
                 HStack(alignment: .top, spacing: theme.spacing.md) {
                     Image(benefit.iconAssetName, bundle: ResourceBundle.default)
@@ -38,7 +49,7 @@ struct SignupPasskeyBenefits: View {
                         .frame(width: theme.sizes.iconLarge, height: theme.sizes.iconLarge)
                         .foregroundStyle(theme.colors.text.bold)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: theme.spacing.xxs / 2) {
+                    VStack(alignment: .leading, spacing: theme.spacing.xxs) {
                         Text(benefit.title)
                             .auth0TextStyle(theme.typography.label)
                             .foregroundStyle(theme.colors.text.bold)

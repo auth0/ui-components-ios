@@ -62,6 +62,35 @@ extension SignupPasskeyFlowTests {
         #expect(setup.sut.step == .authenticated)
     }
 
+    /// The screen went away while the passkey was on its way: the cancelled request arrives as a network error.
+    @Test func theScreenGoingAway_whileThePasskeyIsSent_leavesThePasskeyGone_andDeliversNothing() async throws {
+        let setup = await toTheLastStep(password: nil)
+        setup.script.confirmSignupPasskeyResults = [.failure(Fixtures.network)]
+        setup.harness.gate.holds = [.confirm]
+        let tap = Task { await setup.sut.send(.createPasskey) }
+        await setup.harness.gate.untilHolding()
+
+        tap.cancel()
+        setup.harness.gate.release()
+        await tap.value
+
+        #expect(passkeyStep(setup.sut.step)?.passkey == nil, "a screen that comes back never offers it again")
+        #expect(!setup.sut.isSubmitting)
+        #expect(setup.harness.delivered.credentials.isEmpty)
+        #expect(setup.sheet.registrationsRequested.count == 1)
+    }
+
+    @Test func theBenefits_nameThisPlatformsUnlock() {
+        #if os(visionOS)
+        #expect(SignupPasskeyBenefit.deviceUnlock == "Optic ID")
+        #elseif os(macOS)
+        #expect(SignupPasskeyBenefit.deviceUnlock == "Touch ID or your Mac's password")
+        #else
+        #expect(SignupPasskeyBenefit.deviceUnlock == "Face ID, Touch ID or your passcode")
+        #endif
+        #expect(SignupPasskeyBenefit.standard[0].detail == "Use \(SignupPasskeyBenefit.deviceUnlock) to log in.")
+    }
+
     @Test func aRequiredPasskey_hasNoWayAround() async throws {
         let setup = await toTheLastStep(password: nil, passkey: true)
 

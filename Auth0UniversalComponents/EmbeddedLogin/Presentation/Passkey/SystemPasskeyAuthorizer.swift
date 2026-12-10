@@ -26,7 +26,9 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     }
 
     func assertion(for challenge: PasskeyChallenge) async -> PasskeyOutcome {
-        await perform(PasskeyAssertionRequestBuilder.request(for: challenge), fallback: .cancelled) { answer in
+        // As before sign-up shared this: only `cancel()` closes the sign-in sheet, whatever happens to the task.
+        await perform(PasskeyAssertionRequestBuilder.request(for: challenge), fallback: .cancelled,
+                      closesWhenCancelled: false) { answer in
             switch answer {
             case let .credential(credential): return .reading(credential)
             case let .error(error): return PasskeyAuthorizationErrorMapper.outcome(for: error)
@@ -35,7 +37,8 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     }
 
     func registration(for challenge: SignupPasskeyChallenge) async -> PasskeyRegistrationOutcome {
-        await perform(PasskeyRegistrationRequestBuilder.request(for: challenge), fallback: .cancelled) { answer in
+        await perform(PasskeyRegistrationRequestBuilder.request(for: challenge), fallback: .cancelled,
+                      closesWhenCancelled: true) { answer in
             switch answer {
             case let .credential(credential): return .reading(credential)
             case let .error(error):
@@ -58,15 +61,16 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     }
 
     /// Shows the sheet for `request`, one at a time (a new request closes the last), and returns its answer as `read`
-    /// turns it into an outcome; `fallback` if the request is dropped without one.
-    private func perform<Outcome>(_ request: ASAuthorizationRequest, fallback: Outcome,
+    /// turns it into an outcome; `fallback` if the request is dropped without one. With `closesWhenCancelled`, a
+    /// request whose task is cancelled while the sheet is up closes it, so the wait ends as a cancel; without it, only
+    /// `cancel()` does.
+    private func perform<Outcome>(_ request: ASAuthorizationRequest, fallback: Outcome, closesWhenCancelled: Bool,
                                   read: @escaping (SystemPasskeyAnswer) -> Outcome) async -> Outcome {
         cancel()
         let controller = makeController([request])
         controller.delegate = self
         controller.presentationContextProvider = self
         self.controller = controller
-        // A request cancelled while the sheet is up closes it, so the wait ends as a cancel.
         let outcome = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 let once = OneShotContinuation(continuation, fallback: fallback)
@@ -74,6 +78,7 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
                 controller.performRequests()
             }
         } onCancel: {
+            guard closesWhenCancelled else { return }
             Task { @MainActor [weak self] in
                 if self?.controller === controller { self?.cancel() }
             }

@@ -274,6 +274,19 @@ struct SystemPasskeyAuthorizerTests {
         #expect(await failed.value == .failed)
     }
 
+    @Test func aCancelledSignInTask_leavesTheSheetUp_asBefore() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers)
+
+        request.cancel()
+        for _ in 0..<5 { await Task.yield() }
+
+        #expect(controllers.made[0].cancelled == 0, "only cancel() closes the sign-in sheet")
+        sut.receive(.credential(Self.picked), from: controllers.made[0])
+        #expect(await request.value == .assertion(PasskeyFixtures.assertion))
+    }
+
     @Test func aCancelledRequest_closesTheSheet_andAnswersCancelled() async {
         let (sut, controllers) = makeSUT()
         let request = Task { await sut.registration(for: Self.signupChallenge) }
