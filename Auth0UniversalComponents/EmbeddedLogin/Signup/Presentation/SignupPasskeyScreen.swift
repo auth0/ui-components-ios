@@ -53,7 +53,8 @@ struct SignupPasskeyScreen: View {
                     LoginInlineError(errorMessage)
                 }
                 if offersPasskey {
-                    LoginPrimaryButton(hasFailed ? "Try again" : "Create a passkey",
+                    // The passkey symbol before the title, as FIDO recommends for an action that creates one.
+                    LoginPrimaryButton(hasFailed ? "Try again" : "Create a passkey", icon: LoginPasskeyButton.icon,
                                        isLoading: isLoading && !isSkipping, isEnabled: !isLoading) {
                         isSkipping = false
                         onCreatePasskey()
@@ -61,14 +62,15 @@ struct SignupPasskeyScreen: View {
                     .accessibilityHint("Creates your account with a passkey")
                 }
                 if canSkip {
-                    LoginTextActionButton("Continue without a passkey", hint: "Creates your account without a passkey",
-                                          isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
+                    LoginSecondaryButton("Continue without a passkey", hint: "Creates your account without a passkey",
+                                         isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
                         isSkipping = true
                         onContinueWithoutPasskey()
                     }
                 }
             }
-            .padding(.top, theme.spacing.lg)
+            // The same room between the reasons and the button as on My Account's passkey enrollment screen.
+            .padding(.top, theme.spacing.xxxl)
         }
         .embeddedScreenChrome(theme: theme, scrolls: true)
         .onAppear { if errorMessage != nil { hasFailed = true } }

@@ -218,7 +218,9 @@ the end).
 
 - Use the button's loader: `LoginPrimaryButton(_, isLoading:)` (`MfaPrimaryButton` in MFA screens). The shared
   `CodeEntryForm(isVerifying:)` already does this, and also locks the digit boxes.
-- A text action that sends a request (e.g. "Continue without password") is a `LoginTextActionButton(isLoading:)`.
+- A second action under the main one that sends a request (e.g. "Continue without password") is a
+  `LoginSecondaryButton(isLoading:)`: the same height, shape and text as the main button, outlined, with a gray
+  spinner.
 - A screen with several actions records which one was tapped, so only that one spins.
 - Lock what the request makes meaningless (inputs, the other actions on the screen) instead of hiding it. A field
   locked by a request ignores input (`ignoresInput`) instead of being disabled, so it keeps the focus.
