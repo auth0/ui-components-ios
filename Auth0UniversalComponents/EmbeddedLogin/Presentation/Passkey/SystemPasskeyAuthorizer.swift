@@ -5,8 +5,8 @@ import AppKit
 import UIKit
 #endif
 
-/// Shows the system passkey sheet with `ASAuthorizationController`: one at a time, answered once, and closed when the
-/// login goes away.
+/// Shows the system passkey sheet with `ASAuthorizationController`, to sign in with a passkey or to create one at
+/// sign-up: one at a time, answered once, and closed when the login or the sign-up goes away.
 @MainActor
 final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
 
@@ -15,7 +15,8 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     private let makeController: ControllerFactory
     private let anchor: @MainActor () -> ASPresentationAnchor?
     private var controller: ASAuthorizationController?
-    private var pending: OneShotContinuation<PasskeyOutcome>?
+    /// Where the sheet's answer goes: the request that showed it reads it once. `nil` when nothing is up.
+    private var answer: ((SystemPasskeyAnswer) -> Void)?
 
     /// `makeController` and `anchor` are replaced in tests.
     init(makeController: @escaping ControllerFactory = { ASAuthorizationController(authorizationRequests: $0) },
@@ -25,36 +26,66 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     }
 
     func assertion(for challenge: PasskeyChallenge) async -> PasskeyOutcome {
-        // One sheet at a time: a new request closes the last.
-        cancel()
-        let controller = makeController([PasskeyAssertionRequestBuilder.request(for: challenge)])
-        controller.delegate = self
-        controller.presentationContextProvider = self
-        self.controller = controller
-        let outcome = await withCheckedContinuation { continuation in
-            pending = OneShotContinuation(continuation, fallback: .cancelled)
-            controller.performRequests()
+        await perform(PasskeyAssertionRequestBuilder.request(for: challenge), fallback: .cancelled) { answer in
+            switch answer {
+            case let .credential(credential): return .reading(credential)
+            case let .error(error): return PasskeyAuthorizationErrorMapper.outcome(for: error)
+            }
         }
-        if self.controller === controller { self.controller = nil }
-        return outcome
+    }
+
+    func registration(for challenge: SignupPasskeyChallenge) async -> PasskeyRegistrationOutcome {
+        await perform(PasskeyRegistrationRequestBuilder.request(for: challenge), fallback: .cancelled) { answer in
+            switch answer {
+            case let .credential(credential): return .reading(credential)
+            case let .error(error):
+                return PasskeyAuthorizationErrorMapper.outcome(for: error) == .cancelled ? .cancelled : .failed
+            }
+        }
     }
 
     func cancel() {
         if let controller, #available(iOS 16.0, macOS 13.0, *) { controller.cancel() }
         controller = nil
-        finish(.cancelled)
-    }
-
-    private func finish(_ outcome: PasskeyOutcome) {
-        pending?.resume(returning: outcome)
-        pending = nil
+        finish(.error(ASAuthorizationError(.canceled)))
     }
 
     /// What a controller answered, from the delegate. Only the current controller's first answer counts: a sheet
     /// closed by a newer request, or a second callback, answers nobody.
-    func receive(_ outcome: PasskeyOutcome, from controller: ASAuthorizationController) {
+    func receive(_ answer: SystemPasskeyAnswer, from controller: ASAuthorizationController) {
         guard controller === self.controller else { return }
-        finish(outcome)
+        finish(answer)
+    }
+
+    /// Shows the sheet for `request`, one at a time (a new request closes the last), and returns its answer as `read`
+    /// turns it into an outcome; `fallback` if the request is dropped without one.
+    private func perform<Outcome>(_ request: ASAuthorizationRequest, fallback: Outcome,
+                                  read: @escaping (SystemPasskeyAnswer) -> Outcome) async -> Outcome {
+        cancel()
+        let controller = makeController([request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller
+        // A request cancelled while the sheet is up closes it, so the wait ends as a cancel.
+        let outcome = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let once = OneShotContinuation(continuation, fallback: fallback)
+                answer = { once.resume(returning: read($0)) }
+                controller.performRequests()
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                if self?.controller === controller { self?.cancel() }
+            }
+        }
+        if self.controller === controller { self.controller = nil }
+        return outcome
+    }
+
+    private func finish(_ result: SystemPasskeyAnswer) {
+        let pending = answer
+        answer = nil
+        pending?(result)
     }
 
     /// The window for the sheet: the key window of a scene in the foreground (an iPad or visionOS app can have several
@@ -71,10 +102,17 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     }
 }
 
+/// What the system sheet answered, before the request that showed it reads it.
+enum SystemPasskeyAnswer {
+    /// The credential the sheet returned: a passkey signed in with, or one created.
+    case credential(Any)
+    case error(Error)
+}
+
 extension SystemPasskeyAuthorizer: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController,
                                  didCompleteWithAuthorization authorization: ASAuthorization) {
-        receive(.reading(authorization.credential), from: controller)
+        receive(.credential(authorization.credential), from: controller)
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {
@@ -83,7 +121,7 @@ extension SystemPasskeyAuthorizer: ASAuthorizationControllerDelegate {
             print("[Auth0UniversalComponents] \(hint)")
         }
         #endif
-        receive(PasskeyAuthorizationErrorMapper.outcome(for: error), from: controller)
+        receive(.error(error), from: controller)
     }
 }
 
@@ -92,7 +130,7 @@ extension SystemPasskeyAuthorizer: ASAuthorizationControllerPresentationContextP
         if let window = anchor() { return window }
         #if DEBUG
         // Said here, so a sheet that then fails isn't put down to the Associated Domains setup.
-        print("[Auth0UniversalComponents] Passkey sign-in found no window to show the sheet on.")
+        print("[Auth0UniversalComponents] The passkey sheet found no window to show on.")
         #endif
         return ASPresentationAnchor()
     }

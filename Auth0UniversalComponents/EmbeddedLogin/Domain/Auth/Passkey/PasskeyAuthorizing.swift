@@ -9,11 +9,14 @@ enum PasskeyOutcome: Equatable, Sendable {
     case failed
 }
 
-/// Shows the system passkey sheet. The sign-in logic only sees this, so it is tested without the system UI.
+/// Shows the system passkey sheet. The sign-in and sign-up logic only see this, so they are tested without the system
+/// UI.
 @MainActor
 protocol PasskeyAuthorizing: AnyObject {
     /// Asks the user for a passkey for `challenge`. Returns once, whatever happens: a passkey, a cancel or a failure.
     func assertion(for challenge: PasskeyChallenge) async -> PasskeyOutcome
-    /// Closes the sheet, if it's up; the pending `assertion(for:)` returns `.cancelled`.
+    /// Asks the device to create a passkey for a new account. Returns once, whatever happens.
+    func registration(for challenge: SignupPasskeyChallenge) async -> PasskeyRegistrationOutcome
+    /// Closes the sheet, if it's up; the pending request returns `.cancelled`.
     func cancel()
 }
