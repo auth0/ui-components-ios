@@ -9,7 +9,7 @@ import Foundation
 
 extension SignupFlowCoordinator {
 
-    /// The last step's actions: a password, none, or a passkey instead.
+    /// The last step's actions: a password, a passkey, or neither.
     func finish(with event: SignupEvent) async {
         switch event {
         case .createPasskey: await request { screen in try await self.createPasskey(from: screen) }

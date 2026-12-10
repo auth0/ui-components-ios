@@ -2,8 +2,9 @@ import Auth0
 import SwiftUI
 
 /// Embedded sign-up against the tenant in `Auth0.plist`: the user enters their email or phone number, confirms it with
-/// a one-time code, and creates the account, with a password when the connection collects one, or a passkey instead
-/// when the app passes `passkey: .offered`. The server decides what it asks for and in what order; a connection that
+/// a one-time code, and creates the account: with a password when the connection collects one, and, when the app
+/// passes `passkey: .offered`, with a passkey when the connection collects no password or the user leaves out an
+/// optional one. The server decides what it asks for and in what order; a connection that
 /// needs something this view can't ask for yet shows "Sign-up isn't available".
 ///
 /// The SDK stores nothing. When the account is created, the credentials go to `onAuthenticated`, once, and keeping
@@ -19,9 +20,11 @@ public struct EmbeddedSignupView: View {
 
     /// - Parameters:
     ///   - connection: Connection to authorize against. Required; `nil` shows the error screen.
-    ///   - passkey: Whether the last step offers "Create a passkey" when the connection does: the account is then
-    ///     created with a passkey instead of a password, even a required one. The default doesn't; pass `.offered`
-    ///     once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
+    ///   - passkey: Whether the sign-up offers "Create a passkey" when the connection offers a passkey: the account is
+    ///     then created with the passkey, even when the connection requires it. It's offered when the connection
+    ///     collects no password, or after "Continue without password" when the password is optional; a required
+    ///     password is never replaced, and an account gets one credential, never both. The default doesn't offer it;
+    ///     pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
     ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of a
     ///     new account, so the app can say so on its next screen, for example with an "Account created" toast
     ///     (`auth0Toast(_:edge:)`). Not called when the email or number already had an account and the server signed
