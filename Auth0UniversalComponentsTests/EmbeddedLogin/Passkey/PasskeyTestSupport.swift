@@ -30,6 +30,9 @@ enum PasskeyFixtures {
 
     static var challenge: PasskeyChallenge { PasskeyChallenge(offeredIn: nextActions([offer()]))! }
 
+    static let registration = PasskeyRegistration(credentialID: Data([9, 8, 7]), clientDataJSON: Data("{}".utf8),
+                                                  attestationObject: Data([6, 5]), attachment: .platform)
+
     static let assertion = PasskeyAssertion(credentialID: Data([1, 2, 3]), userID: Data([4, 5]),
                                             clientDataJSON: Data("{}".utf8), authenticatorData: Data([6]),
                                             signature: Data([7]), attachment: .platform)
@@ -50,13 +53,27 @@ enum PasskeyFixtures {
 @MainActor
 final class ScriptedPasskeyAuthorizer: PasskeyAuthorizing {
     var outcomes: [PasskeyOutcome] = [.assertion(PasskeyFixtures.assertion)]
+    /// What each request to create a passkey answers; the last one repeats.
+    var registrationOutcomes: [PasskeyRegistrationOutcome] = [.registration(PasskeyFixtures.registration)]
+    private(set) var registrationsRequested: [SignupPasskeyChallenge] = []
+    private var pendingRegistration: CheckedContinuation<PasskeyRegistrationOutcome, Never>?
     /// Requests wait for `release()` or `cancel()`.
     var holds = false
     private(set) var requested: [PasskeyChallenge] = []
     private(set) var cancels = 0
     private var pending: CheckedContinuation<PasskeyOutcome, Never>?
 
-    var isShowing: Bool { pending != nil }
+    var isShowing: Bool { pending != nil || pendingRegistration != nil }
+
+    func registration(for challenge: SignupPasskeyChallenge) async -> PasskeyRegistrationOutcome {
+        registrationsRequested.append(challenge)
+        guard holds else { return nextRegistration() }
+        return await withCheckedContinuation { pendingRegistration = $0 }
+    }
+
+    private func nextRegistration() -> PasskeyRegistrationOutcome {
+        registrationOutcomes.count > 1 ? registrationOutcomes.removeFirst() : registrationOutcomes[0]
+    }
 
     func assertion(for challenge: PasskeyChallenge) async -> PasskeyOutcome {
         requested.append(challenge)
@@ -68,11 +85,15 @@ final class ScriptedPasskeyAuthorizer: PasskeyAuthorizing {
         cancels += 1
         pending?.resume(returning: .cancelled)
         pending = nil
+        pendingRegistration?.resume(returning: .cancelled)
+        pendingRegistration = nil
     }
 
     func release() {
         pending?.resume(returning: next())
         pending = nil
+        pendingRegistration?.resume(returning: nextRegistration())
+        pendingRegistration = nil
     }
 
     func untilShowing() async {
