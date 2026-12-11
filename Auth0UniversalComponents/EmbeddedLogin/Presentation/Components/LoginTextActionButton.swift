@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A centred text action in the link colour, under a screen's main button, for a quieter way on (e.g. "Continue without
-/// password"). It sends a request, so while `isLoading` a spinner takes the place of the title and the button keeps its
+/// password"). No border or fill, but the main button's size and text: as tall, in the same style, so the two read as a
+/// pair. It sends a request, so while `isLoading` a gray spinner takes the place of the title and the button keeps its
 /// size.
 struct LoginTextActionButton: View {
     let title: String
@@ -27,13 +28,17 @@ struct LoginTextActionButton: View {
             if !isLoading { action() }
         } label: {
             Text(title)
-                .auth0TextStyle(theme.typography.bodySmall)
+                .auth0TextStyle(theme.typography.label)
                 .foregroundStyle(theme.colors.foreground.linkPrimary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .opacity(isLoading ? 0 : 1)
                 .overlay {
-                    if isLoading { Auth0Loader(tintColor: theme.colors.foreground.linkPrimary) }
+                    if isLoading { Auth0Loader(tintColor: theme.colors.text.regular) }
                 }
+                // The insets and height of `LoginPrimaryButton`, so the two match at every text size.
+                .padding(.vertical, theme.spacing.xs)
+                .padding(.horizontal, theme.spacing.xs)
                 .frame(maxWidth: .infinity, minHeight: theme.sizes.tapTarget)
                 .contentShape(Rectangle())
         }
