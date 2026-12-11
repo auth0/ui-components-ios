@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-/// "Continue with passkey" on the first screen: when it shows, what a tap does, and what each answer leaves on screen.
+/// "Continue with Passkey" on the first screen: when it shows, what a tap does, and what each answer leaves on screen.
 @Suite
 @MainActor
 struct LoginFlowCoordinatorPasskeyTests {
