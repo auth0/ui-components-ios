@@ -98,7 +98,7 @@ struct LoginRendererTests {
                 == .identifier(.password, alternatives: [.email, .phone], isFirst: true))
     }
 
-    /// "Continue with Password" opens the username's own screen, one level deeper than the first, so it pushes.
+    /// "Continue with Username" opens the username's own screen, one level deeper than the first, so it pushes.
     @Test func passwordAsAnotherWay_isItsOwnScreen_oneLevelDeeper() {
         let own = plan(.collectOTPIdentifier(.password), channels: [.email, .password])
         #expect(own == .identifier(.password, alternatives: [], isFirst: false))
@@ -110,7 +110,7 @@ struct LoginRendererTests {
 
     @Test func theUsernameWay_hasItsOwnWords() {
         #expect(LoginChannel.password.title == "Enter your username to get started")
-        #expect(LoginChannel.password.continueTitle == "Continue with Password")
+        #expect(LoginChannel.password.continueTitle == "Continue with Username")
     }
 
     @Test func aPlanCarriesTheAlternativeItsStepOffers() {
