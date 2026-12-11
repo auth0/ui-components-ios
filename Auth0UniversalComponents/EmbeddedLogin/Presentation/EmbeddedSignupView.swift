@@ -21,7 +21,7 @@ public struct EmbeddedSignupView: View {
     /// - Parameters:
     ///   - connection: Connection to authorize against. Required; `nil` shows the error screen.
     ///   - passkey: Whether the sign-up offers "Create a passkey" when the connection offers a passkey: the account is
-    ///     then created with the passkey, even when the connection requires it. It's offered when the connection
+    ///     then created with the passkey, even when the passkey is required. It's offered when the connection
     ///     collects no password, or after "Continue without password" when the password is optional; a required
     ///     password is never replaced, and an account gets one credential, never both. The default doesn't offer it;
     ///     pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
