@@ -13,19 +13,11 @@ public enum EmbeddedLoginSignup: Sendable, Equatable {
 /// Whether the login offers to sign in with a passkey, and sign-up to create one. Off unless the app turns it on: a
 /// passkey only works once the app is set up for it, which the SDK can't check.
 public enum EmbeddedLoginPasskey: Sendable, Equatable {
-<<<<<<< HEAD
-    /// "Continue with passkey" on the login's first screen, and "Create a passkey" at the end of a sign-up, when the
+    /// "Continue with Passkey" on the login's first screen, and "Create a passkey" at the end of a sign-up, when the
     /// tenant offers them and the OS supports passkeys (iOS 16.6, macOS 13.5, visionOS 1). Pass it once the app is set
     /// up: the tenant's custom domain as the app's `Domain`, the app's Team ID and bundle ID in the Auth0
     /// application's Device Settings, and an Associated Domains `webcredentials:` entry for the domain. Without them
     /// every passkey fails: see "Sign in with a Passkey" and "Sign up with a Passkey" in EXAMPLES.md.
-=======
-    /// "Continue with Passkey" on the first screen, when the tenant offers it and the OS supports passkeys (iOS 16.6,
-    /// macOS 13.5, visionOS 1). Pass it once the app is set up: the tenant's custom domain as the app's `Domain`, the
-    /// app's Team ID and bundle ID in the Auth0 application's Device Settings, and an Associated Domains
-    /// `webcredentials:` entry for the domain. Without them every passkey fails: see "Sign in with a Passkey" in
-    /// EXAMPLES.md.
->>>>>>> feat/passkey-signup-flow
     case offered
     /// No passkey button, and a passkey the server offers is never shown. The default.
     case hidden
@@ -74,14 +66,9 @@ public struct EmbeddedLoginView: View {
     ///     default follows the order the tenant lists them in.
     ///   - signup: Whether the first screen links to sign-up when the tenant offers it. The default does; pass
     ///     `.hidden` to keep the login to signing in. How the first screen looks is set with `embeddedEntry(_:)`.
-<<<<<<< HEAD
-    ///   - passkey: Whether the first screen offers "Continue with passkey", and the sign-up it opens "Create a
+    ///   - passkey: Whether the first screen offers "Continue with Passkey", and the sign-up it opens "Create a
     ///     passkey", when the tenant does. The default doesn't; pass `.offered` once the app is set up for passkeys
     ///     (see `EmbeddedLoginPasskey.offered`).
-=======
-    ///   - passkey: Whether the first screen offers "Continue with Passkey" when the tenant does. The default
-    ///     doesn't; pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
->>>>>>> feat/passkey-signup-flow
     ///   - mfa: Copy, screens and presentation for the MFA steps. The defaults need no configuration.
     ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of an
     ///     account the user just created from the "Sign up" link, so the app can say so on its next screen, for
