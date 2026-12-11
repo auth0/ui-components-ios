@@ -62,8 +62,8 @@ struct SignupPasskeyScreen: View {
                     .accessibilityHint("Creates your account with a passkey")
                 }
                 if canSkip {
-                    LoginSecondaryButton("Continue without a passkey", hint: "Creates your account without a passkey",
-                                         isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
+                    LoginTextActionButton("Continue without a passkey", hint: "Creates your account without a passkey",
+                                          isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
                         isSkipping = true
                         onContinueWithoutPasskey()
                     }

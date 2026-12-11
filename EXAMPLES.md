@@ -282,7 +282,7 @@ EmbeddedSignupView(connection: "Username-Password-Authentication", passkey: .off
 }
 ```
 
-`EmbeddedLoginView(passkey: .offered)` turns it on for the sign-up its "Sign up" link opens, too. The screen shows who the account is for and three reasons to use a passkey; **Create a passkey** opens the system sheet (Face ID, Touch ID, the device passcode, or a nearby device), and the account is created with it. The next sign-in is one tap on **Continue with passkey**. Each account gets one credential, a password or a passkey, never both:
+`EmbeddedLoginView(passkey: .offered)` turns it on for the sign-up its "Sign up" link opens, too. The screen shows who the account is for and three reasons to use a passkey; **Create a passkey** opens the system sheet (Face ID, Touch ID, the device passcode, or a nearby device), and the account is created with it. The next sign-in is one tap on **Continue with Passkey**. Each account gets one credential, a password or a passkey, never both:
 
 - **No password collected, passkey optional:** the passkey screen follows the last verified code. **Continue without a passkey** creates the account with neither.
 - **Password optional, passkey optional:** the **Create a password** screen comes first, as before. **Create account** creates it with the password; **Continue without password** leads to the passkey screen, where **Continue without a passkey** creates it with neither. Back from the passkey screen returns to the password.
@@ -391,7 +391,7 @@ EmbeddedLoginView(connection: "Username-Password-Authentication", passkey: .offe
 }
 ```
 
-When the tenant offers a passkey, the first screen then lists **Continue with passkey** first under **OR**, above the other ways. One tap shows the system passkey sheet (Face ID, Touch ID, the device passcode, or a passkey from a nearby device), and the user is signed in with nothing typed.
+When the tenant offers a passkey, the first screen then lists **Continue with Passkey** first under **OR**, above the other ways. One tap shows the system passkey sheet (Face ID, Touch ID, the device passcode, or a passkey from a nearby device), and the user is signed in with nothing typed.
 
 - **Closing the sheet** changes nothing: the first screen stays as it was, with no error.
 - **A passkey the server can't verify** shows "We couldn't log you in with your passkey. Try again or log in another way." at the end of the buttons under **OR**. The next tap uses the server's new challenge.
