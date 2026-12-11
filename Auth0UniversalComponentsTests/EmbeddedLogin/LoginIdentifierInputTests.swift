@@ -230,6 +230,15 @@ struct LoginIconAssetTests {
     func eachWaysIconAsset_isTheOneItNames(_ channel: LoginChannel) {
         #expect(UIImage(named: channel.iconAssetName, in: Auth0UniversalComponents.ResourceBundle.default,
                         with: nil) != nil, "no asset named \(channel.iconAssetName)")
+        #expect(UIImage(named: channel.continueWithAssetName, in: Auth0UniversalComponents.ResourceBundle.default,
+                        with: nil) != nil, "no asset named \(channel.continueWithAssetName)")
+    }
+
+    /// "Continue with Username" shows a person, a vector with a 16-point frame like the password icon.
+    @Test func theUsernameIcon_ships() throws {
+        let image = try #require(UIImage(named: "ic_username", in: Auth0UniversalComponents.ResourceBundle.default,
+                                         with: nil))
+        #expect(image.size == CGSize(width: 16, height: 16))
     }
 }
 #endif

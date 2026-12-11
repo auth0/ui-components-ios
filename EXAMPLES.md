@@ -342,7 +342,7 @@ When the connection offers a password, `EmbeddedLoginView` signs users in with i
         try session.store(credentials)
     }
     ```
-- **From a username.** If the server's first answer includes a username step, the first screen lists **Continue with Password** (or **Continue with Email**, **Continue with Phone**) below an **OR** divider, and that button opens a username screen followed by the password screen. With only a username offered, the first screen asks for it.
+- **From a username.** If the server's first answer includes a username step, the first screen lists **Continue with Username** (or **Continue with Email**, **Continue with Phone**) below an **OR** divider, and that button opens a username screen followed by the password screen. With only a username offered, the first screen asks for it.
 
 The same password screen serves both:
 
