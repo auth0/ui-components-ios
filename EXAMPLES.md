@@ -369,7 +369,7 @@ EmbeddedLoginView(connection: "Username-Password-Authentication", passkey: .offe
 }
 ```
 
-When the tenant offers a passkey, the first screen then lists **Continue with passkey** first under **OR**, above the other ways. One tap shows the system passkey sheet (Face ID, Touch ID, the device passcode, or a passkey from a nearby device), and the user is signed in with nothing typed.
+When the tenant offers a passkey, the first screen then lists **Continue with Passkey** first under **OR**, above the other ways. One tap shows the system passkey sheet (Face ID, Touch ID, the device passcode, or a passkey from a nearby device), and the user is signed in with nothing typed.
 
 - **Closing the sheet** changes nothing: the first screen stays as it was, with no error.
 - **A passkey the server can't verify** shows "We couldn't log you in with your passkey. Try again or log in another way." at the end of the buttons under **OR**. The next tap uses the server's new challenge.
