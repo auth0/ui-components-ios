@@ -1,6 +1,6 @@
 import Foundation
 
-// The part of the login coordinator for "Continue with passkey" on the first screen: a fresh challenge, the system
+// The part of the login coordinator for "Continue with Passkey" on the first screen: a fresh challenge, the system
 // sheet, then the server's answer. It never changes screen unless the user is signed in or the tenant asks for more.
 
 /// What the first screen's passkey button shows.

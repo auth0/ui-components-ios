@@ -8,13 +8,13 @@ struct LoginPasskeyOption: Equatable {
     var errorMessage: String?
 }
 
-/// "Continue with passkey". One tap shows the system passkey sheet. Its error is the screen's to place.
+/// "Continue with Passkey". One tap shows the system passkey sheet. Its error is the screen's to place.
 struct LoginPasskeyButton: View {
     let option: LoginPasskeyOption
     let isEnabled: Bool
     let action: () -> Void
 
-    static let title = "Continue with passkey"
+    static let title = "Continue with Passkey"
 
     /// The passkey symbol from the SDK's assets, in the button's text colour.
     static var icon: Image {
