@@ -1,5 +1,15 @@
 # Change Log
 
+## Unreleased
+
+**Added**
+
+- **Embedded sign-up with a passkey (opt-in).** With `EmbeddedSignupView(passkey: .offered)`, or `EmbeddedLoginView(passkey: .offered)` for the sign-up its "Sign up" link opens, a connection that offers a passkey gets a **Create a passkey** screen: who the account is for, three reasons to use one, **Create a passkey** (the system sheet) and **Continue without a passkey**. It follows the last verified code when the connection collects no password, or **Continue without password** when the password is optional; a required password is never replaced, and an account gets one credential, never both. A passkey that wasn't created (the sheet closed or couldn't run, or the server didn't take it) says so above the button, which reads **Try again**; after a lost connection the passkey isn't sent again and only going on without one stays. Needs the same setup as passkey sign-in. See "Sign up with a Passkey" in EXAMPLES.md.
+
+**Changed**
+
+- **A sign-up that requires a passkey** is now offered when the app passes `passkey: .offered`; with the default `.hidden` it is still treated as unavailable, and an optional passkey is still left out.
+
 ## [1.0.0-beta.7](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.7) (2026-12-08)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.6...1.0.0-beta.7)
 

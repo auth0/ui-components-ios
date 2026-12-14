@@ -10,8 +10,9 @@ struct SignupRoles: Equatable, Sendable {
     let optional: [SignupIdentifierKind]
     /// Whether the connection also collects a password, at the end.
     let password: SignupCredentialRequirement
-    /// Whether the connection offers a passkey instead of the password, at the end. Announced on every platform; only
-    /// the confirmation's offer says one can be created here.
+    /// Whether the connection offers a passkey at the end, as the account's one credential (never next to a password,
+    /// and never in place of a required one). Announced on every platform; only the confirmation's offer says one can
+    /// be created here.
     let passkey: SignupCredentialRequirement
 
     init(required: [SignupIdentifierKind], optional: [SignupIdentifierKind] = [],
