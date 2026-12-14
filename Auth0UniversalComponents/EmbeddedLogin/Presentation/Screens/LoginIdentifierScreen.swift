@@ -108,7 +108,7 @@ struct LoginIdentifierScreen: View {
     }
 
     private func alternativeButton(_ alternative: LoginChannel) -> some View {
-        LoginSecondaryButton(alternative.continueTitle, icon: alternative.continueIcon, isEnabled: !isBusy) {
+        LoginSecondaryButton(alternative.continueTitle, icon: alternative.continueWithIcon, isEnabled: !isBusy) {
             onChoose(alternative)
         }
     }
@@ -152,7 +152,7 @@ extension LoginChannel {
         switch self {
         case .email: return "Continue with Email"
         case .phone: return "Continue with Phone"
-        case .password: return "Continue with Password"
+        case .password: return "Continue with Username"
         }
     }
 
@@ -195,6 +195,20 @@ extension LoginChannel {
     /// That button's icon, in the button's text color. The button fits it to its icon size.
     var continueIcon: Image {
         Image(iconAssetName, bundle: ResourceBundle.default).renderingMode(.template)
+    }
+
+    /// The asset behind `continueWithIcon`. The username way's button opens the username screen, so it shows a person
+    /// rather than the password's key; the others show their own icon.
+    var continueWithAssetName: String {
+        switch self {
+        case .email, .phone: return iconAssetName
+        case .password: return "ic_username"
+        }
+    }
+
+    /// The first screen's "Continue with …" icon, in the button's text color.
+    var continueWithIcon: Image {
+        Image(continueWithAssetName, bundle: ResourceBundle.default).renderingMode(.template)
     }
 }
 
