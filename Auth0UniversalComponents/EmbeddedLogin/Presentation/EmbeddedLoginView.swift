@@ -13,7 +13,7 @@ public enum EmbeddedLoginSignup: Sendable, Equatable {
 /// Whether the login's first screen offers to sign in with a passkey. Off unless the app turns it on: a passkey only
 /// works once the app is set up for it, which the SDK can't check.
 public enum EmbeddedLoginPasskey: Sendable, Equatable {
-    /// "Continue with passkey" on the first screen, when the tenant offers it and the OS supports passkeys (iOS 16.6,
+    /// "Continue with Passkey" on the first screen, when the tenant offers it and the OS supports passkeys (iOS 16.6,
     /// macOS 13.5, visionOS 1). Pass it once the app is set up: the tenant's custom domain as the app's `Domain`, the
     /// app's Team ID and bundle ID in the Auth0 application's Device Settings, and an Associated Domains
     /// `webcredentials:` entry for the domain. Without them every passkey fails: see "Sign in with a Passkey" in
@@ -66,7 +66,7 @@ public struct EmbeddedLoginView: View {
     ///     default follows the order the tenant lists them in.
     ///   - signup: Whether the first screen links to sign-up when the tenant offers it. The default does; pass
     ///     `.hidden` to keep the login to signing in. How the first screen looks is set with `embeddedEntry(_:)`.
-    ///   - passkey: Whether the first screen offers "Continue with passkey" when the tenant does. The default
+    ///   - passkey: Whether the first screen offers "Continue with Passkey" when the tenant does. The default
     ///     doesn't; pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
     ///   - mfa: Copy, screens and presentation for the MFA steps. The defaults need no configuration.
     ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of an

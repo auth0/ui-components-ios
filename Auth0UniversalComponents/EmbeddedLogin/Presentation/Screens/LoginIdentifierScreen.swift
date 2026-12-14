@@ -16,7 +16,7 @@ struct LoginIdentifierScreen: View {
     /// The way to the other flow, under Continue. `nil` offers none.
     let accountLink: LoginAccountLink?
     let onAccountLink: () -> Void
-    /// "Continue with passkey", first under "OR", with its error at the end of the buttons; `nil` offers none.
+    /// "Continue with Passkey", first under "OR", with its error at the end of the buttons; `nil` offers none.
     let passkey: LoginPasskeyOption?
     let onPasskey: () -> Void
 
