@@ -1,6 +1,7 @@
 # Change Log
 
-## Unreleased
+## [1.0.0-beta.8](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.8) (2026-12-14)
+[Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.7...1.0.0-beta.8)
 
 **Added**
 
@@ -8,7 +9,12 @@
 
 **Changed**
 
+- **"Continue with Username" on the first screen.** The first screen's button for signing in with a username now reads **Continue with Username** instead of **Continue with Password**, because the screen it opens asks for a username, and it shows a person icon instead of the password's key. Only that button changes: **Continue with a password** on the code screens keeps the key.
 - **A sign-up that requires a passkey** is now offered when the app passes `passkey: .offered`; with the default `.hidden` it is still treated as unavailable, and an optional passkey is still left out.
+
+**Pull requests**
+- Embedded sign-up with a passkey (opt-in) [\#134](https://github.com/auth0/ui-components-ios/pull/134), [\#135](https://github.com/auth0/ui-components-ios/pull/135), [\#137](https://github.com/auth0/ui-components-ios/pull/137), [\#138](https://github.com/auth0/ui-components-ios/pull/138) ([Sudhanshu96](https://github.com/Sudhanshu96))
+- Embedded Login: Continue with Username on the first screen [\#139](https://github.com/auth0/ui-components-ios/pull/139) ([gokul-bvb](https://github.com/gokul-bvb))
 
 ## [1.0.0-beta.7](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.7) (2026-12-08)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.6...1.0.0-beta.7)
