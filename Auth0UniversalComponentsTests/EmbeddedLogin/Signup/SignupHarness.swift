@@ -179,4 +179,9 @@ final class SuspendableSignupInteractor: SignupInteracting {
         await hold(.confirm)
         try await base.confirm(password: password)
     }
+
+    func confirm(passkey: PasskeyRegistration) async throws -> SignupMenu? {
+        await hold(.confirm)
+        return try await base.confirm(passkey: passkey)
+    }
 }

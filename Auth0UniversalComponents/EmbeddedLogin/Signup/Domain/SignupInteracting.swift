@@ -15,6 +15,11 @@ protocol SignupInteracting {
     /// goes on without an optional one). The credentials are already with the app when it returns, and the app has
     /// been told an account was created.
     func confirm(password: String?) async throws
+    /// Creates the account with the passkey the device created, instead of a password. Returns `nil` once it exists
+    /// (the credentials are with the app, which has been told an account was created), or the server's new menu when
+    /// it didn't accept the passkey: a new offer, or none. Throws `SignupFailure.passkeyNotCreated` when nothing was
+    /// sent, and `.passkeyUnavailable` when no answer came.
+    func confirm(passkey: PasskeyRegistration) async throws -> SignupMenu?
 }
 
 /// The connection offers no sign-up this flow can finish.

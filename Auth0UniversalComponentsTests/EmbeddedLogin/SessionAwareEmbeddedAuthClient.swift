@@ -75,6 +75,10 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
         try await run { try await scripted.verifyPasskey(assertion) }
     }
 
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials {
+        try await run { try await scripted.confirmSignup(passkey: passkey) }
+    }
+
     /// A call needs a session; a failure that isn't a continuation or a network error ends it. A call refused for want
     /// of a session never reaches the script.
     private func run<T>(_ call: () async throws -> T) async throws -> T {

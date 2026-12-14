@@ -70,6 +70,7 @@ final class GatedEmbeddedAuthClient: EmbeddedAuthClient {
     func signup() async throws { throw Fix.noActiveSession }
     func confirmSignup(password: String?) async throws -> Credentials { throw Fix.noActiveSession }
     func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials { throw Fix.noActiveSession }
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials { throw Fix.noActiveSession }
 
     private func begin(_ call: Call) {
         calls.append(call)

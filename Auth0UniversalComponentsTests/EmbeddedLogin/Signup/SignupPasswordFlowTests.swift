@@ -149,13 +149,13 @@ import Testing
 
     @Test func theOffer_saysWhetherAPasswordFollows() {
         let identifiers = [SignupIdentifier(type: .email, isRequired: true)]
-        func password(_ requirement: CredentialRequirement) -> SignupPasswordRequirement? {
+        func password(_ requirement: CredentialRequirement) -> SignupCredentialRequirement? {
             SignupOffer(in: [.signup(identifiers: identifiers, passwordRequirement: requirement,
                                      passkeyRequirement: .none)])?.roles.password
         }
         #expect(password(.required) == .required)
         #expect(password(.optional) == .optional)
-        #expect(password(.none) == SignupPasswordRequirement.none)
+        #expect(password(.none) == SignupCredentialRequirement.none)
     }
 
     @Test func theConfirmation_carriesTheRules() {
