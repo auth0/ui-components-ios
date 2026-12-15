@@ -50,6 +50,7 @@ ui-components-ios/
 │   │   ├── Factors/RecoveryCode/       # Recovery code: check it, then save the new one: state machine, session, model, screen, transport protocol
 │   │   ├── Factors/EmailCode/          # Emailed code: its own model, words and screen over the PhoneCode engine (one seam file, `EmailCodeEngine.swift`)
 │   │   └── Factors/Totp/               # Authenticator app code: state machine, session, model, screen, transport protocol (nothing is sent first)
+│   ├── BottomSheet/                    # The one bottom sheet (`Auth0BottomSheet`, `.auth0BottomSheet`): fits its content, rules in `BottomSheetBehavior`; knows no flow, factor or Auth0, and holds no words
 │   ├── Toast/                          # The one toast (`Auth0ToastView`, `.auth0Toast`, `Auth0ToastStyle`), used by Embedded flows and My Account: behaviour rules, presenter (timing, announcement, dismissal), modifier
 │   ├── Core/Utils/                     # Shared utilities
 │   │   ├── OTPTextField.swift          # OTP code input component
@@ -565,6 +566,39 @@ Reusable components in `Core/Utils/`:
 - **ErrorScreen** - Standardized error display with retry
 - **NavigationStore** - Navigation state management
 - **Auth0UIComponentError** - Unified error types
+
+### Bottom sheet
+
+There is one bottom sheet: `Auth0BottomSheet` (the inside) and `.auth0BottomSheet(isPresented:isDismissLocked:onDismiss:content:)` (the presentation) in `BottomSheet/`. It is internal. Don't write a second one.
+
+**Put one together** by choosing the initializer that has the parts you need, and presenting it:
+
+```swift
+.auth0BottomSheet(isPresented: $isOpen, isDismissLocked: isSending) {
+    // A form: close button, content that scrolls, a button pinned at the bottom.
+    Auth0BottomSheet(title: Text(words.title), subtitle: Text(words.subtitle), closeLabel: Text(words.close),
+                     isCloseDisabled: isSending, onClose: { isOpen = false }) {
+        phoneField
+    } footer: {
+        LoginPrimaryButton(words.send, isLoading: isSending) { send() }
+    }
+}
+
+.auth0BottomSheet(isPresented: $isOpen) {
+    // A list of choices: no close button (swiping down dismisses it), no footer.
+    Auth0BottomSheet(title: Text(words.title)) {
+        Auth0BottomSheetOptions(rows)      // [Auth0BottomSheetOption]: icon, title, subtitle, isEnabled, action
+    }
+}
+```
+
+- **Parts are optional:** the close button (use the `closeLabel:` initializers), the footer (leave `footer:` out), the title and subtitle (`title:` can be left out in the no-close initializers). `Auth0BottomSheetOptions` draws the rows and a divider between them; a row that can't be used right now is `isEnabled: false`, so it stays, dimmed.
+- **The system's own sheet** with detents: it is as tall as its content (`BottomSheetBehavior.layout`), takes the full height when the content needs more (the body scrolls, the footer stays pinned), and grows to the full height while the keyboard is up. On macOS and visionOS the system shows its standard sheet.
+- **It holds no words and knows no flow, factor or Auth0.** The caller passes every piece of text as `Text`. `ArchitectureTests` fails the build if the folder names a flow or MFA type, or writes a literal (the previews file is the one exception).
+- **While a request runs, pass `isDismissLocked: true` and `isCloseDisabled: true`:** dragging down, tapping outside and the close button then do nothing. Show progress on the footer button, as on every Embedded screen.
+- **A tapped option closes the sheet first, then acts:** set the binding to `false` in the option's `action`, then do what the row means. Opening or closing the sheet never sends anything.
+- **Look comes from the theme** (`spacing`, `sizes`, `typography`, `colors`, `radius`); no sizes or colours are written in the views. A constant that is a rule (`lockedOpacity`, the touch target) lives in `BottomSheetBehavior`.
+- **Rules change in `BottomSheetBehavior` with a test**, not in the view. `BottomSheetCompositionTests` keeps every initializer in use.
 
 ### Toasts
 

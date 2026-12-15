@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+**Added**
+
+- **An internal bottom sheet for multi-factor set-up.** `Auth0BottomSheet`, `.auth0BottomSheet(isPresented:)` and `Auth0BottomSheetOptions` are the one sheet the SDK's own screens will use: it is as tall as its content (full height, with a scrolling body and a pinned footer, when the content needs more), grows with the keyboard, can't be dismissed while a request runs, and takes every word from its caller. It comes with an optional close button, an optional footer, and a list of choices with dividers. It is internal and nothing uses it yet, so **apps see no change**.
+
 ## [1.0.0-beta.8](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.8) (2026-12-14)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.7...1.0.0-beta.8)
 
