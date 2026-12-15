@@ -105,10 +105,10 @@ extension SignupFailure {
         recovering ? "The code expired. Send a new one to continue." : "This code has expired. Please start again."
     }
 
-    /// Reads the server's answer, and nil when the sign-up goes on. Auth0.swift has no reason of its own for
-    /// `invalid_email` or `invalid_phone` (they come as a plain continuation, or in words such as "Invalid phone
-    /// format.") or for `too_many_resend_attempts` (it is folded into `accessDenied`): `error_description` is the only
-    /// thing that tells them apart, and it is read here and nowhere else.
+    /// Reads the server's answer, and nil when the sign-up goes on. `invalid_phone` and `too_many_resend_attempts` have
+    /// reasons of their own since Auth0.swift 4.0.0-beta.6. `invalid_email` still comes as a plain continuation, or in
+    /// words such as "Invalid email format.", so `error_description` is what tells that one apart, and it is read here
+    /// and nowhere else.
     init?(_ error: EmbeddedAuthError) {
         let description = error.info["error_description"] as? String
         guard let failure = Self.fixable(error.reason, description) ?? Self.ending(error.reason, description) else {
@@ -126,6 +126,8 @@ extension SignupFailure {
         case (.insufficientAuthorization(.invalidCode, _), _),
              (.insufficientAuthorization(.invalidIdentifierOrCode, _), _):
             return .invalidCode
+        // Since Auth0.swift 4.0.0-beta.6 the server's `invalid_phone` is a reason of its own.
+        case (.insufficientAuthorization(.invalidPhone, _), _): return .invalidPhone
         case (.insufficientAuthorization(.invalidPassword, _), _): return .invalidPassword
         case (.insufficientAuthorization(.passwordRequired, _), _): return .passwordRequired
         case (.insufficientAuthorization(.passwordNotAccepted, _), _): return .passwordNotAccepted
@@ -141,6 +143,8 @@ extension SignupFailure {
         case (.tooManyAttempts, _), (.tooManyLogins, _): return .tooManyAttempts
         case (.tooManyWrongOtpAttempts, _): return .tooManyWrongCodes
         case (.challengeExpired, _): return .codeExpired
+        // A reason of its own since Auth0.swift 4.0.0-beta.6; before, it was folded into `accessDenied`.
+        case (.tooManyResendAttempts, _): return .tooManyCodesRequested
         case (.accessDenied, "too_many_resend_attempts"?): return .tooManyCodesRequested
         case (.passwordLeaked, _): return .passwordLeaked
         case (.accessDenied, _): return .denied

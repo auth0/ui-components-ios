@@ -67,9 +67,9 @@ enum EmbeddedMfaErrors {
         case .challengeExpired: return .tokenExpired
         case .sessionExpired, .noActiveSession: return .tokenInvalid
         case .noEligibleFactors: return .noEligibleFactors
-        case .tooManyWrongOtpAttempts, .tooManyAttempts, .tooManyLogins: return .tooManyAttempts
+        case .tooManyWrongOtpAttempts, .tooManyResendAttempts, .tooManyAttempts, .tooManyLogins: return .tooManyAttempts
         case .insufficientAuthorization, .accessDenied, .consentRequired, .invalidRequest, .ipBlocked, .unknown,
-             .passwordLeaked, .noNextSteps, .invalidInput:
+             .passwordLeaked, .noNextSteps, .invalidInput, .tooManyAuthenticators:
             return .unexpected(error.displayMessage)
         @unknown default:
             return .unexpected(error.displayMessage)

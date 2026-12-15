@@ -18,6 +18,8 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         case verifyOob
         case verifyRecoveryCode(code: String)
         case confirmRecoveryCode
+        case enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod)
+        case enrollRecoveryCode
         case signup
         case confirmSignup
         case verifyPasskey
@@ -36,6 +38,8 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     var verifyOobResults: [Result<Credentials, Error>] = []
     var verifyRecoveryCodeResults: [Error?] = []
     var confirmRecoveryCodeResults: [Result<Credentials, Error>] = []
+    var enrollPhoneResults: [Error?] = []
+    var enrollRecoveryCodeResults: [Error?] = []
     var signupResults: [Error?] = []
     var confirmSignupResults: [Result<Credentials, Error>] = []
     var verifyPasskeyResults: [Result<Credentials, Error>] = []
@@ -93,6 +97,16 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     func confirmRecoveryCode() async throws -> Credentials {
         calls.append(.confirmRecoveryCode)
         return try (confirmRecoveryCodeResults.popFirst() ?? .success(Credentials())).get()
+    }
+
+    func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws {
+        calls.append(.enrollPhone(phone, deliveryMethod: deliveryMethod))
+        if let error = enrollPhoneResults.popFirst() ?? nil { throw error }
+    }
+
+    func enrollRecoveryCode() async throws {
+        calls.append(.enrollRecoveryCode)
+        if let error = enrollRecoveryCodeResults.popFirst() ?? nil { throw error }
     }
 
     func signup() async throws {

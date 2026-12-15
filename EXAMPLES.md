@@ -121,7 +121,7 @@ The `MyAccountAuthMethodsView` component allows users to:
   - Email
   - SMS
   - Recovery codes
-  - Passkeys (FIDO2/WebAuthn) - Requires iOS 16.6+, macOS 13.5+, visionOS 1.0+
+  - Passkeys (FIDO2/WebAuthn) - Requires iOS 17.0+, macOS 14.0+, visionOS 1.0+ (the SDK's own minimum)
 - **Enroll in new authentication methods** - Add additional authentication factors
 - **Delete authentication methods** - Remove enrolled authenticators
 - **Manage recovery codes** - Generate and manage backup codes for account recovery
@@ -292,7 +292,7 @@ EmbeddedSignupView(connection: "Username-Password-Authentication", passkey: .off
 - Only the tapped action spins while the sheet is up and while the passkey is sent.
 - A passkey that wasn't accepted stays in the user's keychain: apps can't delete one. The SDK stores nothing.
 
-Without `passkey: .offered` (the default is `.hidden`), sign-up works as before: the server may still offer a passkey (there's no capability to stop it), and the SDK leaves it out, so the account is created without one. A connection that *requires* a passkey then shows "Sign-up isn't available". Passkey sign-up needs iOS 16.6, macOS 13.5 or visionOS 1; on an older OS the offer is left out.
+Without `passkey: .offered` (the default is `.hidden`), sign-up works as before: the server may still offer a passkey (there's no capability to stop it), and the SDK leaves it out, so the account is created without one. A connection that *requires* a passkey then shows "Sign-up isn't available".
 
 ### Say "Account created" on Your Next Screen
 
@@ -402,16 +402,15 @@ When the tenant offers a passkey, the first screen then lists **Continue with Pa
 
 Without `passkey: .offered` (the default is `.hidden`), there's no button, and the login doesn't tell the server it can use a passkey.
 
-The button shows only when all of these are true, so check them if it doesn't appear. Set up 3 to 6 before you pass `.offered`: without them every passkey fails with error 1004, so the button would fail on every tap.
+The button shows only when all of these are true, so check them if it doesn't appear. Set up 2 to 5 before you pass `.offered`: without them every passkey fails with error 1004, so the button would fail on every tap.
 
 1. **You passed `passkey: .offered`.**
-2. **The OS supports passkey sign-in:** iOS 16.6, macOS 13.5 or visionOS 1. Before that, the login doesn't advertise passkeys.
-3. **The tenant has a custom domain**, and your app uses it as the `Domain` in `Auth0.plist`. Passkeys belong to a domain (the relying party), and the server never offers one on `*.auth0.com`.
-4. **Passkeys are on** for the database connection, with the tenant's passkey policy set.
-5. **The Auth0 application** has your app's Team ID and bundle ID in **Settings → Advanced Settings → Device Settings**, and the **Passkey** grant type. Auth0 then serves `https://<custom domain>/.well-known/apple-app-site-association` listing `<TeamID>.<BundleID>` under `webcredentials` (the IDs are matched exactly, case included).
-6. **Your app's Associated Domains** entitlement has `webcredentials:<custom domain>`. In Debug builds, add `?mode=developer` so the device reads the file straight from your domain instead of Apple's cache (it needs Developer Mode on the device); leave it out of Release builds.
+2. **The tenant has a custom domain**, and your app uses it as the `Domain` in `Auth0.plist`. Passkeys belong to a domain (the relying party), and the server never offers one on `*.auth0.com`.
+3. **Passkeys are on** for the database connection, with the tenant's passkey policy set.
+4. **The Auth0 application** has your app's Team ID and bundle ID in **Settings → Advanced Settings → Device Settings**, and the **Passkey** grant type. Auth0 then serves `https://<custom domain>/.well-known/apple-app-site-association` listing `<TeamID>.<BundleID>` under `webcredentials` (the IDs are matched exactly, case included).
+5. **Your app's Associated Domains** entitlement has `webcredentials:<custom domain>`. In Debug builds, add `?mode=developer` so the device reads the file straight from your domain instead of Apple's cache (it needs Developer Mode on the device); leave it out of Release builds.
 
-If the sheet fails with `ASAuthorizationError` 1004, the app isn't associated with the domain: one of 3, 5 or 6 is missing. DEBUG builds print a hint to the console, naming the setup to check and never the challenge or the passkey. Test on a real device signed into iCloud with Keychain on. The SDK stores nothing: the passkey stays in the user's keychain, and the credentials go to `onAuthenticated`.
+If the sheet fails with `ASAuthorizationError` 1004, the app isn't associated with the domain: one of 2, 4 or 5 is missing. DEBUG builds print a hint to the console, naming the setup to check and never the challenge or the passkey. Test on a real device signed into iCloud with Keychain on. The SDK stores nothing: the passkey stays in the user's keychain, and the credentials go to `onAuthenticated`.
 
 ### Multi-Factor Authentication
 

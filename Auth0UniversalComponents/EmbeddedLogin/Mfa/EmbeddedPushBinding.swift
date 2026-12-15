@@ -80,14 +80,16 @@ final class EmbeddedPushTransport: PushTransport {
         case .none: return .anotherFactor(menu(nextActions))
         // No code, password or passkey is sent to a push check.
         case .invalidCode, .invalidIdentifierOrCode, .invalidIdentifierOrPassword, .passwordRequired,
-             .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
+             .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed,
+             .invalidPhone, .tooManyRequests, .enrollmentExpired, .validationError, .customFieldsMaxSizeExceeded,
+             .passwordLeaked:
             throw MfaError.unexpected(nil)
         @unknown default: throw MfaError.unexpected(nil)
         }
     }
 
     private static func pollInterval(in nextActions: [NextAction]) -> Int? {
-        for case let .verifyOob(pollInMs) in nextActions { return pollInMs }
+        for case let .verifyOob(pollInMs, _) in nextActions { return pollInMs }
         return nil
     }
 

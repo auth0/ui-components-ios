@@ -25,7 +25,7 @@ This library provides ready-to-use UI components for multi-factor authentication
 - 📧 **Email OTP** - Email-based verification, and its code as a step when signing in with Embedded Login
 - 🔑 **Recovery Codes** - Backup authentication codes for account recovery, enrolled in My Account and usable as a step when signing in with Embedded Login
 - 🔓 **Embedded Login (beta)** - Native email or SMS one-time-code sign-in, or a password, or a passkey (opt-in, `passkey: .offered`), with `EmbeddedLoginView`, and sign-up with an email, a phone number, or both, and a password or a passkey (opt-in) when the connection collects one, with `EmbeddedSignupView`; the logo, layout and words of the entry screen follow your theme and can be replaced. Every embedded sign-in and sign-up uses PKCE, with nothing to configure. When the tenant asks for more, multi-factor steps run in place: Guardian push, the code from an authenticator app, SMS, voice and email codes, and recovery codes. See [Examples](EXAMPLES.md#embedded-login)
-- 🔐 **Passkeys** - Passwordless authentication using FIDO2/WebAuthn standards: enroll a passkey in My Account, create one at Embedded sign-up, and sign in with it in Embedded Login (Requires iOS 16.6+, macOS 13.5+, visionOS 1.0+)
+- 🔐 **Passkeys** - Passwordless authentication using FIDO2/WebAuthn standards: enroll a passkey in My Account, create one at Embedded sign-up, and sign in with it in Embedded Login (Requires iOS 17.0+, macOS 14.0+, visionOS 1.0+)
 - ✨ **Skeleton shimmer loading** - Card screens show animated, theme-aware skeleton placeholders while data loads (light/dark mode, Reduce Motion aware)
 
 All components are built on top of the [Auth0 Swift SDK](https://github.com/auth0/Auth0.swift) and integrate with Auth0's My Account APIs.
@@ -38,7 +38,7 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 ### Requirements
 
-- iOS 16.0+
+- iOS 17.0+
 - macOS 14.0+
 - visionOS 1.0+
 - Swift 6.0+

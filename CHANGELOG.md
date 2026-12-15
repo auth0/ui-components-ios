@@ -1,5 +1,18 @@
 # Change Log
 
+## Unreleased
+
+**⚠️ Breaking** (beta)
+
+- **Auth0.swift 4.0.0-beta.6, and a higher minimum OS.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.6`, up from `4.0.0-beta.5`. Auth0.swift 4.0.0-beta.6 itself requires **iOS 17 and macOS 14**, so this SDK's minimum goes from iOS 16 / macOS 13 to **iOS 17.0 / macOS 14.0** (visionOS stays 1.0). Carthage users must rebuild every platform slice: `carthage update --use-xcframeworks --platform iOS,macOS,visionOS`. The SDK pins exactly this beta because the Embedded Auth API still changes between betas.
+
+**Changed**
+
+- **Sign-up reads two answers by their own reason.** Auth0.swift 4.0.0-beta.6 reports `invalid_phone` and `too_many_resend_attempts` as reasons of their own instead of leaving them in the error text. A number the server refuses still comes back to the form with "Please enter a valid phone number", and too many codes requested still ends the sign-up as before.
+- **The push approval reads the new `verifyOob(pollInMs:uri:)` shape.** No change for apps.
+- **The Embedded client can set up a phone and a recovery code.** `enrollPhone` and `enrollRecoveryCode` are added behind the SDK's own client protocol, with tests over the real Auth0.swift client. Nothing in the UI uses them yet, so apps see no change.
+- **Docs:** the iOS 16.6 / macOS 13.5 passkey notes in the README and EXAMPLES no longer apply, since the SDK's minimum is above them, and the list of what to check when the passkey button doesn't show is one shorter.
+
 ## [1.0.0-beta.8](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.8) (2026-12-14)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.7...1.0.0-beta.8)
 
