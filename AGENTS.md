@@ -100,7 +100,7 @@ State   Published   Protocol
 ### Dependencies
 
 This SDK depends on:
-- **[Auth0.swift](https://github.com/auth0/Auth0.swift)** - Core Auth0 authentication. Pinned **exactly** (now `4.0.0-beta.6`, which needs iOS 17 / macOS 14) in `Package.swift`, `Cartfile` and `Cartfile.resolved`: the Embedded Auth API still changes between betas, so the three move together and Carthage is rebuilt on every platform.
+- **[Auth0.swift](https://github.com/auth0/Auth0.swift)** - Core Auth0 authentication. Pinned **exactly** (now `4.0.0-beta.6`, which needs iOS 17 / macOS 14) in `Package.swift`, `Cartfile` and `Cartfile.resolved` (which also lists the exact SimpleKeychain and JWTDecode.swift versions that release requires): the Embedded Auth API still changes between betas, so the three move together and Carthage is rebuilt on every platform.
 - **SimpleKeychain** - Secure credential storage
 - **JWTDecode.swift** - JWT token parsing
 

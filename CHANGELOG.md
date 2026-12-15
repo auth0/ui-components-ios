@@ -4,7 +4,7 @@
 
 **⚠️ Breaking** (beta)
 
-- **Auth0.swift 4.0.0-beta.6, and a higher minimum OS.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.6`, up from `4.0.0-beta.5`. Auth0.swift 4.0.0-beta.6 itself requires **iOS 17 and macOS 14**, so this SDK's minimum goes from iOS 16 / macOS 13 to **iOS 17.0 / macOS 14.0** (visionOS stays 1.0). Carthage users must rebuild every platform slice: `carthage update --use-xcframeworks --platform iOS,macOS,visionOS`. The SDK pins exactly this beta because the Embedded Auth API still changes between betas.
+- **Auth0.swift 4.0.0-beta.6, and a higher minimum OS.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.6`, up from `4.0.0-beta.5`. Auth0.swift 4.0.0-beta.6 itself requires **iOS 17 and macOS 14**, so this SDK's minimum goes from iOS 16 / macOS 13 to **iOS 17.0 / macOS 14.0** (visionOS stays 1.0). Carthage users must rebuild every platform slice: `carthage update --use-xcframeworks --platform iOS,macOS,visionOS`. The SDK pins exactly this beta because the Embedded Auth API still changes between betas. `Cartfile.resolved` also moves SimpleKeychain to `1.4.0` and JWTDecode.swift to `4.1.0`, the versions Auth0.swift beta.6 requires; they raised their own minimums to iOS 17 and macOS 14, which is why Auth0.swift, and so this SDK, cannot stay lower.
 
 **Changed**
 
