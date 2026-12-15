@@ -15,6 +15,9 @@ enum SignupStep: Equatable {
     case collectCode(SignupCodeStep)
     /// Every identifier is verified and the connection collects a password: the last step before the account.
     case collectPassword(SignupPasswordStep)
+    /// Every identifier is verified and the connection offers a passkey, with no password or after an optional one was
+    /// left out: the last step before the account.
+    case createPasskey(SignupPasskeyStep)
     case authenticated
     /// The connection offers no sign-up this flow can finish.
     case unavailable
@@ -91,6 +94,18 @@ struct SignupPasswordStep: Equatable {
     }
 }
 
+/// The passkey step: after the last identifier when the connection collects no password, or after "Continue without
+/// password" when the password is optional.
+struct SignupPasskeyStep: Equatable {
+    /// The offer to answer; `nil` once there's none left, when only going on without one is.
+    var passkey: SignupPasskeyChallenge?
+    let account: SignupIdentifierValue
+    /// The connection requires a passkey: there's no going on without one.
+    let isRequired: Bool
+    /// The optional password screen this one followed, which Back returns to; `nil` when there was none.
+    var afterPassword: SignupPasswordStep?
+}
+
 /// What the screens send back.
 enum SignupEvent: Equatable {
     case start
@@ -108,5 +123,10 @@ enum SignupEvent: Equatable {
     case submitPassword(String)
     /// "Continue without password": the password is optional, and the account is created without one.
     case continueWithoutPassword
+    /// "Create a passkey", or "Try again" after one wasn't created: the system sheet creates one, and the account is
+    /// created with it.
+    case createPasskey
+    /// "Continue without a passkey": the account is created with neither a password nor a passkey.
+    case continueWithoutPasskey
     case retry
 }

@@ -23,6 +23,9 @@ protocol EmbeddedAuthClient {
     /// Signs the user in with the passkey they picked, answering the server's offer. Credentials, or a continuation
     /// when the tenant asks for more. Before iOS 16.6 and macOS 13.5 there is no passkey sign-in: it throws.
     func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials
+    /// Creates the account with the passkey the device just created, instead of a password, and exchanges the code for
+    /// credentials. Before iOS 16.6 and macOS 13.5 there is no passkey sign-up: it throws.
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials
 }
 
 struct LiveEmbeddedAuthClient: EmbeddedAuthClient {
@@ -93,6 +96,28 @@ struct LiveEmbeddedAuthClient: EmbeddedAuthClient {
             throw Auth0EmbeddedAuthError.requestFailed(message: nil)
         }
         return try await auth.verifyPasskey(SubmittedPasskey(assertion)).start()
+    }
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials {
+        guard #available(iOS 16.6, macOS 13.5, visionOS 1.0, *) else {
+            throw Auth0EmbeddedAuthError.requestFailed(message: nil)
+        }
+        return try await auth.confirmSignup(passkey: CreatedPasskey(passkey)).start()
+    }
+}
+
+/// The passkey the device created for a new account, in the shape Auth0.swift sends.
+@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
+private struct CreatedPasskey: SignupPasskey {
+    let credentialID: Data
+    let attachment: ASAuthorizationPublicKeyCredentialAttachment
+    let rawClientDataJSON: Data
+    let rawAttestationObject: Data?
+
+    init(_ registration: PasskeyRegistration) {
+        credentialID = registration.credentialID
+        attachment = registration.attachment == .platform ? .platform : .crossPlatform
+        rawClientDataJSON = registration.clientDataJSON
+        rawAttestationObject = registration.attestationObject
     }
 }
 

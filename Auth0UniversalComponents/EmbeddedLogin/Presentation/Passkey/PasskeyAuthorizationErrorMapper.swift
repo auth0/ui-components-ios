@@ -14,14 +14,14 @@ enum PasskeyAuthorizationErrorMapper {
         guard let error = error as? ASAuthorizationError else { return nil }
         switch error.code {
         case .failed:
-            return "Passkey sign-in failed (ASAuthorizationError 1004): the app isn't associated with the passkey's "
+            return "The passkey sheet failed (ASAuthorizationError 1004): the app isn't associated with the passkey's "
                 + "domain. Check the webcredentials:<domain> Associated Domains entitlement, the app's Team ID and "
                 + "bundle ID in the Auth0 application's Device Settings, and that "
                 + "https://<domain>/.well-known/apple-app-site-association lists them."
         case .canceled:
             return nil
         default:
-            return "Passkey sign-in failed (ASAuthorizationError \(error.code.rawValue))."
+            return "The passkey sheet failed (ASAuthorizationError \(error.code.rawValue))."
         }
     }
 }

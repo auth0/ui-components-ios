@@ -3,6 +3,9 @@ import SwiftUI
 /// Full-width primary button with an in-place loader. It grows with large text instead of clipping its title.
 public struct LoginPrimaryButton: View {
     let title: String
+    /// Decorative, before the title (e.g. the passkey symbol): VoiceOver reads only the title. Drawn in the title's
+    /// colour, as tall as `LoginSecondaryButton`'s icons.
+    let icon: Image?
     let isLoading: Bool
     let isEnabled: Bool
     let action: () -> Void
@@ -10,7 +13,13 @@ public struct LoginPrimaryButton: View {
     @Environment(\.auth0Theme) private var theme
 
     public init(_ title: String, isLoading: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.init(title, icon: nil, isLoading: isLoading, isEnabled: isEnabled, action: action)
+    }
+
+    init(_ title: String, icon: Image?, isLoading: Bool = false, isEnabled: Bool = true,
+         action: @escaping () -> Void) {
         self.title = title
+        self.icon = icon
         self.isLoading = isLoading
         self.isEnabled = isEnabled
         self.action = action
@@ -23,15 +32,25 @@ public struct LoginPrimaryButton: View {
         } label: {
             // The title always sizes the button, hidden while loading; the loader sits over it, so the button keeps
             // its size when the loader appears.
-            Text(title)
-                .auth0TextStyle(theme.typography.label)
-                .foregroundStyle(theme.colors.text.onPrimary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .opacity(isLoading ? 0 : 1)
-                .overlay {
-                    if isLoading { Auth0Loader(tintColor: theme.colors.text.onPrimary) }
+            HStack(spacing: theme.spacing.xs) {
+                if let icon {
+                    icon
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: LoginSecondaryButton.iconHeight)
+                        .accessibilityHidden(true)
                 }
+                Text(title)
+                    .auth0TextStyle(theme.typography.label)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(theme.colors.text.onPrimary)
+            .opacity(isLoading ? 0 : 1)
+            .overlay {
+                if isLoading { Auth0Loader(tintColor: theme.colors.text.onPrimary) }
+            }
             // At least a tap target tall, and taller when large text wraps the title, so it never spills out.
             .padding(.vertical, theme.spacing.xs)
             .padding(.horizontal, theme.spacing.xs)

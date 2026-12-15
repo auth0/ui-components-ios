@@ -21,6 +21,7 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         case signup
         case confirmSignup
         case verifyPasskey
+        case confirmSignupWithPasskey
     }
 
     private(set) var calls: [Call] = []
@@ -38,6 +39,9 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     var signupResults: [Error?] = []
     var confirmSignupResults: [Result<Credentials, Error>] = []
     var verifyPasskeyResults: [Result<Credentials, Error>] = []
+    var confirmSignupPasskeyResults: [Result<Credentials, Error>] = []
+    /// What each `confirmSignup(passkey:)` sent, in order.
+    private(set) var confirmedPasskeys: [PasskeyRegistration] = []
     /// What each `confirmSignup(password:)` sent, in order; `nil` for none.
     private(set) var confirmedPasswords: [String?] = []
 
@@ -106,16 +110,26 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         calls.append(.verifyPasskey)
         return try (verifyPasskeyResults.popFirst() ?? .success(Credentials())).get()
     }
+
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials {
+        calls.append(.confirmSignupWithPasskey)
+        confirmedPasskeys.append(passkey)
+        return try (confirmSignupPasskeyResults.popFirst() ?? .success(Credentials())).get()
+    }
 }
 
 final class StubCredentialsDelivery: CredentialsDelivering {
     var error: Error?
     private(set) var delivered: [Credentials] = []
+    /// How many times the app was told an account was created.
+    private(set) var accountsCreated = 0
 
     func deliver(credentials: Credentials) throws {
         if let error { throw error }
         delivered.append(credentials)
     }
+
+    func accountCreated() { accountsCreated += 1 }
 }
 
 // MARK: - Server responses, in the SDK's wire format
