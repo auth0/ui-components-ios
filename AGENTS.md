@@ -45,6 +45,7 @@ ui-components-ios/
 │   │   ├── Core/                       # MfaFlowReducer, MfaController, MfaStep, MfaError, factor contract
 │   │   ├── Configuration/              # MfaConfiguration, MfaMessages, MfaScreens, .onMfaError
 │   │   ├── Presentation/               # MfaHostView and the standard screens
+│   │   ├── Factors/PhoneEnrollment/    # Sets a phone up for texted codes (sign-up): number step, then the phone code step as it is (one seam file), sheets for both, transport protocol
 │   │   ├── Factors/Push/               # Guardian push: state machine, session, model, screen, transport protocol
 │   │   ├── Factors/PhoneCode/          # Texted or spoken code (one factor per delivery): state machine, session, model, screen, transport protocol
 │   │   ├── Factors/RecoveryCode/       # Recovery code: check it, then save the new one: state machine, session, model, screen, transport protocol
@@ -210,7 +211,16 @@ Embedded Login (email or SMS code, or a password) and MFA are separate layers. `
 - **A factor that sets something up** (`isEnrollment`) is listed even when the menu has one row, under the list's
   `enroll` header, so the user sees what is being set up before anything is asked. It can ask to be shown on a sheet
   (`presentation == .sheet`): the Core keeps the list behind it, locks the sheet while the factor `isBusy`, and
-  dismissing goes back to the list. The Core knows neither what is being set up nor what a sheet holds.
+  dismissing goes back to the list. A factor can ask for the taller sheet for a step with more to read
+  (`wantsTallSheet`, which becomes `MfaFactorStep.isTall`); the recovery code to save is one, and it is also locked
+  (`isBusy`) for as long as it is up, so a swipe never leaves the code unsaved. The Core knows neither what is being
+  set up nor what a sheet holds.
+- **Enrollment is the server's call and belongs to sign-up.** There is no setting for it: the sign-up always says what
+  it can run, and the server offers a set-up only when the tenant's policy asks a new user for a second step.
+  `EmbeddedMfaStep.enrollmentBindings` is the one place that lists them; the sign-in's own step never gets them. The sign-up knows only the `AdditionalStep` contract: when
+  the confirmation is answered with more to do and something runs it, `Auth0SignupInteractor` throws
+  `SignupAdditionalStepRequired` and the coordinator hands over, with the credentials delivered through
+  `AccountCreatingDelivery` so the app is told an account was created.
 - Use "additional step" for what the login hands over, and "eligible factors" for what the user can choose from. Don't call MFA the "second" step or factor.
 
 ### Loading Indicators

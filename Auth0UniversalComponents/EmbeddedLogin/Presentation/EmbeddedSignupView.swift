@@ -14,9 +14,15 @@ import SwiftUI
 public struct EmbeddedSignupView: View {
     private let connection: String?
     private let passkey: EmbeddedLoginPasskey
+    private let mfa: MfaConfiguration
     private let onAccountCreated: (@MainActor () -> Void)?
     private let onAuthenticated: @MainActor (Credentials) throws -> Void
     @StateObject private var handOver: CredentialsHandOver
+    /// Runs what the tenant asks for after the account is created: it sets a factor up when the tenant's policy asks
+    /// for one, and has nothing to run otherwise.
+    @StateObject private var additionalStep: EmbeddedMfaStep
+
+    @Environment(\.mfaErrorHandler) private var mfaErrorHandler
 
     /// - Parameters:
     ///   - connection: Connection to authorize against. Required; `nil` shows the error screen.
@@ -25,6 +31,10 @@ public struct EmbeddedSignupView: View {
     ///     collects no password, or after "Continue without password" when the password is optional; a required
     ///     password is never replaced, and an account gets one credential, never both. The default doesn't offer it;
     ///     pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
+    ///   - mfa: How the steps after sign-up look and read. The server decides whether there are any: when the tenant's
+    ///     policy asks a new user for a second step, the user is asked for a phone number on a bottom sheet and then
+    ///     for the code that is texted to it, before the credentials reach `onAuthenticated`. The defaults need no
+    ///     configuration.
     ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of a
     ///     new account, so the app can say so on its next screen, for example with an "Account created" toast
     ///     (`auth0Toast(_:edge:)`). Not called when the email or number already had an account and the server signed
@@ -34,23 +44,31 @@ public struct EmbeddedSignupView: View {
     ///     by the SDK.
     public init(connection: String? = nil,
                 passkey: EmbeddedLoginPasskey = .hidden,
+                mfa: MfaConfiguration = MfaConfiguration(),
                 onAccountCreated: (@MainActor () -> Void)? = nil,
                 onAuthenticated: @escaping @MainActor (Credentials) throws -> Void) {
         self.connection = connection
         self.passkey = passkey
+        self.mfa = mfa
         self.onAccountCreated = onAccountCreated
         self.onAuthenticated = onAuthenticated
         _handOver = StateObject(wrappedValue: CredentialsHandOver(onAuthenticated, deliversOnce: true))
+        _additionalStep = StateObject(wrappedValue: EmbeddedMfaStep(
+            configuration: mfa, bindings: EmbeddedMfaStep.enrollmentBindings))
     }
 
     public var body: some View {
         // Kept current on every update: the app can change its closure after the first appearance.
         handOver.handler = { [onAuthenticated] credentials in try onAuthenticated(credentials) }
         handOver.onAccountCreated = onAccountCreated
+        additionalStep.errorHandler = mfaErrorHandler?.perform
+        additionalStep.configuration = mfa
         return SignupRenderingHostView(
             interactor: Auth0SignupInteractor(credentialsDelivery: handOver, connection: connection,
-                                              createsPasskeys: passkey.isAdvertised),
-            passkeyAuthorizer: passkey.makeAuthorizer())
+                                              createsPasskeys: passkey.isAdvertised,
+                                              additionalStepCapabilities: additionalStep.capabilities),
+            passkeyAuthorizer: passkey.makeAuthorizer(),
+            additionalStep: additionalStep)
     }
 }
 
