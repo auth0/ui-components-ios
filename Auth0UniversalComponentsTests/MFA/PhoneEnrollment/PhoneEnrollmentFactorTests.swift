@@ -33,6 +33,13 @@ struct PhoneEnrollmentFactorTests {
         #expect(!sut.isBusy(PhoneCodeChallengeModel(destination: "+1", isVerifying: false)))
     }
 
+    @Test func itHasAScreenForEachStep_andNoneForAnotherFactorsModel() {
+        #expect(sut.standardView(for: PhoneEnrollmentModel(), messages: .default) != nil)
+        #expect(sut.standardView(for: PhoneCodeChallengeModel(destination: "+1"), messages: .default) != nil)
+        #expect(sut.standardView(for: ScriptedModel(name: "x", switchFactor: .none, cancel: .none),
+                                 messages: .default) == nil)
+    }
+
     @Test func theCoreCanRunItLikeAnyFactor() {
         let registry = MfaFactorRegistry([sut])
 

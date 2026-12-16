@@ -28,7 +28,7 @@ struct PhoneEnrollmentFactor: MfaFactor {
 
     func row(for offer: MfaFactorOffer, messages: MfaMessages) -> MfaFactorRowContent {
         let copy = messages.phoneEnrollment.row
-        // The design's handset and "Set up", as on the other ways to set up.
+        // A handset icon and "Set up", as on the other ways to set up.
         return MfaFactorRowContent(title: copy.title, subtitle: copy.description, icon: nil, systemImage: "phone",
                                    actionTitle: messages.phoneEnrollment.rowAction)
     }
@@ -38,7 +38,11 @@ struct PhoneEnrollmentFactor: MfaFactor {
         PhoneEnrollmentSession(factor: id, transport: transport, policy: policy, clock: environment.clock, host: host)
     }
 
+    /// The number step, then the code step: both rise over the list on the same sheet.
     func standardView(for model: any MfaFactorModel, messages: MfaMessages) -> AnyView? {
-        nil                                                  // the sheets arrive with the screens
+        if let number = model as? PhoneEnrollmentModel {
+            return AnyView(PhoneEnrollmentNumberSheet(model: number, messages: messages))
+        }
+        return PhoneEnrollmentCodeStage.view(for: model, messages: messages)
     }
 }
