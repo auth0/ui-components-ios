@@ -183,9 +183,10 @@ import Testing
     /// The reasons Auth0.swift 4.0.0-beta.6 added for a sign-up that stays open, and the one this flow can't answer.
     @Test func theBetaSixSignupReasons_areReadByTheirOwnFailure() {
         #expect(!SignupFailure.passwordInBreach.endsSignup)
-        #expect(!SignupFailure.rejectedByAction.endsSignup)
+        #expect(!SignupFailure.rejectedByAction(serverText: nil).endsSignup)
         #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "password_leaked")) == .passwordInBreach)
-        #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "validation_error")) == .rejectedByAction)
+        #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "validation_error"))
+                == .rejectedByAction(serverText: nil))
         #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "invalid_phone")) == .invalidPhone)
         // No custom fields are sent, so there is nothing fewer to send: it ends.
         #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "custom_fields_max_size_exceeded"))

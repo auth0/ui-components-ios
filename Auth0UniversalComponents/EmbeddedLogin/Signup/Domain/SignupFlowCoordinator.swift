@@ -302,7 +302,7 @@ final class SignupFlowCoordinator: ObservableObject {
                 // The screen stays: its buttons send a new code.
                 step = .collectCode(code.expired())
                 inputError = failure
-            } else if failure.endsSignup || (failure == .rejectedByAction && !screen.canRetryCredentials) {
+            } else if failure.endsSignup || (failure.isRejectedByAction && !screen.canRetryCredentials) {
                 // A screen that can send a new code was handled above: here only "Start over" is left. So is it when
                 // an Action refuses the account after the last code, with no password or passkey screen to go back to:
                 // the code is spent, and typing it again can only fail.

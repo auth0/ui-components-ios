@@ -215,7 +215,7 @@ import Testing
 
         await harness.sut.send(.submitCode("123456"))
 
-        #expect(harness.sut.step == .failed(message: SignupFailure.denied.message(for: .email),
+        #expect(harness.sut.step == .failed(message: SignupFailure.denied(serverText: nil).message(for: .email),
                                                     canRetry: false))
     }
 
@@ -229,8 +229,8 @@ import Testing
 
         await harness.sut.send(.submitCode("123456"))
 
-        #expect(harness.sut.step == .failed(message: SignupFailure.rejectedByAction.message(for: .email),
-                                            canRetry: false))
+        let words = SignupFailure.rejectedByAction(serverText: nil).message(for: .email)
+        #expect(harness.sut.step == .failed(message: words, canRetry: false))
         #expect(harness.sut.inputError == nil)
         #expect(harness.delivered.credentials.isEmpty)
     }

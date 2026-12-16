@@ -67,7 +67,7 @@ import Testing
         await harness.sut.send(.submitPassword(password))
 
         #expect(harness.passwordStep != nil)
-        #expect(harness.sut.inputError == .rejectedByAction)
+        #expect(harness.sut.inputError == .rejectedByAction(serverText: nil))
         #expect(harness.sut.pendingPassword == nil)
     }
 
@@ -184,7 +184,7 @@ import Testing
         harness.client.scripted.confirmSignupResults = [.failure(Fixtures.terminal("access_denied",
                                                                                    description: "denied"))]
         await harness.sut.send(.submitPassword(password))
-        expectEnded(harness, saying: SignupFailure.denied.message(for: .email))
+        expectEnded(harness, saying: SignupFailure.denied(serverText: nil).message(for: .email))
     }
 
     @Test func aRateLimit_endsTheSignup() async {

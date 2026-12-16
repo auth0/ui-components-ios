@@ -19,6 +19,9 @@ extension EmbeddedAuthError {
         case .passwordLeaked:
             return "For your security, this password can't be used because it appeared in a data breach. "
                 + "Please reset your password and try again."
+        case .accessDenied:
+            // What an Action set with api.access.deny, as written (never logged); our own sentence when it set none.
+            return customErrorMessage
         case .consentRequired:
             return "This sign-in needs consent that can't be given in the app."
         case .noActiveSession, .sessionExpired:
