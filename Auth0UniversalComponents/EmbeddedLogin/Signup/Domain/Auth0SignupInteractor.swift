@@ -11,23 +11,39 @@ final class Auth0SignupInteractor: SignupInteracting {
     private let connection: String?
     /// The app set up passkeys, so the sign-up can create one. Otherwise an offer is dropped as soon as it's read.
     private let createsPasskeys: Bool
+    /// Something runs what the tenant asks for after the account is created, so a confirmation answered with more to
+    /// do is handed over (`SignupAdditionalStepRequired`) instead of ending the sign-up.
+    private let handsOver: Bool
     /// What this sign-up asks for. A menu that asks for more than one kind starts on a required one.
     private(set) var roles = SignupRoles(required: [])
 
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil,
-         createsPasskeys: Bool = false) {
+         createsPasskeys: Bool = false, handsOver: Bool = false) {
         self.client = client
         self.credentialsDelivery = credentialsDelivery
         self.connection = connection
         self.createsPasskeys = createsPasskeys
+        self.handsOver = handsOver
     }
 
-    /// Reads `clientId`/`domain` from `Auth0.plist`.
+    /// Reads `clientId`/`domain` from `Auth0.plist`. `additionalStepCapabilities` are the extra steps whatever runs the
+    /// additional step can render; with any, a confirmation the tenant answers with more to do is handed over, and
+    /// without any it ends the sign-up.
     convenience init(credentialsDelivery: CredentialsDelivering, session: URLSession = .shared, bundle: Bundle = .main,
-                     connection: String? = nil, createsPasskeys: Bool = false) {
+                     connection: String? = nil, createsPasskeys: Bool = false,
+                     additionalStepCapabilities: [EmbeddedCapability] = []) {
         let auth = Auth0.embeddedAuth(session: session, bundle: bundle)
-        self.init(client: LiveEmbeddedAuthClient(auth: auth, capabilities: Self.capabilities),
-                  credentialsDelivery: credentialsDelivery, connection: connection, createsPasskeys: createsPasskeys)
+        self.init(client: LiveEmbeddedAuthClient(auth: auth,
+                                                 capabilities: Self.capabilities(adding: additionalStepCapabilities)),
+                  credentialsDelivery: credentialsDelivery, connection: connection, createsPasskeys: createsPasskeys,
+                  handsOver: !additionalStepCapabilities.isEmpty)
+    }
+
+    /// `capabilities`, then the additional step's, each once.
+    static func capabilities(adding additional: [EmbeddedCapability]) -> [EmbeddedCapability] {
+        var all = capabilities
+        for capability in additional where !all.contains(capability) { all.append(capability) }
+        return all
     }
 
     /// Sign-up's own steps, then each kind's, once each. Nothing is advertised that has no screen. There is no
@@ -87,11 +103,10 @@ final class Auth0SignupInteractor: SignupInteracting {
             credentialsDelivery.accountCreated()
         } catch let error as EmbeddedAuthError {
             // The password's rejections are continuations too, and come out as their failure with the answer's menu.
-            // Any other continuation means the tenant wants more than sign-up gave (a second factor, say), which this
-            // flow doesn't run: sending the confirmation again would get the same answer.
+            // Any other continuation means the tenant wants more than sign-up gave (a second factor, say): handed over
+            // when something runs it, and otherwise the end, since sending the confirmation again gets the same answer.
             if let refusal = refusal(in: error) { throw refusal }
-            _ = try Self.continuation(of: error)
-            throw SignupFailure.ended
+            try handOverOrEnd(Self.continuation(of: error))
         }
     }
 
@@ -113,13 +128,20 @@ final class Auth0SignupInteractor: SignupInteracting {
                 // As for a password: a refusal (an Action's, say) comes with the answer's menu, and its new offer; any
                 // other continuation means the tenant wants more than sign-up gives.
                 if let refusal = refusal(in: error) { throw refusal }
-                _ = try Self.continuation(of: error)
-                throw SignupFailure.ended
+                try handOverOrEnd(Self.continuation(of: error))
             }
         }
     }
 
     // MARK: Helpers
+
+    /// What the tenant asks for after the account is created: the hand-over when something runs it, else the end.
+    private func handOverOrEnd(_ nextActions: [NextAction]) throws -> Never {
+        guard handsOver, !nextActions.isEmpty else { throw SignupFailure.ended }
+        let delivery = AccountCreatingDelivery(delivery: credentialsDelivery)
+        throw SignupAdditionalStepRequired(context: AdditionalStepContext(nextActions: nextActions, client: client,
+                                                                          credentialsDelivery: delivery))
+    }
 
     private func menu(_ actions: [NextAction]) -> SignupMenu {
         let menu = SignupMenu(actions, preferring: roles.required)

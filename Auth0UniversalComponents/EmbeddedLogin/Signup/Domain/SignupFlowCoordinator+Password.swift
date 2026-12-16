@@ -106,6 +106,11 @@ extension SignupFlowCoordinator {
         } catch let error as CredentialsNotSavedError {
             forgetPendingAccount()
             throw error
+        } catch let more as SignupAdditionalStepRequired {
+            // The account exists. What is left is the tenant's to ask, not this flow's: a lost connection from here on
+            // is that step's, and the password is never needed again.
+            forgetPendingAccount()
+            return startAdditionalStep(more.context)
         }
         forgetPendingAccount()
         return .authenticated

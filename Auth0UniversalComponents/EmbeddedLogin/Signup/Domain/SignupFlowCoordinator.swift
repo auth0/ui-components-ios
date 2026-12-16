@@ -6,6 +6,7 @@ import Foundation
 /// than one identifier is in `SignupFlowCoordinator+Form.swift`, the password at the end in `+Password.swift`, and the
 /// passkey that can replace it in `+Passkey.swift`.
 @MainActor
+// swiftlint:disable:next type_body_length
 final class SignupFlowCoordinator: ObservableObject {
 
     /// Set here and by the extensions (the form, the password), nowhere else. Once the sign-up has ended (the account
@@ -38,6 +39,11 @@ final class SignupFlowCoordinator: ObservableObject {
     let interactor: SignupInteracting
     /// The system passkey sheet; `nil` when the app hasn't set up passkeys. Read by `+Passkey`.
     let passkeyAuthorizer: PasskeyAuthorizing?
+    /// Runs what the tenant asks for after the account is created; `nil` ends the sign-up there. Read by
+    /// `+AdditionalStep`.
+    let additionalStepProvider: AdditionalStepProviding?
+    /// Runs while `step == .additionalStep`. Kept after it ends until the request it had in flight is over.
+    @Published var additionalStep: AdditionalStepSession?
     /// Where "Try again" returns to; `nil` opens the sign-up again.
     private var retryStep: SignupStep?
     /// The SDK allows one request at a time, and `.start` runs again whenever the screen reappears.
@@ -78,9 +84,11 @@ final class SignupFlowCoordinator: ObservableObject {
     var lastVerified: SignupIdentifierKind?
     var hasSeveralIdentifiers: Bool { roles.all.count > 1 }
 
-    init(interactor: SignupInteracting, passkeyAuthorizer: PasskeyAuthorizing? = nil) {
+    init(interactor: SignupInteracting, passkeyAuthorizer: PasskeyAuthorizing? = nil,
+         additionalStep: AdditionalStepProviding? = nil) {
         self.interactor = interactor
         self.passkeyAuthorizer = passkeyAuthorizer
+        self.additionalStepProvider = additionalStep
     }
 
     func send(_ event: SignupEvent) async {
@@ -118,6 +126,16 @@ final class SignupFlowCoordinator: ObservableObject {
         case let .collectPassword(passwordStep):
             returnFromLastStep(.collectPassword(passwordStep), account: passwordStep.account)
             return .movedBack
+        case .additionalStep:
+            // The account exists: there is nothing to go back to. The step is told it was left, and ends the
+            // sign-up when it reports the cancel. One that is over, or storing an approved sign-in, is left alone.
+            guard let additionalStep, !additionalStep.isFinished else {
+                self.additionalStep?.cancel()
+                wipe()
+                return .exitFlow
+            }
+            additionalStep.cancel()
+            return .ignored
         case let .createPasskey(passkeyStep):
             if let password = passkeyStep.afterPassword {
                 // Back to the optional password it followed, as it was left.
@@ -159,6 +177,7 @@ final class SignupFlowCoordinator: ObservableObject {
         isOpening = true
         hasStarted = true
         defer { isOpening = false }
+        await endAdditionalStep()
         inputError = nil
         wipe()
         roles = SignupRoles(required: [])
