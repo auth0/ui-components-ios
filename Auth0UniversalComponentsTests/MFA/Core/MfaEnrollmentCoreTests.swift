@@ -79,6 +79,17 @@ struct MfaEnrollmentCoreTests {
         #expect(step?.behind?.rows.map(\.id) == ["alpha:0"], "the list stays behind the sheet")
         #expect(step?.behind?.header == .enroll)
         #expect(step?.isLocked == false)
+        #expect(step?.isTall == false, "a sheet is half the screen unless its factor asks for more")
+    }
+
+    /// Only the height changed: the host must still be told, or a sheet keeps the last step's size.
+    @Test func aStepThatOnlyChangesItsHeight_isAnotherStep() {
+        let model = PhoneEnrollmentModel()
+        let half = MfaFactorStep(factor: .phoneEnrollment, model: model, round: 1, sessionToken: 1)
+        let tall = MfaFactorStep(factor: .phoneEnrollment, model: model, round: 1, sessionToken: 1, isTall: true)
+
+        #expect(half != tall)
+        #expect(tall == MfaFactorStep(factor: .phoneEnrollment, model: model, round: 1, sessionToken: 1, isTall: true))
     }
 
     @Test func aFactorThatFillsTheScreen_hasNoListBehindIt() {

@@ -58,6 +58,12 @@ final class PhoneCodeSession: MfaFactorSession {
         }
     }
 
+    /// Shows the code screen for a code that was sent a moment ago by whoever started this (a number being set up
+    /// sends its first code with the number). Nothing is sent; the wait before another can be sent counts from now.
+    func startAfterSend(canResend: Bool) {
+        send(.resume(canResend: canResend, resendAvailableIn: policy.resendCooldownSeconds))
+    }
+
     func deactivate() {
         send(.deactivate)
         tick?.cancel()

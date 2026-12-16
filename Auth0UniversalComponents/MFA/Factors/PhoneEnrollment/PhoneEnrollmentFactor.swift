@@ -1,0 +1,44 @@
+import SwiftUI
+
+/// Setting up a phone for texted codes, as a factor: how it is worded in the list, the session that runs it, and its
+/// screens. It reaches the server only through `PhoneEnrollmentTransport`.
+@MainActor
+struct PhoneEnrollmentFactor: MfaFactor {
+    private let transport: PhoneEnrollmentTransport
+    private let policy: PhoneEnrollmentPolicy
+
+    init(transport: PhoneEnrollmentTransport, policy: PhoneEnrollmentPolicy = .default) {
+        self.transport = transport
+        self.policy = policy
+    }
+
+    var id: MfaFactorID { .phoneEnrollment }
+
+    /// Same place as a texted code.
+    var rank: Int { 40 }
+
+    var isEnrollment: Bool { true }
+
+    /// Its questions are short and are asked over the list the user chose it from.
+    var presentation: MfaFactorPresentation { .sheet }
+
+    func isBusy(_ model: any MfaFactorModel) -> Bool {
+        (model as? PhoneEnrollmentModel)?.isSending ?? PhoneEnrollmentCodeStage.isBusy(model)
+    }
+
+    func row(for offer: MfaFactorOffer, messages: MfaMessages) -> MfaFactorRowContent {
+        let copy = messages.phoneEnrollment.row
+        // The design's handset and "Set up", as on the other ways to set up.
+        return MfaFactorRowContent(title: copy.title, subtitle: copy.description, icon: nil, systemImage: "phone",
+                                   actionTitle: messages.phoneEnrollment.rowAction)
+    }
+
+    func makeSession(for offer: MfaFactorOffer, host: MfaFactorHost,
+                     environment: MfaFactorEnvironment) -> MfaFactorSession {
+        PhoneEnrollmentSession(factor: id, transport: transport, policy: policy, clock: environment.clock, host: host)
+    }
+
+    func standardView(for model: any MfaFactorModel, messages: MfaMessages) -> AnyView? {
+        nil                                                  // the sheets arrive with the screens
+    }
+}
