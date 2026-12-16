@@ -40,6 +40,37 @@ import Testing
         #expect(harness.delivered.credentialsAtAccountCreated == [1])
     }
 
+    /// Auth0.swift 4.0.0-beta.6 keeps the sign-up open when a password is in a breach: another one can be sent.
+    @Test func aPasswordFoundInABreach_whenTheServerKeepsTheSignupOpen_staysOnItsScreen() async throws {
+        let harness = await SignupHarness.onThePasswordScreen()
+        harness.client.scripted.confirmSignupResults = [.failure(Fixtures.needs([rules],
+                                                                                subReason: "password_leaked"))]
+
+        await harness.sut.send(.submitPassword("password1"))
+
+        #expect(harness.passwordStep != nil)
+        #expect(harness.sut.inputError == .passwordInBreach)
+        #expect(harness.sut.inputError?.message(for: .email)
+                == "This password appeared in a data breach and can't be used. Choose a different one.")
+
+        await harness.sut.send(.submitPassword(password))
+
+        #expect(harness.sut.step == .authenticated)
+    }
+
+    /// A pre-registration Action refusing the data keeps the sign-up open too, instead of ending it.
+    @Test func anActionThatRefusesTheData_staysOnThePasswordScreen() async throws {
+        let harness = await SignupHarness.onThePasswordScreen()
+        harness.client.scripted.confirmSignupResults = [.failure(Fixtures.needs([rules],
+                                                                                subReason: "validation_error"))]
+
+        await harness.sut.send(.submitPassword(password))
+
+        #expect(harness.passwordStep != nil)
+        #expect(harness.sut.inputError == .rejectedByAction)
+        #expect(harness.sut.pendingPassword == nil)
+    }
+
     @Test func anOptionalPasswordLeftOut_thatTheAccountNeeds_makesItRequired() async throws {
         let harness = await SignupHarness.onThePasswordScreen(required: false)
         harness.client.scripted.confirmSignupResults = [.failure(Fixtures.needs([rules],

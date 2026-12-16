@@ -78,13 +78,8 @@ final class EmbeddedPushTransport: PushTransport {
         case .slowDown: return .slowDown(retryAfterMs: retryAfter, canResend: canResend)
         // Approved, and the policy asks for another factor.
         case .none: return .anotherFactor(menu(nextActions))
-        // No code, password or passkey is sent to a push check.
-        case .invalidCode, .invalidIdentifierOrCode, .invalidIdentifierOrPassword, .passwordRequired,
-             .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed,
-             .invalidPhone, .tooManyRequests, .enrollmentExpired, .validationError, .customFieldsMaxSizeExceeded,
-             .passwordLeaked:
-            throw MfaError.unexpected(nil)
-        @unknown default: throw MfaError.unexpected(nil)
+        // Nothing else answers a push check: no code, password or passkey is sent to one.
+        default: throw MfaError.unexpected(nil)
         }
     }
 

@@ -14,10 +14,10 @@ public enum EmbeddedLoginSignup: Sendable, Equatable {
 /// passkey only works once the app is set up for it, which the SDK can't check.
 public enum EmbeddedLoginPasskey: Sendable, Equatable {
     /// "Continue with Passkey" on the login's first screen, and "Create a passkey" at the end of a sign-up, when the
-    /// tenant offers them and the OS supports passkeys (iOS 16.6, macOS 13.5, visionOS 1). Pass it once the app is set
-    /// up: the tenant's custom domain as the app's `Domain`, the app's Team ID and bundle ID in the Auth0
-    /// application's Device Settings, and an Associated Domains `webcredentials:` entry for the domain. Without them
-    /// every passkey fails: see "Sign in with a Passkey" and "Sign up with a Passkey" in EXAMPLES.md.
+    /// tenant offers them. Pass it once the app is set up: the tenant's custom domain as the app's `Domain`, the app's
+    /// Team ID and bundle ID in the Auth0 application's Device Settings, and an Associated Domains `webcredentials:`
+    /// entry for the domain. Without them every passkey fails: see "Sign in with a Passkey" and "Sign up with a
+    /// Passkey" in EXAMPLES.md.
     case offered
     /// No passkey button, and a passkey the server offers is never shown. The default.
     case hidden

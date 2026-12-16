@@ -191,8 +191,7 @@ struct Auth0EmbeddedAuthPasskeyTests {
     // MARK: What is advertised
 
     @Test func aPasskey_isAdvertisedOnlyWhenOffered() {
-        #expect(LiveEmbeddedAuthClient.capabilities(adding: [], passkey: true).contains(.verifyPasskey)
-                == LiveEmbeddedAuthClient.supportsPasskeys)
+        #expect(LiveEmbeddedAuthClient.capabilities(adding: [], passkey: true).contains(.verifyPasskey))
         #expect(!LiveEmbeddedAuthClient.capabilities(adding: [], passkey: false).contains(.verifyPasskey))
         #expect(!LiveEmbeddedAuthClient.capabilities(adding: []).contains(.verifyPasskey))
     }

@@ -22,6 +22,11 @@ enum SignupFailure: Error, Equatable {
     /// No passkey created the account, and none can now: the server offers no other, or no answer came (it may have
     /// spent the challenge). Only going on without one is left.
     case passkeyUnavailable
+    /// The password appears in a data breach, and the server keeps the sign-up open, so another can be sent from the
+    /// same screen. Where breached password detection ends the sign-up instead, the failure is `passwordLeaked`.
+    case passwordInBreach
+    /// A pre-registration Action refused what the user entered, and the server keeps the sign-up open.
+    case rejectedByAction
 
     /// The server refused an email address or phone number in a way that closed its session (`invalid_request`), so it
     /// can't be corrected where the user is.
@@ -42,7 +47,7 @@ enum SignupFailure: Error, Equatable {
     var endsSignup: Bool {
         switch self {
         case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent, .invalidPassword, .passwordRequired,
-             .passkeyNotCreated, .passkeyUnavailable:
+             .passwordInBreach, .rejectedByAction, .passkeyNotCreated, .passkeyUnavailable:
             return false
         // Sent once more without the password first: getting it again means nothing this flow sends will do.
         case .passwordNotAccepted: return true
@@ -62,8 +67,8 @@ enum SignupFailure: Error, Equatable {
         case .tooManyAttempts: return "Too many attempts. Please try again later."
         case .tooManyWrongCodes: return "Too many incorrect codes. Please start again."
         case .tooManyCodesRequested: return "Too many codes were requested. Please start again later."
-        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordLeaked, .passkeyNotCreated,
-             .passkeyUnavailable:
+        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordInBreach, .passwordLeaked,
+             .rejectedByAction, .passkeyNotCreated, .passkeyUnavailable:
             return credentialMessage
         case .denied: return "We couldn't create your account. Please try again later."
         case .ended: return "We couldn't finish creating your account. Please start again."
@@ -78,6 +83,10 @@ private extension SignupFailure {
         case .passkeyNotCreated: return "We couldn't create your passkey. Try again or continue without one."
         case .passkeyUnavailable: return "We couldn't create your passkey. Please continue without one."
         case .invalidPassword: return "This password isn't allowed. Choose a different one."
+        case .passwordInBreach:
+            return "This password appeared in a data breach and can't be used. Choose a different one."
+        case .rejectedByAction:
+            return "We couldn't create your account with these details. Please check them and try again."
         case .passwordRequired: return "A password is required to create your account."
         case .passwordLeaked:
             return "This password appeared in a data breach and can't be used. Start again and choose a different one."
@@ -105,10 +114,10 @@ extension SignupFailure {
         recovering ? "The code expired. Send a new one to continue." : "This code has expired. Please start again."
     }
 
-    /// Reads the server's answer, and nil when the sign-up goes on. `invalid_phone` and `too_many_resend_attempts` have
-    /// reasons of their own since Auth0.swift 4.0.0-beta.6. `invalid_email` still comes as a plain continuation, or in
-    /// words such as "Invalid email format.", so `error_description` is what tells that one apart, and it is read here
-    /// and nowhere else.
+    /// Reads the server's answer, and nil when the sign-up goes on. Since Auth0.swift 4.0.0-beta.6 the phone the server
+    /// refuses, a password found in a breach, an Action's refusal and the limit of codes sent are reasons of their own.
+    /// `invalid_email` still comes as a plain continuation, or in words such as "Invalid email format.", so
+    /// `error_description` is what tells that one apart, and it is read here and nowhere else.
     init?(_ error: EmbeddedAuthError) {
         let description = error.info["error_description"] as? String
         guard let failure = Self.fixable(error.reason, description) ?? Self.ending(error.reason, description) else {
@@ -121,14 +130,14 @@ extension SignupFailure {
     private static func fixable(_ reason: EmbeddedAuthErrorReason, _ description: String?) -> SignupFailure? {
         switch (reason, description) {
         case (.insufficientAuthorization(.none, _), "invalid_email"?): return .invalidEmail
-        case (.insufficientAuthorization(.none, _), "invalid_phone"?): return .invalidPhone
         case let (.insufficientAuthorization(.none, _), text?): return Self.rejection(in: text)
         case (.insufficientAuthorization(.invalidCode, _), _),
              (.insufficientAuthorization(.invalidIdentifierOrCode, _), _):
             return .invalidCode
-        // Since Auth0.swift 4.0.0-beta.6 the server's `invalid_phone` is a reason of its own.
         case (.insufficientAuthorization(.invalidPhone, _), _): return .invalidPhone
         case (.insufficientAuthorization(.invalidPassword, _), _): return .invalidPassword
+        case (.insufficientAuthorization(.passwordLeaked, _), _): return .passwordInBreach
+        case (.insufficientAuthorization(.validationError, _), _): return .rejectedByAction
         case (.insufficientAuthorization(.passwordRequired, _), _): return .passwordRequired
         case (.insufficientAuthorization(.passwordNotAccepted, _), _): return .passwordNotAccepted
         default: return nil
@@ -143,11 +152,12 @@ extension SignupFailure {
         case (.tooManyAttempts, _), (.tooManyLogins, _): return .tooManyAttempts
         case (.tooManyWrongOtpAttempts, _): return .tooManyWrongCodes
         case (.challengeExpired, _): return .codeExpired
-        // A reason of its own since Auth0.swift 4.0.0-beta.6; before, it was folded into `accessDenied`.
         case (.tooManyResendAttempts, _): return .tooManyCodesRequested
-        case (.accessDenied, "too_many_resend_attempts"?): return .tooManyCodesRequested
         case (.passwordLeaked, _): return .passwordLeaked
         case (.accessDenied, _): return .denied
+        // This flow sends no custom fields, so `customFieldsMaxSizeExceeded` can't be answered by sending fewer: it
+        // ends with the rest of what the sign-up has no screen for.
+        case (.insufficientAuthorization(.customFieldsMaxSizeExceeded, _), _): return .ended
         case (.insufficientAuthorization, _), (.network, _): return nil
         default: return .ended
         }

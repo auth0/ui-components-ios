@@ -9,8 +9,11 @@ extension EmbeddedAuthError {
     var displayMessage: String? {
         if let cause { return cause.localizedDescription }
         switch reason {
-        case .tooManyWrongOtpAttempts, .tooManyAttempts, .tooManyLogins:
+        case .tooManyWrongOtpAttempts, .tooManyResendAttempts, .tooManyAttempts, .tooManyLogins:
             return "Too many attempts. Please try again later."
+        case .tooManyAuthenticators:
+            return "You've reached the limit of verification methods for this account. "
+                + "Please sign in with one you already have."
         case .ipBlocked:
             return "Sign-in is temporarily blocked. Please try again later."
         case .passwordLeaked:

@@ -14,13 +14,12 @@ final class Auth0SignupInteractor: SignupInteracting {
     /// What this sign-up asks for. A menu that asks for more than one kind starts on a required one.
     private(set) var roles = SignupRoles(required: [])
 
-    /// `createsPasskeys` also needs an OS that can create one (iOS 16.6, macOS 13.5, visionOS 1).
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil,
          createsPasskeys: Bool = false) {
         self.client = client
         self.credentialsDelivery = credentialsDelivery
         self.connection = connection
-        self.createsPasskeys = createsPasskeys && LiveEmbeddedAuthClient.supportsPasskeys
+        self.createsPasskeys = createsPasskeys
     }
 
     /// Reads `clientId`/`domain` from `Auth0.plist`.

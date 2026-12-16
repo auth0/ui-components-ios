@@ -63,14 +63,6 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
         try await run { try await scripted.confirmRecoveryCode() }
     }
 
-    func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws {
-        try await run { try await scripted.enrollPhone(phone, deliveryMethod: deliveryMethod) }
-    }
-
-    func enrollRecoveryCode() async throws {
-        try await run { try await scripted.enrollRecoveryCode() }
-    }
-
     func signup() async throws {
         try await run { try await scripted.signup() }
     }

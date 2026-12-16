@@ -48,6 +48,7 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 | Universal Components | Auth0.swift | Notes |
 |---|---|---|
+| Unreleased | 4.0.0-beta.6 (exact) | Breaking: needs **iOS 17 / macOS 14** (was iOS 16 / macOS 13), because Auth0.swift 4.0.0-beta.6 and its SimpleKeychain and JWTDecode.swift dependencies do. This applies to the whole package, My Account screens included. Carthage users rebuild every platform (see the [CHANGELOG](CHANGELOG.md)) |
 | 1.0.0-beta.8 | 4.0.0-beta.5 (exact) | Adds sign-up with a passkey to Embedded Login (opt-in: `EmbeddedSignupView(passkey: .offered)`), and renames the first screen's username button to "Continue with Username". No breaking changes |
 | 1.0.0-beta.7 | 4.0.0-beta.5 (exact) | Adds password sign-up and passkey sign-in (opt-in: `EmbeddedLoginView(passkey: .offered)`) to Embedded Login; embedded sign-in and sign-up use PKCE. Breaking: needs exactly Auth0.swift 4.0.0-beta.5 (see the [CHANGELOG](CHANGELOG.md)) |
 | 1.0.0-beta.6 | 4.0.0-beta.3 (exact) | Adds sign-up with an email and a phone number, voice codes at sign-in, `onAccountCreated` and a restylable toast. Breaking: pins Auth0.swift 4.0.0-beta.3 exactly |
@@ -58,7 +59,9 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 | 1.0.0-beta.1 | 4.0.0-beta.0+ (< 5.0.0) | Adds Embedded Login. Breaking: needs the Auth0.swift 4 beta |
 | 1.0.0-beta.0 | 2.21.0+ (< 3.0.0) | First beta |
 
-> ⚠️ **Auth0.swift is pinned.** Swift Package Manager uses exactly Auth0.swift `4.0.0-beta.5`, the version the Cartfile pins and this SDK is tested against, so a newer Auth0.swift pre-release can't change what it builds against. If your app also depends on Auth0.swift directly, use `4.0.0-beta.5` too. `1.0.0-beta.6` pins `4.0.0-beta.3`, and `1.0.0-beta.5` and earlier accepted any version from `4.0.0-beta.3` but don't build against `4.0.0-beta.4` or later.
+> ⚠️ **Auth0.swift is pinned.** Swift Package Manager uses exactly Auth0.swift `4.0.0-beta.6`, the version the Cartfile pins and this SDK is tested against, so a newer Auth0.swift pre-release can't change what it builds against. If your app also depends on Auth0.swift directly, use `4.0.0-beta.6` too. `1.0.0-beta.8` and `1.0.0-beta.7` pin `4.0.0-beta.5`, `1.0.0-beta.6` pins `4.0.0-beta.3`, and `1.0.0-beta.5` and earlier accepted any version from `4.0.0-beta.3` but don't build against `4.0.0-beta.4` or later.
+>
+> ⚠️ **iOS 17 / macOS 14 minimum.** Auth0.swift `4.0.0-beta.6` requires iOS 17 and macOS 14, so the SDK does too, from the first release that pins it. An app that targets iOS 16 or macOS 13 can stay on `1.0.0-beta.8` with Auth0.swift `4.0.0-beta.5`, or raise its deployment target; Swift Package Manager reports "requires minimum platform version 17.0" otherwise.
 
 > ⚠️ **Breaking change in 1.0.0-beta.1:** This SDK now depends on the **pre-release Auth0.swift `4.0.0-beta.0`**, up from Auth0.swift 2.x. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.0` or later. If you aren't ready to move, pin this SDK with `exact: "1.0.0-beta.0"`. See the [CHANGELOG](CHANGELOG.md) for the migration notes.
 
@@ -68,11 +71,11 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 Add the following to your `Package.swift`:
 
+> **Note:** The range below also accepts later `1.0.0` betas, and the betas after `1.0.0-beta.8` need iOS 17 or later (Auth0.swift 4.0.0-beta.6 does). An app that still supports iOS 16 should stay on one beta, with `exact: "1.0.0-beta.8"`.
+
 ```swift
 .package(url: "https://github.com/auth0/ui-components-ios.git", from: "1.0.0-beta.8")
 ```
-
-> **Note:** This range also accepts later `1.0.0` betas. To stay on one beta, use `exact: "1.0.0-beta.8"`.
 
 Or use Xcode: File → Add Packages → Enter the repository URL.
 

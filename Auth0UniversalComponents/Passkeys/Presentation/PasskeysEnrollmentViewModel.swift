@@ -9,8 +9,6 @@ import AuthenticationServices
 /// - Integrating with the platform's credential provider (ASAuthorizationController)
 /// - Confirming enrollment with newly created passkeys
 ///
-/// Availability: Requires iOS 16.6, macOS 13.5, or visionOS 1.0+
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 @MainActor
 final class PasskeysEnrollmentViewModel: NSObject,
                                         ObservableObject,

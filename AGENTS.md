@@ -435,7 +435,7 @@ struct EmailPhoneEnrollmentView: View {
 - **Mock Dependencies**: Protocol-based mocks for TokenProvider and UseCases
 - **Coverage Goals**: 80%+ for business logic
 - **Security Testing**: Verify sensitive data handling
-- **Anything that retries**: test it against `SessionAwareEmbeddedAuthClient`, which ends the sign-in on every failure but a continuation or a network error, as the SDK does. The plain `StubEmbeddedAuthClient` can't lose its session, so a retry that would hit a dead one passes against it.
+- **Anything that retries**: test it against `SessionAwareEmbeddedAuthClient`, which ends the sign-in on every failure but a continuation, a network error or the SDK's own input check (`invalidInput`, nothing was sent), as the SDK does. The plain `StubEmbeddedAuthClient` can't lose its session, so a retry that would hit a dead one passes against it.
 
 ```swift
 @MainActor

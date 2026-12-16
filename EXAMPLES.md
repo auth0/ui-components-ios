@@ -121,14 +121,14 @@ The `MyAccountAuthMethodsView` component allows users to:
   - Email
   - SMS
   - Recovery codes
-  - Passkeys (FIDO2/WebAuthn) - Requires iOS 17.0+, macOS 14.0+, visionOS 1.0+ (the SDK's own minimum)
+  - Passkeys (FIDO2/WebAuthn) - Requires iOS 17.0+, macOS 14.0+, visionOS 1.0+
 - **Enroll in new authentication methods** - Add additional authentication factors
 - **Delete authentication methods** - Remove enrolled authenticators
 - **Manage recovery codes** - Generate and manage backup codes for account recovery
 
 ## Embedded Login
 
-> **Note:** Embedded Login is in beta and requires **Auth0.swift `4.0.0-beta.3` or later 4.x**, the first release with the Embedded Authorization APIs for signing in with a password and for the multi-factor steps (Guardian push, phone, email and authenticator app codes, and recovery codes). Your tenant must have Embedded Login enabled, with Email OTP, SMS OTP, a username and password, or any of them on the connection you pass in.
+> **Note:** Embedded Login is in beta and requires **Auth0.swift `4.0.0-beta.6`** (the version this SDK pins exactly; it needs iOS 17 / macOS 14), a release with the Embedded Authorization APIs for signing in with a password and for the multi-factor steps (Guardian push, phone, email and authenticator app codes, and recovery codes). Your tenant must have Embedded Login enabled, with Email OTP, SMS OTP, a username and password, or any of them on the connection you pass in.
 
 ### Display the Embedded Login View
 
