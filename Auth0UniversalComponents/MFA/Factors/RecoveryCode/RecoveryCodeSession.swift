@@ -10,13 +10,19 @@ final class RecoveryCodeSession: MfaFactorSession {
     /// Set when the flow is over: nothing more is sent or reported.
     private var isStopped = false
 
-    init(transport: RecoveryCodeTransport, host: MfaFactorHost) {
+    /// A recovery code is being set up: the server is asked for the code to save before anything is shown.
+    private let isSettingUp: Bool
+
+    init(transport: RecoveryCodeTransport, host: MfaFactorHost, isSettingUp: Bool = false) {
         self.transport = transport
         self.host = host
+        self.isSettingUp = isSettingUp
     }
 
     var model: (any MfaFactorModel)? {
-        RecoveryCodeChallengeModel(
+        // Nothing to show until the code to save is here.
+        if state.phase == .fetching { return nil }
+        return RecoveryCodeChallengeModel(
             newCode: state.newCode, isVerifying: state.phase == .verifying || state.phase == .confirming,
             isCodeRejected: state.isCodeRejected, requestError: state.requestError, canSwitch: host?.canSwitch ?? false,
             submit: MfaAction<String> { [weak self] in self?.send(.submit($0)) },
@@ -25,7 +31,9 @@ final class RecoveryCodeSession: MfaFactorSession {
             cancel: MfaAction<Void> { [weak self] in self?.host?.cancel() })
     }
 
-    func start() { host?.modelDidChange() }
+    func start() {
+        if isSettingUp { send(.begin) } else { host?.modelDidChange() }
+    }
     func deactivate() { send(.deactivate) }
     func appBecameActive() {}
     func appBecameInactive() {}
@@ -47,6 +55,8 @@ final class RecoveryCodeSession: MfaFactorSession {
 
     private func run(_ effect: RecoveryCodeEffect) {
         switch effect {
+        case .fetch:
+            request { session in .fetched(newCode: try await session.transport.start(while: { session.isWanted })) }
         case let .verify(code):
             request { session in
                 .verified(try await session.transport.verify(code: code, while: { session.isWanted }))

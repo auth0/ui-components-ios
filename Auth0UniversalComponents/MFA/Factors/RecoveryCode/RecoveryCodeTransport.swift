@@ -22,6 +22,13 @@ enum RecoveryCodeConfirmation: Equatable {
 /// must never go out after the user left and can't see the new one.
 @MainActor
 protocol RecoveryCodeTransport {
+    /// Asks the server for a new code to save (setting a recovery code up, rather than using one). Throws `MfaError`.
+    func start(while isWanted: () -> Bool) async throws -> String
     func verify(code: String, while isWanted: () -> Bool) async throws -> RecoveryCodeVerification
     func confirm(while isWanted: () -> Bool) async throws -> RecoveryCodeConfirmation
+}
+
+extension RecoveryCodeTransport {
+    /// Only a transport that sets a recovery code up has one to give.
+    func start(while isWanted: () -> Bool) async throws -> String { throw MfaError.unexpected(nil) }
 }

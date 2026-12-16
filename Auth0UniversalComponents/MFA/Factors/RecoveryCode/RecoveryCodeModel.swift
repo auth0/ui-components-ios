@@ -43,4 +43,6 @@ public struct RecoveryCodeChallengeModel: MfaFactorModel, Equatable {
 extension MfaFactorID {
     /// Enter one of the user's recovery codes.
     public static let recoveryCode: MfaFactorID = "recovery_code"
+    /// Save a new recovery code the server asks for at the end of an enrollment.
+    public static let recoveryCodeEnrollment: MfaFactorID = "recovery_code_enrollment"
 }

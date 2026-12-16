@@ -1,7 +1,7 @@
 import Foundation
 
 struct RecoveryCodeState: Equatable {
-    enum Phase: Equatable { case entering, verifying, saving, confirming, finished }
+    enum Phase: Equatable { case entering, fetching, verifying, saving, confirming, finished }
 
     var phase = Phase.entering
     /// The code the server issued in place of the one just used. Kept only until the flow ends.
@@ -14,6 +14,9 @@ struct RecoveryCodeState: Equatable {
 }
 
 enum RecoveryCodeEvent: Equatable {
+    /// Setting a code up: ask the server for the one to save, before anything is typed.
+    case begin
+    case fetched(newCode: String)
     case submit(String)
     case verified(RecoveryCodeVerification)
     case confirm
@@ -29,6 +32,7 @@ enum RecoveryCodeReport: Equatable {
 }
 
 enum RecoveryCodeEffect: Equatable {
+    case fetch
     case verify(String)
     case confirm
     case report(RecoveryCodeReport)
@@ -53,11 +57,20 @@ enum RecoveryCodeMachine {
     }
 }
 
-// swiftlint:disable cyclomatic_complexity
+// swiftlint:disable cyclomatic_complexity function_body_length
 
 extension RecoveryCodeState {
     fileprivate mutating func apply(_ event: RecoveryCodeEvent) -> [RecoveryCodeEffect] {
         switch event {
+        case .begin:
+            guard phase == .entering, isActive else { return [] }
+            phase = .fetching
+            return [.fetch]
+        case let .fetched(code):
+            guard phase == .fetching else { return [] }
+            phase = .saving
+            newCode = code
+            return []
         case let .submit(typed):
             let code = typed.cleanedRecoveryCode
             guard phase == .entering, isActive, !code.isEmpty else { return [] }
@@ -89,9 +102,10 @@ extension RecoveryCodeState {
             case let .anotherFactor(offers): return [.report(.anotherFactor(offers))]
             }
         case let .failed(error):
-            guard phase == .verifying || phase == .confirming else { return [] }
-            // Back where the request started, so the same step can be tried again.
-            guard error == .network else {
+            guard phase == .verifying || phase == .confirming || phase == .fetching else { return [] }
+            // Back where the request started, so the same step can be tried again. Nothing was shown yet while a code
+            // was being asked for, so there is nowhere to come back to: it ends.
+            guard error == .network, phase != .fetching else {
                 finish()
                 return [.report(.failed(error))]
             }
@@ -110,4 +124,4 @@ extension RecoveryCodeState {
     }
 }
 
-// swiftlint:enable cyclomatic_complexity
+// swiftlint:enable cyclomatic_complexity function_body_length
