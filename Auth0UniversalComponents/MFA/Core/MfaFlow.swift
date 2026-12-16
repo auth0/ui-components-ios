@@ -17,8 +17,11 @@ struct MfaFlowState: Equatable {
     /// The last token of the previous round. Sessions with a higher token were started in this round.
     var roundStartToken = 0
     var failure: MfaError?
+    /// The menu is shown as a list: it has several rows, or it sets a factor up (even a single row is listed then).
+    /// "Back to the list" is only meaningful when there is one.
+    var showsList = false
 
-    var canSwitch: Bool { offers.count > 1 }
+    var canSwitch: Bool { showsList }
     var isTerminal: Bool { phase == .finished || phase == .failed }
 }
 
@@ -111,11 +114,12 @@ extension MfaFlowState {
         round += 1
         offers = registry.eligible(raw)
         current = nil
+        showsList = offers.count > 1 || (offers.count == 1 && registry.isEnrollment(offers[0]))
         switch offers.count {
         case 0:
             return finished + failing(.noEligibleFactors)
-        case 1:
-            return finished + begin(offers[0])                      // one factor: skip the list
+        case 1 where !showsList:
+            return finished + begin(offers[0])                      // one factor to check: skip the list
         default:
             phase = .choosing
             return finished

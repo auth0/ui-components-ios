@@ -85,6 +85,11 @@ extension MfaMessages {
             public var challenge = MfaHeaderMessage(
                 title: text("mfa.authenticatorList.headers.challenge.title", "Verify it's you"),
                 description: text("mfa.authenticatorList.headers.challenge.description", "Choose how to verify."))
+            /// When the user is setting up a factor, as at the end of sign-up.
+            public var enroll = MfaHeaderMessage(
+                title: text("mfa.authenticatorList.headers.enroll.title", "Add a way to verify it’s you"),
+                description: text("mfa.authenticatorList.headers.enroll.description",
+                                  "You’ll use this when signing in or making sensitive changes."))
             /// After a successful factor, when the policy asks for another.
             public var challengeAdditional = MfaHeaderMessage(
                 title: text("mfa.authenticatorList.headers.challengeAdditional.title", "One more step"),

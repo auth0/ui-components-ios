@@ -21,6 +21,7 @@ public struct MfaAuthenticatorListScreen: View {
         switch model.header {
         case .challenge: return messages.authenticatorList.headers.challenge
         case .challengeAdditional: return messages.authenticatorList.headers.challengeAdditional
+        case .enroll: return messages.authenticatorList.headers.enroll
         }
     }
 
@@ -99,7 +100,7 @@ struct MfaFactorRow: View {
         .disabled(isDisabled)
         .opacity(isDisabled && !isPending ? 0.5 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(secondary.isEmpty ? primary : "\(primary), \(secondary)")
+        .accessibilityLabel([primary, secondary, row.actionTitle ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -108,6 +109,12 @@ struct MfaFactorRow: View {
         if isPending {
             ProgressView()
                 .frame(width: theme.sizes.iconSmall, height: theme.sizes.iconSmall)
+        } else if let actionTitle = row.actionTitle {
+            // A step to take ("Set up"), not a place to go: the word, in the link colour, instead of a chevron.
+            Text(actionTitle)
+                .auth0TextStyle(theme.typography.label)
+                .foregroundStyle(theme.colors.foreground.linkPrimary)
+                .accessibilityHidden(true)
         } else {
             Image("chevron", bundle: ResourceBundle.default)
                 .renderingMode(.template)

@@ -10,6 +10,9 @@ final class MfaController: ObservableObject {
 
     let registry: MfaFactorRegistry
     private var state = MfaFlowState()
+    /// The last list of things to set up that was shown. A sheet that follows one (the recovery code after a phone)
+    /// rises over it again, so the screen behind doesn't change between the steps.
+    private var lastEnrollmentList: AuthenticatorListModel?
     private let initialOffers: [MfaFactorOffer]
     private let committer: MfaCommitter
     private let messages: MfaMessages
@@ -153,8 +156,7 @@ final class MfaController: ObservableObject {
         case .inFactor:
             guard let offer = state.current else { return .loading(LoadingModel(cancel: cancel)) }
             if let model = sessions[state.token]?.model {
-                return .factor(MfaFactorStep(factor: offer.factor, model: model, round: state.round,
-                                             sessionToken: state.token))
+                return .factor(factorStep(offer, model: model, state: state, cancel: cancel))
             }
             // The factor is still preparing. With somewhere else to go the list stays, with progress on the row.
             return state.canSwitch ? list(for: state, pending: offer.id, cancel: cancel)
@@ -166,17 +168,38 @@ final class MfaController: ObservableObject {
         }
     }
 
+    /// A factor on a sheet keeps the list behind it, and is dismissed back to it. One that fills the screen has
+    /// no list.
+    private func factorStep(_ offer: MfaFactorOffer, model: any MfaFactorModel, state: MfaFlowState,
+                            cancel: MfaAction<Void>) -> MfaFactorStep {
+        guard let factor = registry.factor(for: offer.factor), factor.presentation == .sheet,
+              case let .authenticatorList(fresh) = list(for: state, pending: nil, cancel: cancel) else {
+            return MfaFactorStep(factor: offer.factor, model: model, round: state.round, sessionToken: state.token)
+        }
+        let behind = fresh.header == .enroll ? fresh : (lastEnrollmentList ?? fresh)
+        return MfaFactorStep(factor: offer.factor, model: model, round: state.round, sessionToken: state.token,
+                             behind: behind, isLocked: factor.isBusy(model), isTall: factor.wantsTallSheet(model),
+                             dismiss: MfaAction<Void> { [weak self] in self?.send(.switchFactor) })
+    }
+
     private func list(for state: MfaFlowState, pending: String?, cancel: MfaAction<Void>) -> MfaStep {
         let rows: [AuthenticatorListModel.Row] = state.offers.compactMap { offer -> AuthenticatorListModel.Row? in
             guard let factor = registry.factor(for: offer.factor) else { return nil }
             let row = factor.row(for: offer, messages: messages)
             return .init(id: offer.id, factor: offer.factor, title: row.title, subtitle: row.subtitle, icon: row.icon,
-                         systemImage: row.systemImage)
+                         systemImage: row.systemImage, actionTitle: row.actionTitle)
         }
-        return .authenticatorList(AuthenticatorListModel(
-            header: state.round > 1 ? .challengeAdditional : .challenge, round: state.round, rows: rows,
+        let model = AuthenticatorListModel(
+            header: listHeader(for: state), round: state.round, rows: rows,
             pendingRowID: pending,
-            select: MfaAction<String> { [weak self] in self?.send(.select(id: $0)) }, cancel: cancel))
+            select: MfaAction<String> { [weak self] in self?.send(.select(id: $0)) }, cancel: cancel)
+        if model.header == .enroll { lastEnrollmentList = model }
+        return .authenticatorList(model)
+    }
+
+    private func listHeader(for state: MfaFlowState) -> AuthenticatorListModel.Header {
+        if let first = state.offers.first, registry.isEnrollment(first) { return .enroll }
+        return state.round > 1 ? .challengeAdditional : .challenge
     }
 
     private func failed(_ state: MfaFlowState) -> MfaStep {
