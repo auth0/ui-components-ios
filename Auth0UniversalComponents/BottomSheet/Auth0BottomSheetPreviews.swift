@@ -5,6 +5,7 @@ import SwiftUI
 private struct SheetPreviewHost: View {
     var lines = 0
     var isLocked = false
+    var size: BottomSheetSize = .adaptive
     @State private var isPresented = true
     @State private var text = ""
 
@@ -13,11 +14,10 @@ private struct SheetPreviewHost: View {
     var body: some View {
         Color.gray.opacity(0.2)
             .ignoresSafeArea()
-            .auth0BottomSheet(isPresented: $isPresented, isDismissLocked: isLocked) {
+            .auth0BottomSheet(isPresented: $isPresented, isDismissLocked: isLocked, size: size) {
                 Auth0BottomSheet(title: Text("Enter your phone number"),
                                  subtitle: Text("We will send you a verification code through SMS."),
-                                 closeLabel: Text("Close"), isCloseDisabled: isLocked,
-                                 onClose: close) {
+                                 closeLabel: Text("Close"), onClose: close) {
                     VStack(alignment: .leading, spacing: 8) {
                         TextField("Phone number", text: $text)
                             .textFieldStyle(.roundedBorder)
@@ -54,6 +54,9 @@ private struct OptionsPreviewHost: View {
 }
 
 #Preview("Fits its content") { SheetPreviewHost() }
+#Preview("Half the screen") { SheetPreviewHost(size: .half) }
+#Preview("Half the screen, long content") { SheetPreviewHost(lines: 40, size: .half) }
+#Preview("Two thirds of the screen") { SheetPreviewHost(size: .tall) }
 #Preview("Dark") { SheetPreviewHost().preferredColorScheme(.dark) }
 #Preview("Largest text") { SheetPreviewHost().environment(\.dynamicTypeSize, .accessibility5) }
 #Preview("Taller than the screen") { SheetPreviewHost(lines: 40) }

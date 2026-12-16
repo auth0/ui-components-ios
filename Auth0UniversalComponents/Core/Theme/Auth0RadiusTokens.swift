@@ -34,6 +34,15 @@ public protocol Auth0RadiusTokens: Sendable {
 
     /// 24 pt — Fully rounded pill-style outline buttons ("Copy as Code", "Copy Code").
     var pill: CGFloat { get }
+
+    /// 20 pt — The top corners of a bottom sheet. A token of its own, so a theme can change the sheet without
+    /// changing the floating dialogs that share `large`.
+    var bottomSheet: CGFloat { get }
+}
+
+/// Radii added after the first release. A conforming type written before them gets Auth0's.
+public extension Auth0RadiusTokens {
+    var bottomSheet: CGFloat { 20 }
 }
 
 // MARK: - Default Implementation

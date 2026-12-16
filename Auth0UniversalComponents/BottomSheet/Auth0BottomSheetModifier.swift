@@ -1,90 +1,119 @@
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 extension View {
 
-    /// Presents a bottom sheet as tall as its content, up to nearly the whole screen.
+    /// Presents a bottom sheet.
     ///
-    /// The sheet is the system's own, so dragging, the keyboard and VoiceOver behave as users expect. It grows to its
-    /// largest height while the keyboard is up, so the field and the button stay in view. On macOS and visionOS, where
-    /// there is no bottom sheet, the system shows its standard sheet.
+    /// The sheet is the system's own, so dragging, the keyboard and VoiceOver behave as users expect. On macOS and
+    /// visionOS, where there is no bottom sheet, the system shows its standard sheet: an adaptive sheet at its
+    /// content's height, a half or tall one at the size the window itself gives it (at least the theme's minimum), as
+    /// a fraction of a screen means nothing there.
+    ///
+    /// Attach it anywhere: the sheet is sized against the window it comes up over, not against the view it is attached
+    /// to.
     ///
     /// - Parameters:
     ///   - isPresented: Whether the sheet is up. Dragging it down sets this to `false`.
-    ///   - isDismissLocked: True while a request runs: dragging down and tapping outside do nothing.
+    ///   - isDismissLocked: True while a request runs: dragging down, tapping outside, the close button and the rows
+    ///     of choices all do nothing. This is the sheet's one lock.
+    ///   - size: ``BottomSheetSize/adaptive`` (the default) is as tall as its content, up to nearly the whole screen,
+    ///     and grows while the keyboard is up. ``BottomSheetSize/half`` is half the screen and ``BottomSheetSize/tall``
+    ///     about two thirds, and they stay there. At an accessibility text size they take the height of their content
+    ///     instead, as a fixed height is too short for the text.
     ///   - onDismiss: Called after the sheet goes away, however it went.
-    ///   - content: Usually an ``Auth0BottomSheet``.
+    ///   - content: Usually an ``Auth0BottomSheet``. It can close the sheet, and run something once it is gone, with
+    ///     the `auth0BottomSheetDismiss` environment value.
     func auth0BottomSheet<Sheet: View>(isPresented: Binding<Bool>, isDismissLocked: Bool = false,
+                                       size: BottomSheetSize = .adaptive,
                                        onDismiss: @escaping () -> Void = {},
                                        @ViewBuilder content: @escaping () -> Sheet) -> some View {
-        modifier(Auth0BottomSheetModifier(isPresented: isPresented, isDismissLocked: isDismissLocked,
+        modifier(Auth0BottomSheetModifier(isPresented: isPresented, isDismissLocked: isDismissLocked, size: size,
                                           onDismiss: onDismiss, sheet: content))
     }
-}
-
-private struct ContainerHeightKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 private struct Auth0BottomSheetModifier<Sheet: View>: ViewModifier {
     @Binding var isPresented: Bool
     let isDismissLocked: Bool
+    let size: BottomSheetSize
     let onDismiss: () -> Void
     let sheet: () -> Sheet
 
     @Environment(\.auth0Theme) private var theme
-    @State private var contentHeight: CGFloat = 0
-    @State private var containerHeight: CGFloat = 0
-    /// The sheet is at its largest height: because the keyboard is up, or because the user dragged it there.
-    @State private var isExpanded = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var presentation = BottomSheetPresentation()
+    @State private var followUp = BottomSheetFollowUp()
 
     func body(content: Content) -> some View {
         content
-            .background(GeometryReader { proxy in
-                let insets = proxy.safeAreaInsets
-                Color.clear.preference(key: ContainerHeightKey.self,
-                                       value: proxy.size.height + insets.top + insets.bottom)
-            })
-            .onPreferenceChange(ContainerHeightKey.self) { containerHeight = $0 }
-            .sheet(isPresented: $isPresented, onDismiss: {
-                isExpanded = false
-                onDismiss()
-            }, content: sheetContent)
+            .reportsWindowHeight { presentation.containerMeasured($0) }
+            .sheet(isPresented: $isPresented, onDismiss: dismissed, content: sheetContent)
+    }
+
+    /// The sheet is gone: forget what it measured, tell the caller, then run what the choice that closed it asked for.
+    private func dismissed() {
+        presentation.reset()
+        onDismiss()
+        followUp.take()?()
+    }
+
+    private var minimumHeight: CGFloat { theme.sizes.bottomSheetMinHeight }
+
+    /// The size the sheet is drawn at: the one asked for, unless the text is too large for a fixed height.
+    private var effectiveSize: BottomSheetSize {
+        BottomSheetBehavior.effectiveSize(size, isAccessibilityText: dynamicTypeSize.isAccessibilitySize)
     }
 
     @ViewBuilder
     private func sheetContent() -> some View {
+        // Answered for the size asked for now, not the last one an event stored (see `sized`).
+        let current = presentation.sized(effectiveSize)
+        let detents = current.detents(minimumHeight: minimumHeight)
         sheet()
-            .onPreferenceChange(BottomSheetHeightKey.self) { contentHeight = $0 }
-            .presentationDetents(Set(detents), selection: selection)
+            .onPreferenceChange(BottomSheetMeasureKey.self) { presentation.contentMeasured($0.total) }
+            .environment(\.auth0BottomSheetIsLocked, isDismissLocked)
+            .environment(\.auth0BottomSheetSize, effectiveSize)
+            .environment(\.auth0BottomSheetIsKeyboardUp, presentation.isKeyboardUp)
+            .environment(\.auth0BottomSheetDismiss, Auth0BottomSheetDismiss { then in
+                // A sheet that is already going away has taken its follow-up: a second call must not replace it, or
+                // leave one behind for the next sheet.
+                guard isPresented else { return }
+                followUp.schedule(then)
+                isPresented = false
+            })
+            .environment(\.screenHeadingFocusRequest, presentation.headingFocusRequest)
+            // Until the sheet knows how tall to be, it can't be seen resizing.
+            .opacity(current.isReady ? 1 : 0)
+            .accessibilityHidden(!current.isReady)
+            .reportsKeyboard { presentation.keyboard(isUp: $0) }
+            .onAppear { presentation.appeared(size: effectiveSize) }
+            // A flow can ask for another size while the sheet stays up.
+            .task(id: effectiveSize) { presentation.resized(to: effectiveSize) }
+            .presentationDetents(Set(detents.map(\.presentationDetent)), selection: selection)
             .presentationDragIndicator(.visible)
-            .interactiveDismissDisabled(!BottomSheetBehavior.canDismiss(isDismissLocked: isDismissLocked))
-            .modifier(SheetAppearance(radius: theme.radius.large, background: theme.colors.background.layerTop))
-            .keyboardExpandsSheet($isExpanded)
-            #if os(macOS)
-            .frame(minWidth: 380)
-            #endif
-    }
-
-    private var layout: BottomSheetLayout {
-        BottomSheetBehavior.layout(contentHeight: contentHeight, containerHeight: containerHeight)
-    }
-
-    /// The heights the user can rest the sheet at, smallest first.
-    private var detents: [PresentationDetent] {
-        switch layout {
-        case .unmeasured: return [.medium, .large]
-        case let .fitted(height): return [.height(height), .large]
-        case .full: return [.large]
-        }
+            .interactiveDismissDisabled(isDismissLocked)
+            .modifier(SheetAppearance(radius: theme.radius.bottomSheet, background: theme.colors.background.layerTop))
+            .modifier(WindowedSheetSize(height: current.fittedHeight(minimumHeight: minimumHeight),
+                                        minimumHeight: minimumHeight, minimumWidth: theme.sizes.bottomSheetMinWidth))
     }
 
     private var selection: Binding<PresentationDetent> {
-        Binding(get: { isExpanded ? .large : (detents.first ?? .large) },
-                set: { isExpanded = ($0 == .large) })
+        Binding(get: { presentation.sized(effectiveSize).selected(minimumHeight: minimumHeight).presentationDetent },
+                set: {
+                    presentation.resized(to: effectiveSize)
+                    presentation.userMoved(toLargest: $0 == .large, minimumHeight: minimumHeight)
+                })
+    }
+}
+
+private extension BottomSheetDetent {
+    var presentationDetent: PresentationDetent {
+        switch self {
+        case .half: return .medium
+        case .tall: return .fraction(BottomSheetBehavior.tallFraction)
+        case let .fitted(height): return .height(height)
+        case .full: return .large
+        }
     }
 }
 
@@ -102,21 +131,20 @@ private struct SheetAppearance: ViewModifier {
     }
 }
 
-private extension View {
-    /// Puts the sheet at its largest height while the keyboard is up, and back when it goes. Where there is no
-    /// on-screen keyboard (macOS) the sheet is left alone.
-    @ViewBuilder
-    func keyboardExpandsSheet(_ isExpanded: Binding<Bool>) -> some View {
-        #if canImport(UIKit)
-        self
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                isExpanded.wrappedValue = true
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                isExpanded.wrappedValue = false
-            }
+/// Where the sheet is a window (macOS, visionOS) the detents are ignored, so its size comes from the content: the
+/// height it measured is the least and the preferred height, and on macOS the window has a least width.
+private struct WindowedSheetSize: ViewModifier {
+    let height: CGFloat?
+    let minimumHeight: CGFloat
+    let minimumWidth: CGFloat
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.frame(minWidth: minimumWidth, minHeight: height ?? minimumHeight, idealHeight: height)
+        #elseif os(visionOS)
+        content.frame(minHeight: height ?? minimumHeight, idealHeight: height)
         #else
-        self
+        content
         #endif
     }
 }

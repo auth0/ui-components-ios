@@ -11,39 +11,58 @@ enum BottomSheetLayout: Equatable {
     case full
 }
 
+/// How tall a sheet may get.
+enum BottomSheetSize: Equatable, Sendable {
+    /// As tall as its content, up to nearly the whole screen. It grows while the keyboard is up, and the user can
+    /// drag it to its largest height. The default.
+    case adaptive
+    /// Half the screen, always: the content scrolls inside it, the keyboard doesn't grow it and there is no larger
+    /// height to drag to. For a short step that should leave the screen behind it in view, such as a phone number or
+    /// a code.
+    case half
+    /// Two thirds of the screen, always, with the same rules as ``half``. For a step with more to read than a number or
+    /// a code, such as a recovery code to save.
+    case tall
+
+    /// Whether the height is set by the size and never by the content or the keyboard.
+    var isFixed: Bool { self != .adaptive }
+}
+
 /// The rules of the bottom sheet as plain values a test can read.
 ///
-/// ``Auth0BottomSheet`` draws and ``Auth0BottomSheetModifier`` presents; neither decides these.
+/// ``Auth0BottomSheet`` draws and ``Auth0BottomSheetModifier`` presents; neither decides these. The sizes in points
+/// (a minimum height, the close button) are theme tokens, so a rule that needs one takes it as an argument.
 enum BottomSheetBehavior {
-
-    /// The close button's touch target, in points. Its circle is smaller.
-    static let closeTargetSize: CGFloat = 44
-
-    /// The close button's visible circle, in points.
-    static let closeCircleSize: CGFloat = 40
-
-    /// A sheet is never shorter than this, so a one-line sheet still reads as a sheet.
-    /// How dim a locked button is.
-    static let lockedOpacity: Double = 0.4
-
-    static let minimumHeight: CGFloat = 220
 
     /// A sheet takes at most this share of the screen it comes up over: the screen behind stays in view.
     static let maxHeightFraction: CGFloat = 0.92
 
-    /// Whether the user may close the sheet now, by dragging it down or tapping outside it.
-    ///
-    /// While a request runs the sheet stays, because closing would leave the request with no screen to report to.
-    static func canDismiss(isDismissLocked: Bool) -> Bool {
-        !isDismissLocked
+    /// The share of the screen a ``BottomSheetSize/tall`` sheet takes: about two thirds.
+    static let tallFraction: CGFloat = 0.65
+
+    /// A keyboard shorter than this is not one that covers a sheet: the shortcut bar an iPad shows with a hardware
+    /// keyboard is about 55 points, a software keyboard is well over 200.
+    static let minimumKeyboardHeight: CGFloat = 120
+
+    /// Whether a keyboard of this height, as the system announces it, is one that can cover the sheet's footer.
+    static func keyboardCoversSheet(height: CGFloat) -> Bool {
+        height.isFinite && height >= minimumKeyboardHeight
+    }
+
+    /// The size a sheet is given. At an accessibility text size a half or tall sheet is too short for its heading, its
+    /// content and its footer at once, so it takes the height of its content, up to nearly the whole screen, and the
+    /// content scrolls.
+    static func effectiveSize(_ requested: BottomSheetSize, isAccessibilityText: Bool) -> BottomSheetSize {
+        isAccessibilityText ? .adaptive : requested
     }
 
     /// The height to give the sheet.
     ///
     /// - Parameters:
     ///   - contentHeight: What the sheet needs, as measured. Zero, negative or not a number counts as not measured.
-    ///   - containerHeight: The height of the screen the sheet comes up over.
-    static func layout(contentHeight: CGFloat, containerHeight: CGFloat) -> BottomSheetLayout {
+    ///   - containerHeight: The height of the window the sheet comes up over.
+    ///   - minimumHeight: A sheet is never shorter than this, so a one-line sheet still reads as a sheet.
+    static func layout(contentHeight: CGFloat, containerHeight: CGFloat, minimumHeight: CGFloat) -> BottomSheetLayout {
         guard contentHeight.isFinite, contentHeight > 0 else { return .unmeasured }
         let wanted = max(contentHeight, minimumHeight).rounded(.up)
         // Without a screen height there is no ceiling to hold the sheet to.
@@ -51,8 +70,17 @@ enum BottomSheetBehavior {
         return wanted >= containerHeight * maxHeightFraction ? .full : .fitted(wanted)
     }
 
-    /// Whether a divider is drawn under the row at `index` of `count`: between rows, never after the last one.
-    static func showsDivider(after index: Int, of count: Int) -> Bool {
-        index >= 0 && index < count - 1
+    /// Whether the footer leaves the bottom of the sheet and sits right under the content.
+    ///
+    /// A half or tall sheet keeps its height, so the system lifts the whole sheet when the keyboard comes up, and not
+    /// always by enough: a footer pinned to the sheet's bottom can stay behind the keyboard. Under the content it is
+    /// always above it. An adaptive sheet grows to make room, so its footer stays pinned.
+    static func footerFollowsContent(size: BottomSheetSize, hasFooter: Bool, isKeyboardUp: Bool) -> Bool {
+        hasFooter && size.isFixed && isKeyboardUp
+    }
+
+    /// Whether the sheet reacts to the keyboard: an adaptive sheet grows to make room, a half sheet stays put.
+    static func growsWithKeyboard(_ size: BottomSheetSize) -> Bool {
+        size == .adaptive
     }
 }

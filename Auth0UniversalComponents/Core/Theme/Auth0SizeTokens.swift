@@ -74,6 +74,15 @@ public protocol Auth0SizeTokens: Sendable {
 
     /// Widest a toast gets, so it doesn't stretch across an iPad or a Mac window.
     var toastMaxWidth: CGFloat { get }
+
+    /// Side length of the circle behind a bottom sheet's close button. Its touch target is `tapTarget`.
+    var bottomSheetCloseCircle: CGFloat { get }
+
+    /// The shortest a bottom sheet gets, so a one-line sheet still reads as a sheet.
+    var bottomSheetMinHeight: CGFloat { get }
+
+    /// The narrowest a bottom sheet gets where it is a window (macOS), since there is no screen edge to fill.
+    var bottomSheetMinWidth: CGFloat { get }
 }
 
 /// Sizes added after the first release. A conforming type written before them gets Auth0's.
@@ -81,6 +90,9 @@ public extension Auth0SizeTokens {
     var toastMinHeight: CGFloat { 56 }
     var toastMaxWidth: CGFloat { 370 }
     var tapTarget: CGFloat { 44 }
+    var bottomSheetCloseCircle: CGFloat { 40 }
+    var bottomSheetMinHeight: CGFloat { 220 }
+    var bottomSheetMinWidth: CGFloat { 380 }
     var logoHeight: CGFloat { 40 }
     var statusIcon: CGFloat { 44 }
     var navigationIcon: CGFloat { 20 }

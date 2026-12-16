@@ -3,7 +3,8 @@ import SwiftUI
 /// One choice in a sheet of choices: an icon, a title, a line under it, and what happens when it is picked.
 ///
 /// The words are the caller's, like everything in a sheet. A row that cannot be used right now is `isEnabled = false`:
-/// it stays, dimmed, so the user sees why a way is not on offer.
+/// it stays, its icon and title dimmed, so the user sees why a way is not on offer from the line under it, which stays
+/// readable.
 struct Auth0BottomSheetOption: Identifiable {
     let id: String
     /// An SF Symbol.
@@ -11,6 +12,9 @@ struct Auth0BottomSheetOption: Identifiable {
     let title: Text
     let subtitle: Text?
     var isEnabled = true
+    /// Whether picking the row closes the sheet first and runs `action` once it is gone. Turn it off for a row that
+    /// keeps the sheet up.
+    var closesSheet = true
     let action: () -> Void
 }
 
@@ -25,12 +29,15 @@ struct Auth0BottomSheetOption: Identifiable {
 /// }
 /// ```
 ///
-/// The caller closes the sheet in the option's `action`, then does what the option means; the sheet itself never acts
-/// just because it opened or closed.
+/// Picking a row closes the sheet and then runs its `action`, once the sheet is gone, so an action that presents
+/// another sheet is never dropped by the one going away. The caller needs no code to close it. While the sheet is
+/// locked (`isDismissLocked`) the rows ignore taps.
 struct Auth0BottomSheetOptions: View {
     let options: [Auth0BottomSheetOption]
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0BottomSheetIsLocked) private var isLocked
+    @Environment(\.auth0BottomSheetDismiss) private var dismiss
 
     init(_ options: [Auth0BottomSheetOption]) {
         self.options = options
@@ -40,25 +47,32 @@ struct Auth0BottomSheetOptions: View {
         VStack(spacing: 0) {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                 row(option)
-                if BottomSheetBehavior.showsDivider(after: index, of: options.count) {
+                if index < options.count - 1 {
                     Divider().overlay(theme.colors.border.subtle)
                 }
             }
         }
     }
 
+    private func pick(_ option: Auth0BottomSheetOption) {
+        if option.closesSheet { dismiss(then: option.action) } else { option.action() }
+    }
+
     private func row(_ option: Auth0BottomSheetOption) -> some View {
-        Button(action: option.action) {
+        let isUsable = option.isEnabled && !isLocked
+        return Button { pick(option) } label: {
             HStack(spacing: theme.spacing.md) {
                 Image(systemName: option.systemImage)
                     .imageScale(.large)
                     .foregroundStyle(theme.colors.text.bold)
                     .frame(width: theme.sizes.iconMedium)
                     .accessibilityHidden(true)
+                    .opacity(isUsable ? 1 : Auth0ControlOpacity.disabled)
                 VStack(alignment: .leading, spacing: theme.spacing.xxs) {
                     option.title
                         .auth0TextStyle(theme.typography.label)
                         .foregroundStyle(theme.colors.text.bold)
+                        .opacity(isUsable ? 1 : Auth0ControlOpacity.disabled)
                     if let subtitle = option.subtitle {
                         subtitle
                             .auth0TextStyle(theme.typography.helper)
@@ -68,11 +82,10 @@ struct Auth0BottomSheetOptions: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, theme.spacing.sm)
-            .frame(minHeight: BottomSheetBehavior.closeTargetSize)
+            .frame(minHeight: theme.sizes.tapTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!option.isEnabled)
-        .opacity(option.isEnabled ? 1 : BottomSheetBehavior.lockedOpacity)
+        .disabled(!isUsable)
     }
 }

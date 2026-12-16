@@ -67,7 +67,7 @@ public struct LoginPrimaryButton: View {
         .accessibilityLabel(title)
         .accessibilityValue(isLoading ? "Loading" : "")
         .disabled(!isEnabled || isLoading)
-        .opacity(isEnabled || isLoading ? 1 : 0.5)
+        .opacity(isEnabled || isLoading ? 1 : Auth0ControlOpacity.disabled)
     }
 
     private var fill: Color {

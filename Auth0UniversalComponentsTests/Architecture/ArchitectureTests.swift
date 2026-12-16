@@ -146,7 +146,7 @@ struct ArchitectureTests {
         #expect(files.count >= 3, "the rule would pass vacuously if the folder were renamed")
         let found = try violations(in: files, matching: #"import Auth0\b|\bLogin[A-Z]\w*|\bEmbedded[A-Z]\w*|\bMfa[A-Z]\w*|\bSignup[A-Z]\w*|NextAction|AdditionalStep"#)
         #expect(found.isEmpty, "\(found)")
-        let words = try violations(in: files, matching: #"Text\(\s*\""|String\(localized|NSLocalizedString|LocalizedStringKey\(\s*\""#)
+        let words = try violations(in: files, matching: #"\b(Text|Button|Label|TextField|SecureField|Toggle|Link|Section)\(\s*\""|\.accessibility(Label|Hint|Value)\(\s*\""|\.navigationTitle\(\s*\""|String\(localized|NSLocalizedString|LocalizedStringKey\(\s*\""#)
         #expect(words.isEmpty, "\(words)")
     }
 
