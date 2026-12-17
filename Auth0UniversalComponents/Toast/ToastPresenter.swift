@@ -1,9 +1,4 @@
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
 
 /// What a toast waits on. The live one sleeps; a test hands over a clock it moves itself.
 @MainActor
@@ -22,21 +17,10 @@ struct LiveToastSleeper: ToastSleeping {
 enum ToastAnnouncer {
     @MainActor
     static func announce(_ text: String) {
-        if #available(iOS 17, macOS 14, visionOS 1, *) {
-            // High priority, so it isn't left behind other speech. Worth checking on a device.
-            var spoken = AttributedString(text)
-            spoken.accessibilitySpeechAnnouncementPriority = .high
-            AccessibilityNotification.Announcement(spoken).post()
-        } else {
-            // iOS 16 and macOS 13, which have no priority to give.
-            #if canImport(UIKit)
-            UIAccessibility.post(notification: .announcement, argument: text)
-            #elseif canImport(AppKit)
-            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
-                                 userInfo: [.announcement: text,
-                                            .priority: NSAccessibilityPriorityLevel.high.rawValue])
-            #endif
-        }
+        // High priority, so it isn't left behind other speech. Worth checking on a device.
+        var spoken = AttributedString(text)
+        spoken.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(spoken).post()
     }
 }
 

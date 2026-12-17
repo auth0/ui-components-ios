@@ -53,9 +53,21 @@ extension SignupFlowCoordinator {
             // account: no passkey is ever resent, and "Continue without a passkey" gets the server's own answer.
             lastMenu = lastMenu?.withoutPasskey()
             return try offering(nil, on: current)
-        } catch SignupFailure.passwordRequired {
-            // The server wants a password after all, not a passkey.
-            return askForRequiredPassword(after: current)
+        } catch let refusal as SignupRefusal {
+            // The server answered on a new session: its menu, and its offer, are the ones to answer from now on.
+            lastMenu = refusal.menu
+            switch refusal.failure {
+            case .passwordRequired:
+                // The server wants a password after all, not a passkey.
+                return askForRequiredPassword(after: current)
+            case .rejectedByAction:
+                // An Action refused the account: its word, and the answer's offer to try again with (or none).
+                let next = try offering(refusal.menu.passkey, on: current)
+                inputError = refusal.failure
+                return next
+            default:
+                throw refusal.failure
+            }
         }
     }
 
@@ -66,6 +78,12 @@ extension SignupFlowCoordinator {
             return try await createAccount()
         } catch SignupFailure.passwordRequired {
             return askForRequiredPassword(after: current)
+        } catch let failure as SignupFailure where failure.isRejectedByAction {
+            // An Action refused the account: its word, and the passkey the answer offers, which replaces the last one.
+            var next = current
+            next.passkey = lastMenu?.passkey
+            inputError = failure
+            return .createPasskey(next)
         }
     }
 

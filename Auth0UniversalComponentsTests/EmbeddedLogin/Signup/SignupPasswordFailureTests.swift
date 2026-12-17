@@ -3,7 +3,8 @@ import Testing
 @testable import Auth0UniversalComponents
 
 /// What the server can say about the password, and what the sign-up does: a rejection stays on the password screen; a
-/// breached password ends the sign-up; a lost connection resends the same password on "Try again".
+/// breached password stays there when the server keeps the sign-up open, and ends it when the server does; a lost
+/// connection resends the same password on "Try again", and the answer to that lands where the first one would.
 @MainActor
 @Suite struct SignupPasswordFailureTests {
 
@@ -38,6 +39,37 @@ import Testing
         #expect(harness.sut.step == .authenticated)
         #expect(harness.confirmedPasswords == ["password1", password])
         #expect(harness.delivered.credentialsAtAccountCreated == [1])
+    }
+
+    /// Auth0.swift 4.0.0-beta.6 keeps the sign-up open when a password is in a breach: another one can be sent.
+    @Test func aPasswordFoundInABreach_whenTheServerKeepsTheSignupOpen_staysOnItsScreen() async throws {
+        let harness = await SignupHarness.onThePasswordScreen()
+        harness.client.scripted.confirmSignupResults = [.failure(Fixtures.needs([rules],
+                                                                                subReason: "password_leaked"))]
+
+        await harness.sut.send(.submitPassword("password1"))
+
+        #expect(harness.passwordStep != nil)
+        #expect(harness.sut.inputError == .passwordInBreach)
+        #expect(harness.sut.inputError?.message(for: .email)
+                == "This password appeared in a data breach and can't be used. Choose a different one.")
+
+        await harness.sut.send(.submitPassword(password))
+
+        #expect(harness.sut.step == .authenticated)
+    }
+
+    /// A pre-registration Action refusing the data keeps the sign-up open too, instead of ending it.
+    @Test func anActionThatRefusesTheData_staysOnThePasswordScreen() async throws {
+        let harness = await SignupHarness.onThePasswordScreen()
+        harness.client.scripted.confirmSignupResults = [.failure(Fixtures.needs([rules],
+                                                                                subReason: "validation_error"))]
+
+        await harness.sut.send(.submitPassword(password))
+
+        #expect(harness.passwordStep != nil)
+        #expect(harness.sut.inputError == .rejectedByAction(serverText: nil))
+        #expect(harness.sut.pendingPassword == nil)
     }
 
     @Test func anOptionalPasswordLeftOut_thatTheAccountNeeds_makesItRequired() async throws {
@@ -153,7 +185,7 @@ import Testing
         harness.client.scripted.confirmSignupResults = [.failure(Fixtures.terminal("access_denied",
                                                                                    description: "denied"))]
         await harness.sut.send(.submitPassword(password))
-        expectEnded(harness, saying: SignupFailure.denied.message(for: .email))
+        expectEnded(harness, saying: SignupFailure.denied(serverText: nil).message(for: .email))
     }
 
     @Test func aRateLimit_endsTheSignup() async {
@@ -210,6 +242,46 @@ import Testing
         #expect(harness.passwordStep != nil)
         #expect(harness.sut.inputError == .invalidPassword)
         #expect(harness.sut.pendingPassword == nil)
+    }
+
+    @Test func aLostConnection_thenABreachOnTryAgain_comesBackToThePasswordScreen() async throws {
+        let harness = await SignupHarness.onThePasswordScreen()
+        harness.client.scripted.confirmSignupResults = [.failure(Fixtures.network),
+                                                        .failure(Fixtures.needs([rules],
+                                                                                subReason: "password_leaked"))]
+        await harness.sut.send(.submitPassword(password))
+
+        await harness.sut.send(.retry)
+
+        #expect(harness.passwordStep != nil, "not left on the loading screen")
+        #expect(harness.sut.inputError == .passwordInBreach)
+        #expect(harness.sut.pendingPassword == nil)
+        #expect(!harness.sut.accountPending)
+        #expect(!harness.sut.isSubmitting)
+
+        await harness.sut.send(.submitPassword("moonrise77"))
+
+        #expect(harness.sut.step == .authenticated, "the server kept the sign-up open")
+        #expect(harness.confirmedPasswords == [password, password, "moonrise77"])
+    }
+
+    @Test func aLostConnection_thenAnActionsRefusalOnTryAgain_comesBackToThePasswordScreen() async throws {
+        let harness = await SignupHarness.onThePasswordScreen()
+        harness.client.scripted.confirmSignupResults = [
+            .failure(Fixtures.network),
+            .failure(Fixtures.needs([rules], subReason: "validation_error", customMessage: "Use your work email."))
+        ]
+        await harness.sut.send(.submitPassword(password))
+
+        await harness.sut.send(.retry)
+
+        #expect(harness.passwordStep != nil, "the server keeps the sign-up open: no Start over")
+        #expect(harness.sut.inputError == .rejectedByAction(serverText: "Use your work email."))
+        #expect(harness.sut.pendingPassword == nil)
+
+        await harness.sut.send(.submitPassword(password))
+
+        #expect(harness.sut.step == .authenticated)
     }
 
     @Test func aLostConnection_thenLeaving_forgetsThePassword() async {

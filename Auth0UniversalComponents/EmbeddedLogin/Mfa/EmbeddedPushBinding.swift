@@ -78,16 +78,13 @@ final class EmbeddedPushTransport: PushTransport {
         case .slowDown: return .slowDown(retryAfterMs: retryAfter, canResend: canResend)
         // Approved, and the policy asks for another factor.
         case .none: return .anotherFactor(menu(nextActions))
-        // No code, password or passkey is sent to a push check.
-        case .invalidCode, .invalidIdentifierOrCode, .invalidIdentifierOrPassword, .passwordRequired,
-             .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
-            throw MfaError.unexpected(nil)
-        @unknown default: throw MfaError.unexpected(nil)
+        // Nothing else answers a push check: no code, password or passkey is sent to one.
+        default: throw MfaError.unexpected(nil)
         }
     }
 
     private static func pollInterval(in nextActions: [NextAction]) -> Int? {
-        for case let .verifyOob(pollInMs) in nextActions { return pollInMs }
+        for case let .verifyOob(pollInMs, _) in nextActions { return pollInMs }
         return nil
     }
 

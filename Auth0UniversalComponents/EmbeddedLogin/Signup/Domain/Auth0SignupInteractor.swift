@@ -14,19 +14,18 @@ final class Auth0SignupInteractor: SignupInteracting {
     /// What this sign-up asks for. A menu that asks for more than one kind starts on a required one.
     private(set) var roles = SignupRoles(required: [])
 
-    /// `createsPasskeys` also needs an OS that can create one (iOS 16.6, macOS 13.5, visionOS 1).
     init(client: EmbeddedAuthClient, credentialsDelivery: CredentialsDelivering, connection: String? = nil,
          createsPasskeys: Bool = false) {
         self.client = client
         self.credentialsDelivery = credentialsDelivery
         self.connection = connection
-        self.createsPasskeys = createsPasskeys && LiveEmbeddedAuthClient.supportsPasskeys
+        self.createsPasskeys = createsPasskeys
     }
 
     /// Reads `clientId`/`domain` from `Auth0.plist`.
     convenience init(credentialsDelivery: CredentialsDelivering, session: URLSession = .shared, bundle: Bundle = .main,
                      connection: String? = nil, createsPasskeys: Bool = false) {
-        let auth = Auth0.embeddedAuth(session: session, bundle: bundle)
+        let auth = EmbeddedAuthFactory.create(session: session, bundle: bundle)
         self.init(client: LiveEmbeddedAuthClient(auth: auth, capabilities: Self.capabilities),
                   credentialsDelivery: credentialsDelivery, connection: connection, createsPasskeys: createsPasskeys)
     }
@@ -87,9 +86,10 @@ final class Auth0SignupInteractor: SignupInteracting {
             // Only here: credentials from a verified code mean the server signed an existing user in.
             credentialsDelivery.accountCreated()
         } catch let error as EmbeddedAuthError {
-            // The password's rejections are continuations too, and come out of `continuation` as their failure. Any
-            // other continuation means the tenant wants more than sign-up gave (a second factor, say), which this flow
-            // doesn't run: sending the confirmation again would get the same answer.
+            // The password's rejections are continuations too, and come out as their failure with the answer's menu.
+            // Any other continuation means the tenant wants more than sign-up gave (a second factor, say), which this
+            // flow doesn't run: sending the confirmation again would get the same answer.
+            if let refusal = refusal(in: error) { throw refusal }
             _ = try Self.continuation(of: error)
             throw SignupFailure.ended
         }
@@ -110,7 +110,9 @@ final class Auth0SignupInteractor: SignupInteracting {
             // Whether the account exists is unknown, and the challenge may be spent: the offer is over.
             case .network: throw SignupFailure.passkeyUnavailable
             default:
-                // As for a password: a continuation means the tenant wants more than sign-up gives.
+                // As for a password: a refusal (an Action's, say) comes with the answer's menu, and its new offer; any
+                // other continuation means the tenant wants more than sign-up gives.
+                if let refusal = refusal(in: error) { throw refusal }
                 _ = try Self.continuation(of: error)
                 throw SignupFailure.ended
             }
@@ -122,6 +124,14 @@ final class Auth0SignupInteractor: SignupInteracting {
     private func menu(_ actions: [NextAction]) -> SignupMenu {
         let menu = SignupMenu(actions, preferring: roles.required)
         return createsPasskeys ? menu : menu.withoutPasskey()
+    }
+
+    /// A confirmation the server refused on the session it keeps: the failure, with the menu its answer holds. `nil`
+    /// for anything else, which `continuation(of:)` reads.
+    private func refusal(in error: EmbeddedAuthError) -> SignupRefusal? {
+        guard case let .insufficientAuthorization(_, nextActions) = error.reason,
+              let failure = SignupFailure(error) else { return nil }
+        return SignupRefusal(failure: failure, menu: menu(nextActions))
     }
 
     /// Runs one step that always answers with the next menu, and returns it.

@@ -35,6 +35,17 @@ extension SignupStep {
     }
 }
 
+extension SignupStep {
+    /// The screens that can show why the account was refused and send it again: the password and the passkey screens.
+    /// On any other, the identifiers are already verified, and nothing the user can change there helps.
+    var canRetryCredentials: Bool {
+        switch self {
+        case .collectPassword, .createPasskey: return true
+        default: return false
+        }
+    }
+}
+
 /// The form of a sign-up with more than one identifier: one field per kind, in the kinds' own order.
 struct SignupFormStep: Equatable {
     struct Field: Equatable {

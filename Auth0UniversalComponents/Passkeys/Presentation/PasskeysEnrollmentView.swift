@@ -6,8 +6,6 @@ import SwiftUI
 /// educational content about passkeys, the platform credential provider integration,
 /// and confirmation of enrollment.
 ///
-/// Availability: Requires iOS 16.6, macOS 13.5, or visionOS 1.0+
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct PasskeysEnrollmentView: View {
 
     @Environment(\.auth0Theme) private var theme
@@ -121,7 +119,7 @@ struct PasskeysEnrollmentView: View {
         }
         .background(theme.colors.background.layerBase)
         .ignoresSafeArea()
-        .onChange(of: viewModel.navigationRoute) { _ in
+        .onChange(of: viewModel.navigationRoute) { _, _ in
             guard let route = viewModel.navigationRoute else { return }
             router.navigate(to: route)
         }

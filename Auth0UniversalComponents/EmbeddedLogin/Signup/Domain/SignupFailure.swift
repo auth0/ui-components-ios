@@ -22,6 +22,12 @@ enum SignupFailure: Error, Equatable {
     /// No passkey created the account, and none can now: the server offers no other, or no answer came (it may have
     /// spent the challenge). Only going on without one is left.
     case passkeyUnavailable
+    /// The password appears in a data breach, and the server keeps the sign-up open, so another can be sent from the
+    /// same screen. Where breached password detection ends the sign-up instead, the failure is `passwordLeaked`.
+    case passwordInBreach
+    /// A pre-registration Action refused what the user entered, and the server keeps the sign-up open. `serverText` is
+    /// the message the Action set, shown as written; nil when it set none.
+    case rejectedByAction(serverText: String?)
 
     /// The server refused an email address or phone number in a way that closed its session (`invalid_request`), so it
     /// can't be corrected where the user is.
@@ -33,16 +39,40 @@ enum SignupFailure: Error, Equatable {
     case tooManyCodesRequested
     /// The password appears in a data breach. The server ends the sign-up.
     case passwordLeaked
-    /// Refused before the account existed, for example by a pre-registration Action.
-    case denied
+    /// Refused before the account existed, for example by a pre-registration Action. `serverText` is the message the
+    /// Action set, shown as written; nil when it set none.
+    case denied(serverText: String?)
     /// Anything else that closed the session, or an answer this flow has no screen for (a second factor after the
     /// account is created, say).
     case ended
 
+    var isRejectedByAction: Bool {
+        if case .rejectedByAction = self { return true }
+        return false
+    }
+
+    /// An answer to the account request that the password screen shows, and from which another one can be sent.
+    var keepsThePasswordScreen: Bool {
+        self == .invalidPassword || self == .passwordInBreach || isRejectedByAction
+    }
+
+    /// About the password typed: shown under its field, which reads as invalid. Anything else on the password screen
+    /// (an Action's refusal, which may be about something else) is shown above the button, with the field as it is.
+    var isAboutThePassword: Bool {
+        switch self {
+        case .invalidPassword, .passwordRequired, .passwordInBreach: return true
+        default: return false
+        }
+    }
+
+    /// The password typed can't be used at all (it is in a data breach): the screen empties its field, so it isn't
+    /// sent again by mistake. A password the policy refused stays, to be changed.
+    var discardsTypedPassword: Bool { self == .passwordInBreach }
+
     var endsSignup: Bool {
         switch self {
         case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent, .invalidPassword, .passwordRequired,
-             .passkeyNotCreated, .passkeyUnavailable:
+             .passwordInBreach, .rejectedByAction, .passkeyNotCreated, .passkeyUnavailable:
             return false
         // Sent once more without the password first: getting it again means nothing this flow sends will do.
         case .passwordNotAccepted: return true
@@ -62,10 +92,12 @@ enum SignupFailure: Error, Equatable {
         case .tooManyAttempts: return "Too many attempts. Please try again later."
         case .tooManyWrongCodes: return "Too many incorrect codes. Please start again."
         case .tooManyCodesRequested: return "Too many codes were requested. Please start again later."
-        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordLeaked, .passkeyNotCreated,
-             .passkeyUnavailable:
+        case let .rejectedByAction(text):
+            return text ?? "We couldn't create your account with these details. Please check them and try again."
+        case let .denied(text): return text ?? "We couldn't create your account. Please try again later."
+        case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordInBreach, .passwordLeaked,
+             .passkeyNotCreated, .passkeyUnavailable:
             return credentialMessage
-        case .denied: return "We couldn't create your account. Please try again later."
         case .ended: return "We couldn't finish creating your account. Please start again."
         }
     }
@@ -78,6 +110,8 @@ private extension SignupFailure {
         case .passkeyNotCreated: return "We couldn't create your passkey. Try again or continue without one."
         case .passkeyUnavailable: return "We couldn't create your passkey. Please continue without one."
         case .invalidPassword: return "This password isn't allowed. Choose a different one."
+        case .passwordInBreach:
+            return "This password appeared in a data breach and can't be used. Choose a different one."
         case .passwordRequired: return "A password is required to create your account."
         case .passwordLeaked:
             return "This password appeared in a data breach and can't be used. Start again and choose a different one."
@@ -105,28 +139,33 @@ extension SignupFailure {
         recovering ? "The code expired. Send a new one to continue." : "This code has expired. Please start again."
     }
 
-    /// Reads the server's answer, and nil when the sign-up goes on. Auth0.swift has no reason of its own for
-    /// `invalid_email` or `invalid_phone` (they come as a plain continuation, or in words such as "Invalid phone
-    /// format.") or for `too_many_resend_attempts` (it is folded into `accessDenied`): `error_description` is the only
-    /// thing that tells them apart, and it is read here and nowhere else.
+    /// Reads the server's answer, and nil when the sign-up goes on. The phone the server refuses, a password found in a
+    /// breach, an Action's refusal and the limit of codes sent are reasons of their own.
+    /// `invalid_email` still comes as a plain continuation, or in words such as "Invalid email format.", so
+    /// `error_description` is what tells that one apart, and it is read here and nowhere else.
     init?(_ error: EmbeddedAuthError) {
         let description = error.info["error_description"] as? String
-        guard let failure = Self.fixable(error.reason, description) ?? Self.ending(error.reason, description) else {
-            return nil
-        }
+        // What an Action set with api.access.deny or api.validation.error, shown as written; never logged.
+        let text = error.customErrorMessage
+        let found = Self.fixable(error.reason, description, text) ?? Self.ending(error.reason, description, text)
+        guard let failure = found else { return nil }
         self = failure
     }
 
     /// What the user can fix where they are: the sign-up goes on, with a message under the field.
-    private static func fixable(_ reason: EmbeddedAuthErrorReason, _ description: String?) -> SignupFailure? {
+    private static func fixable(_ reason: EmbeddedAuthErrorReason, _ description: String?, _ text: String?)
+        -> SignupFailure? {
         switch (reason, description) {
         case (.insufficientAuthorization(.none, _), "invalid_email"?): return .invalidEmail
-        case (.insufficientAuthorization(.none, _), "invalid_phone"?): return .invalidPhone
-        case let (.insufficientAuthorization(.none, _), text?): return Self.rejection(in: text)
+        case let (.insufficientAuthorization(.none, _), words?): return Self.rejection(in: words)
         case (.insufficientAuthorization(.invalidCode, _), _),
              (.insufficientAuthorization(.invalidIdentifierOrCode, _), _):
             return .invalidCode
+        case (.insufficientAuthorization(.invalidPhone, _), _): return .invalidPhone
         case (.insufficientAuthorization(.invalidPassword, _), _): return .invalidPassword
+        case (.insufficientAuthorization(.passwordLeaked, _), _): return .passwordInBreach
+        case (.insufficientAuthorization(.validationError, _), _):
+            return .rejectedByAction(serverText: text)
         case (.insufficientAuthorization(.passwordRequired, _), _): return .passwordRequired
         case (.insufficientAuthorization(.passwordNotAccepted, _), _): return .passwordNotAccepted
         default: return nil
@@ -135,15 +174,19 @@ extension SignupFailure {
 
     /// What ends the sign-up, and nil for what doesn't: the server answered and the flow goes on, or the request
     /// never arrived and the session is still there.
-    private static func ending(_ reason: EmbeddedAuthErrorReason, _ description: String?) -> SignupFailure? {
+    private static func ending(_ reason: EmbeddedAuthErrorReason, _ description: String?, _ text: String?)
+        -> SignupFailure? {
         switch (reason, description) {
-        case (.invalidRequest, let text?) where Self.rejection(in: text) != nil: return .identifierRejected
+        case (.invalidRequest, let words?) where Self.rejection(in: words) != nil: return .identifierRejected
         case (.tooManyAttempts, _), (.tooManyLogins, _): return .tooManyAttempts
         case (.tooManyWrongOtpAttempts, _): return .tooManyWrongCodes
         case (.challengeExpired, _): return .codeExpired
-        case (.accessDenied, "too_many_resend_attempts"?): return .tooManyCodesRequested
+        case (.tooManyResendAttempts, _): return .tooManyCodesRequested
         case (.passwordLeaked, _): return .passwordLeaked
-        case (.accessDenied, _): return .denied
+        case (.accessDenied, _): return .denied(serverText: text)
+        // This flow sends no custom fields, so `customFieldsMaxSizeExceeded` can't be answered by sending fewer: it
+        // ends with the rest of what the sign-up has no screen for.
+        case (.insufficientAuthorization(.customFieldsMaxSizeExceeded, _), _): return .ended
         case (.insufficientAuthorization, _), (.network, _): return nil
         default: return .ended
         }

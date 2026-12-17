@@ -6,8 +6,6 @@ import SwiftUI
 /// in passkey authentication. It includes educational content about what passkeys
 /// are and where they are stored, along with an action button to start passkey enrollment.
 ///
-/// Availability: Requires iOS 16.6, macOS 13.5, or visionOS 1.0+
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct EnrollPasskeyView: View {
 
     @Environment(\.auth0Theme) private var theme

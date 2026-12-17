@@ -55,17 +55,11 @@ final class EmbeddedTotpTransport: TotpTransport {
             guard case let .insufficientAuthorization(reason, nextActions) = error.reason else {
                 throw EmbeddedMfaErrors.map(error)
             }
-            switch reason {
             // Wrong code: the user can type the app's next one.
-            case .invalidCode, .invalidIdentifierOrCode: return .rejected
-            // Accepted, and the policy asks for another factor.
-            case .none: return .anotherFactor(menu(nextActions))
-            // Push, password and passkey answers; a code check never gets them.
-            case .authorizationPending, .slowDown, .invalidIdentifierOrPassword, .passwordRequired,
-                 .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
-                throw MfaError.unexpected(nil)
-            @unknown default: throw MfaError.unexpected(nil)
-            }
+            if reason.isWrongCode { return .rejected }
+            // Accepted, and the policy asks for another factor. Nothing else answers a code check.
+            guard case .none = reason else { throw MfaError.unexpected(nil) }
+            return .anotherFactor(menu(nextActions))
         }
     }
 }

@@ -215,8 +215,24 @@ import Testing
 
         await harness.sut.send(.submitCode("123456"))
 
-        #expect(harness.sut.step == .failed(message: SignupFailure.denied.message(for: .email),
+        #expect(harness.sut.step == .failed(message: SignupFailure.denied(serverText: nil).message(for: .email),
                                                     canRetry: false))
+    }
+
+    /// With no password or passkey screen to go back to, the code is spent: showing the refusal under the code boxes
+    /// would leave a screen where nothing the user types can work.
+    @Test func anActionThatRefusesTheAccount_withNoPasswordScreen_endsTheSignup() async {
+        let harness = SignupHarness()
+        harness.client.scripted.confirmSignupResults = [
+            .failure(Fixtures.needs([Fixtures.confirmSignup], subReason: "validation_error"))]
+        await harness.onTheCodeScreen()
+
+        await harness.sut.send(.submitCode("123456"))
+
+        let words = SignupFailure.rejectedByAction(serverText: nil).message(for: .email)
+        #expect(harness.sut.step == .failed(message: words, canRetry: false))
+        #expect(harness.sut.inputError == nil)
+        #expect(harness.delivered.credentials.isEmpty)
     }
 
     @Test func aConfirmThatNeedsMore_isAFailureNotAHang() async {

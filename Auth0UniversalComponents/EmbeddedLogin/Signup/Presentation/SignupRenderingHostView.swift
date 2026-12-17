@@ -103,9 +103,13 @@ struct SignupRenderingHostView: View {
                             onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
 
         case let .collectPassword(passwordStep):
+            let failure = coordinator.inputError
+            let message = failure?.message(for: passwordStep.account.kind)
             SignupPasswordScreen(rules: passwordStep.rules, account: passwordStep.account.value,
                                  isLoading: coordinator.isSubmitting,
-                                 errorMessage: coordinator.inputError?.message(for: passwordStep.account.kind),
+                                 errorMessage: failure?.isAboutThePassword == true ? message : nil,
+                                 accountErrorMessage: failure?.isAboutThePassword == false ? message : nil,
+                                 discardsPassword: failure?.discardsTypedPassword == true,
                                  onCreateAccount: { send(.submitPassword($0)) },
                                  onContinueWithoutPassword: { send(.continueWithoutPassword) })
 

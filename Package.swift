@@ -8,13 +8,13 @@ let swiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "Auth0UniversalComponents",
-    platforms: [.iOS(.v16), .macOS(.v13), .visionOS(.v1)],
+    platforms: [.iOS(.v17), .macOS(.v14), .visionOS(.v1)],
     products: [.library(name: "Auth0UniversalComponents", targets: ["Auth0UniversalComponents"])],
     dependencies: [
-        // Embedded Login needs the Flow 2 APIs (Guardian push, a password at sign-in and sign-up, PKCE). beta.5 is the
+        // Embedded Login needs the Flow 2 APIs (Guardian push, a password at sign-in and sign-up, PKCE). beta.6 is the
         // version the Cartfile pins and this SDK is built and tested against, so Swift Package Manager pins exactly it
         // too: the Embedded Auth API still changes between betas. Move it together with the Cartfile.
-        .package(url: "https://github.com/auth0/Auth0.swift.git", exact: "4.0.0-beta.5")
+        .package(url: "https://github.com/auth0/Auth0.swift.git", exact: "4.0.0-beta.6")
     ],
     targets: [
         .target(
