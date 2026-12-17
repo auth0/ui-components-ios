@@ -11,7 +11,6 @@ import Auth0
 ///   (https://auth0.com/docs/secure/multi-factor-authentication/fido-authentication-with-webauthn/configure-webauthn-with-device-biometrics-for-mfa)
 /// - [User Identity](https://auth0.com/docs/manage-users/user-accounts/identify-users)
 /// - [Database Connections](https://auth0.com/docs/authenticate/database-connections)
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct StartPasskeyEnrollmentRequest {
     /// Access token for authenticating with Auth0's My Account API
     let token: String
@@ -26,7 +25,6 @@ struct StartPasskeyEnrollmentRequest {
 }
 
 /// Protocol for the passkey enrollment initiation use case.
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 protocol StartPasskeyEnrollmentUseCaseable {
     /// Initiates passkey enrollment and returns the enrollment challenge.
     ///
@@ -42,8 +40,6 @@ protocol StartPasskeyEnrollmentUseCaseable {
 /// Auth0's My Account API. The challenge is then used to create a new passkey
 /// via the platform's credential provider.
 ///
-/// Availability: Requires iOS 16.6, macOS 13.5, or visionOS 1.0+
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct StartPasskeyEnrollmentUseCase: StartPasskeyEnrollmentUseCaseable {
     /// Starts passkey enrollment and returns the enrollment challenge.
     ///

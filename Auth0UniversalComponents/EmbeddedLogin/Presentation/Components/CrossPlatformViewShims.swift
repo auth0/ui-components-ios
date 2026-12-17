@@ -16,17 +16,8 @@ extension View {
         #endif
     }
 
-    @ViewBuilder
     func onChangeCompat<V: Equatable>(of value: V, perform action: @escaping (V) -> Void) -> some View {
-        #if os(visionOS)
         onChange(of: value) { _, newValue in action(newValue) }
-        #else
-        if #available(iOS 17, macOS 14, *) {
-            onChange(of: value) { _, newValue in action(newValue) }
-        } else {
-            onChange(of: value, perform: action)
-        }
-        #endif
     }
 
     /// Email keyboard, no autocorrect or autocapitalization.
@@ -77,7 +68,7 @@ extension View {
     }
 
     /// A password being created: no autocorrect or autocapitalization, and AutoFill suggests a strong one and offers to
-    /// save it. On macOS before 14, a plain password field.
+    /// save it.
     @ViewBuilder
     func newPasswordInput() -> some View {
         #if os(iOS) || os(visionOS)
@@ -85,12 +76,8 @@ extension View {
             .autocorrectionDisabled(true)
             .textContentType(.newPassword)
         #else
-        if #available(macOS 14, *) {
-            self.autocorrectionDisabled(true)
-                .textContentType(.newPassword)
-        } else {
-            self.autocorrectionDisabled(true)
-        }
+        self.autocorrectionDisabled(true)
+            .textContentType(.newPassword)
         #endif
     }
 
@@ -104,14 +91,9 @@ extension View {
         #endif
     }
 
-    /// A scroll view that bounces only when its content is longer than the view, where the system allows it.
-    @ViewBuilder
+    /// A scroll view that bounces only when its content is longer than the view.
     func scrollBounceBasedOnSize() -> some View {
-        if #available(iOS 16.4, macOS 13.3, visionOS 1.0, *) {
-            self.scrollBounceBehavior(.basedOnSize)
-        } else {
-            self
-        }
+        self.scrollBounceBehavior(.basedOnSize)
     }
 
     /// Runs `action` when the software keyboard has come up.

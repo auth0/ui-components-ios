@@ -4,13 +4,13 @@ This document provides context and guidelines for AI coding assistants working w
 
 ## Project Overview
 
-**Auth0 Universal Components iOS SDK** provides pre-built, customizable SwiftUI components for managing Multi-Factor Authentication (MFA) enrollment and verification. Built on top of [Auth0.swift](https://github.com/auth0/Auth0.swift) and Auth0's My Account APIs, this SDK simplifies implementing MFA flows across iOS 16+, macOS 14+, and visionOS 1.0+.
+**Auth0 Universal Components iOS SDK** provides pre-built, customizable SwiftUI components for managing Multi-Factor Authentication (MFA) enrollment and verification. Built on top of [Auth0.swift](https://github.com/auth0/Auth0.swift) and Auth0's My Account APIs, this SDK simplifies implementing MFA flows across iOS 17+, macOS 14+, and visionOS 1.0+.
 
 > ⚠️ **BETA RELEASE** - This SDK is currently in beta. APIs may change before the stable release.
 
 ### Supported Platforms
 
-- **iOS**: 16.0+
+- **iOS**: 17.0+
 - **macOS**: 14.0+
 - **visionOS**: 1.0+
 - **Swift**: 6.0+
@@ -101,7 +101,7 @@ State   Published   Protocol
 ### Dependencies
 
 This SDK depends on:
-- **[Auth0.swift](https://github.com/auth0/Auth0.swift)** - Core Auth0 authentication
+- **[Auth0.swift](https://github.com/auth0/Auth0.swift)** - Core Auth0 authentication. Pinned **exactly** (now `4.0.0-beta.6`, which needs iOS 17 / macOS 14) in `Package.swift`, `Cartfile` and `Cartfile.resolved` (which also lists the exact SimpleKeychain and JWTDecode.swift versions that release requires): the Embedded Auth API still changes between betas, so the three move together and Carthage is rebuilt on every platform.
 - **SimpleKeychain** - Secure credential storage
 - **JWTDecode.swift** - JWT token parsing
 
@@ -170,6 +170,8 @@ let version = "1.0.0"
 let libraryName = "universal-components-ios"
 ```
 
+Embedded Login and sign-up clients come from `EmbeddedAuthFactory.create(...)` (`Core/Telemetry`), never from `Auth0.embeddedAuth(...)` directly, for the same header.
+
 ### Correct Usage
 
 ```swift
@@ -232,7 +234,7 @@ the end).
 
 ### UI Framework Support
 
-- **Primary**: SwiftUI only (iOS 16+, macOS 14+, visionOS 1+)
+- **Primary**: SwiftUI only (iOS 17+, macOS 14+, visionOS 1+)
 - **No UIKit support** - Pure SwiftUI implementation
 - **Availability**: Use `#available` checks for platform-specific features
 
@@ -436,7 +438,7 @@ struct EmailPhoneEnrollmentView: View {
 - **Mock Dependencies**: Protocol-based mocks for TokenProvider and UseCases
 - **Coverage Goals**: 80%+ for business logic
 - **Security Testing**: Verify sensitive data handling
-- **Anything that retries**: test it against `SessionAwareEmbeddedAuthClient`, which ends the sign-in on every failure but a continuation or a network error, as the SDK does. The plain `StubEmbeddedAuthClient` can't lose its session, so a retry that would hit a dead one passes against it.
+- **Anything that retries**: test it against `SessionAwareEmbeddedAuthClient`, which ends the sign-in on every failure but a continuation, a network error or the SDK's own input check (`invalidInput`, nothing was sent), as the SDK does. The plain `StubEmbeddedAuthClient` can't lose its session, so a retry that would hit a dead one passes against it.
 
 ```swift
 @MainActor

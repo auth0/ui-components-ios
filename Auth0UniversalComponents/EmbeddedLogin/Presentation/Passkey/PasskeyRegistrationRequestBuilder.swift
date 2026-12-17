@@ -28,8 +28,7 @@ protocol SystemPasskeyRegistrationCredential {
 
 extension ASAuthorizationPlatformPublicKeyCredentialRegistration: SystemPasskeyRegistrationCredential {
     var isCrossPlatform: Bool {
-        guard #available(iOS 16.6, macOS 13.5, visionOS 1.0, *) else { return false }
-        return attachment == .crossPlatform
+        attachment == .crossPlatform
     }
 }
 

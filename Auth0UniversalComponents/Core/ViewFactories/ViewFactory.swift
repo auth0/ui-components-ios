@@ -29,9 +29,7 @@ struct ViewFactory {
         case .recoveryCodeScreen:
             RecoveryCodeEnrollmentView(viewModel: RecoveryCodeEnrollmentViewModel(delegate: delegate))
         case .enrollPasskeyScreen:
-            if #available(iOS 16.6, macOS 13.5, visionOS 1.0, *) {
-                PasskeysEnrollmentView(viewModel: PasskeysEnrollmentViewModel(delegate: delegate))
-            }
+            PasskeysEnrollmentView(viewModel: PasskeysEnrollmentViewModel(delegate: delegate))
         }
     }
 }

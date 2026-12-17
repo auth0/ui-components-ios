@@ -125,9 +125,7 @@ final class MyAccountAuthMethodsViewModel: ObservableObject, ErrorViewModelHandl
             // Uncomment the following code to display a banner prompting the user to add a Passkey
             // every time they land on the Login & Security screen — even if they've previously dismissed it.
 //            if authMethods.filter({ $0.type == "passkey" }).isEmpty == true {
-//                if #available(iOS 16.6, macOS 13.5, visionOS 1.0, *) {
-//                    viewComponents.append(.createPasskey(model: PasskeysEnrollmentViewModel(delegate: self)))
-//                }
+//                viewComponents.append(.createPasskey(model: PasskeysEnrollmentViewModel(delegate: self)))
 //            }
             
             viewComponents.append(.title(text: "Sign-in methods"))

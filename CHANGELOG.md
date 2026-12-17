@@ -15,6 +15,31 @@
 - **The bottom sheet follows a rotation or a resized window.** When the view the sheet was attached to did not change size (a button, a row), the sheet kept the old window height, so it could be too tall or too short after turning the device or resizing an iPad window. The sheet now reads the height of its own window.
 - **The options in a bottom sheet** place their dividers by comparing each row with the last one, not by counting.
 - **A bottom sheet with no title and no close button** still closes with the VoiceOver escape gesture, Esc or a swipe down (and does nothing while locked); the rule is now a tested one, and the type's documentation asks for a title or a close button, which give VoiceOver a heading and Switch Control a control to name.
+**⚠️ Breaking** (beta)
+
+- **Auth0.swift 4.0.0-beta.6, and a higher minimum OS.** Swift Package Manager and Carthage now use exactly Auth0.swift `4.0.0-beta.6`, up from `4.0.0-beta.5`. Auth0.swift 4.0.0-beta.6 itself requires **iOS 17 and macOS 14**, so this SDK's minimum goes from iOS 16 / macOS 13 to **iOS 17.0 / macOS 14.0** (visionOS stays 1.0). The minimum applies to the whole package, the My Account screens included, even for an app that never uses Embedded Login. Carthage users must rebuild every platform slice: `carthage update --use-xcframeworks --platform iOS,macOS,visionOS`. The SDK pins exactly this beta because the Embedded Auth API still changes between betas. `Cartfile.resolved` also moves SimpleKeychain to `1.4.0` and JWTDecode.swift to `4.1.0`, the versions Auth0.swift beta.6 requires; they raised their own minimums to iOS 17 and macOS 14, which is why Auth0.swift, and so this SDK, cannot stay lower.
+- **Behaviour changes in the Embedded screens.** No API changed, but these public screens (`EmbeddedSignupView`, `EmbeddedLoginView` and its MFA steps) now behave differently, so check any UI tests or support scripts that expect the old behaviour:
+  - **A password found in a data breach, where the tenant keeps the sign-up open, and a pre-registration Action's refusal (`api.validation.error`) now keep the user on the password screen** instead of ending the sign-up and asking for the email or phone code again. A breached password is cleared from the field ("Choose a different one"); the Action's refusal shows above **Create account** and leaves the field as it is, since it may be about something else. On the passkey screen, an Action's refusal stays there too, and **Try again** uses the offer that came with it. The sign-up still ends when the server ends it.
+  - **An Auth0 Action's own message is shown.** When a pre-registration Action refuses a sign-up with `api.access.deny` or `api.validation.error`, the sign-up shows the message the Action set (`customErrorMessage`), as written, instead of a fixed sentence; when it set none, the fixed sentence stays. The login does the same for an Action that denies a sign-in, and so does multi-factor authentication: the message reaches the error screen and `.onMfaError` as `MfaError.unexpected(customErrorMessage)`. Show it, and don't log it: it is text your tenant wrote. The SDK never logs it.
+  - **Too many codes requested is a rate limit in the login too.** On the code screen, too many Resend taps now says "Too many attempts. Please try again later." inline, like the other rate limits, instead of a full screen with the server's `too_many_resend_attempts`.
+
+**Changed**
+
+- **Sign-up reads the answers Auth0.swift 4.0.0-beta.6 names.** `invalid_phone` and `too_many_resend_attempts` are reasons of their own now, and so are a password found in a data breach and a pre-registration Action's refusal. A number the server refuses still comes back to the form with "Please enter a valid phone number", and too many codes requested still ends the sign-up. The two old text-matching branches for these answers are gone. What the user sees for the new ones is under **⚠️ Breaking**.
+- **A limit of verification methods in words.** A user who has reached the limit of verification methods (`too_many_authenticators`) is told so in words, not by its code.
+- **The push approval reads the new `verifyOob(pollInMs:uri:)` shape.** No change for apps.
+- **Docs:** the iOS 16.6 / macOS 13.5 passkey notes in the README and EXAMPLES no longer apply, since the SDK's minimum is above them, and the list of what to check when the passkey button doesn't show is one shorter. The Compatibility table has a row for this release, and the "Auth0.swift is pinned" note names beta.6 and the new minimum.
+
+**Fixed**
+
+- **"Try again" on the passkey screen of a sign-up with no password.** After a lost connection while "Continue without passkey" was creating the account, "Try again" ended the sign-up if an Action then refused the account. It now returns to the passkey screen with the Action's message and the new offer, as the first attempt does. With an optional password left out ("Continue without password"), it returns to the passkey screen, not the password screen.
+- **Embedded Login and sign-up requests now identify this library** in the `Auth0-Client` header (name and version, with Auth0.swift's), as the My Account requests already do. No API change.
+
+**Internal**
+
+- The code checks (phone, email, authenticator app) read the answers that don't belong to them from one place (`isWrongCode`), so the next Auth0.swift sub-reason is one edit, not three. The push check reads its own, smaller set.
+- The `#available` checks and `@available` marks that the new minimum makes always true are removed (the passkey ones, the toast announcement, the copy announcement, `onChange`, the new-password field and the scroll bounce), and with them the iOS 16 branches they guarded. The My Account screens and the sample app move from the one-parameter `onChange(of:perform:)`, deprecated from iOS 17, to the two-parameter form, with the same behaviour.
+- A refusal of the account that keeps the sign-up open comes with the menu of the server's answer (`SignupRefusal`, internal), so a passkey offered after it is the new one, never the one the refusal spent.
 
 ## [1.0.0-beta.8](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.8) (2026-12-14)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.7...1.0.0-beta.8)

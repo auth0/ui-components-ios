@@ -68,8 +68,11 @@ enum EmbeddedMfaErrors {
         case .sessionExpired, .noActiveSession: return .tokenInvalid
         case .noEligibleFactors: return .noEligibleFactors
         case .tooManyWrongOtpAttempts, .tooManyAttempts, .tooManyLogins: return .tooManyAttempts
+        // The limit of codes sent is a limit on the session, which the server closes: unlike a brief rate limit on
+        // sending, no screen can stay up and try again, so the factor ends with the words for it.
+        case .tooManyResendAttempts: return .unexpected(error.displayMessage)
         case .insufficientAuthorization, .accessDenied, .consentRequired, .invalidRequest, .ipBlocked, .unknown,
-             .passwordLeaked, .noNextSteps, .invalidInput:
+             .passwordLeaked, .noNextSteps, .invalidInput, .tooManyAuthenticators:
             return .unexpected(error.displayMessage)
         @unknown default:
             return .unexpected(error.displayMessage)

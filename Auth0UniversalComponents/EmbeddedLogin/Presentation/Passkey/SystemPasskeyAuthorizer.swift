@@ -48,7 +48,7 @@ final class SystemPasskeyAuthorizer: NSObject, PasskeyAuthorizing {
     }
 
     func cancel() {
-        if let controller, #available(iOS 16.0, macOS 13.0, *) { controller.cancel() }
+        controller?.cancel()
         controller = nil
         finish(.error(ASAuthorizationError(.canceled)))
     }

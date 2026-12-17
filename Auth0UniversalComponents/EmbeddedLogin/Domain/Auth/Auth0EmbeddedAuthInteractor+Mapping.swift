@@ -5,7 +5,8 @@ extension Auth0EmbeddedAuthInteractor {
     /// Rate limits stay inline, where the next try opens a new sign-in; anything else goes full-screen.
     nonisolated static func failure(for error: EmbeddedAuthError) -> Error {
         switch error.reason {
-        case .tooManyWrongOtpAttempts, .tooManyAttempts, .tooManyLogins: return AuthFailure.tooManyAttempts
+        case .tooManyWrongOtpAttempts, .tooManyResendAttempts, .tooManyAttempts, .tooManyLogins:
+            return AuthFailure.tooManyAttempts
         default: return Auth0EmbeddedAuthError.requestFailed(message: error.displayMessage)
         }
     }

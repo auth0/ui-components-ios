@@ -12,7 +12,6 @@ import Combine
 ///   (https://auth0.com/docs/secure/multi-factor-authentication/fido-authentication-with-webauthn/configure-webauthn-with-device-biometrics-for-mfa)
 /// - [WebAuthn Credentials]
 ///   (https://auth0.com/docs/secure/multi-factor-authentication/fido-authentication-with-webauthn)
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct ConfirmPasskeyEnrollmentRequest {
     /// The newly created passkey from the credential provider. This contains the public key credential
     /// created by the platform's authenticator (Touch ID, Face ID, etc.).
@@ -27,7 +26,6 @@ struct ConfirmPasskeyEnrollmentRequest {
 }
 
 /// Protocol for the passkey enrollment confirmation use case.
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 protocol ConfirmPasskeyEnrollmentUseCaseable {
     /// Confirms passkey enrollment with the created passkey.
     ///
@@ -43,8 +41,6 @@ protocol ConfirmPasskeyEnrollmentUseCaseable {
 /// to Auth0's My Account API for registration. Upon successful confirmation,
 /// the passkey can be used for authentication.
 ///
-/// Availability: Requires iOS 16.6, macOS 13.5, or visionOS 1.0+
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct ConfirmPasskeyEnrollmentUseCase: ConfirmPasskeyEnrollmentUseCaseable {
     /// Confirms passkey enrollment with the created passkey.
     ///

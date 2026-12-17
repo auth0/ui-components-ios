@@ -181,14 +181,19 @@ enum EmbeddedAuthFixtures {
     }
 
     /// `insufficient_authorization` advertising `next`, optionally with a sub-reason.
-    static func needs(_ next: [[String: Any]], subReason: String? = nil) -> EmbeddedAuthError {
+    static func needs(_ next: [[String: Any]], subReason: String? = nil, customMessage: String? = nil)
+        -> EmbeddedAuthError {
         var info: [String: Any] = ["error": "insufficient_authorization", "next": next]
         if let subReason { info["error_description"] = subReason }
+        if let customMessage { info["custom_error_message"] = customMessage }
         return EmbeddedAuthError(info: info, statusCode: 403)
     }
 
-    static func terminal(_ code: String, description: String, statusCode: Int = 403) -> EmbeddedAuthError {
-        EmbeddedAuthError(info: ["error": code, "error_description": description], statusCode: statusCode)
+    static func terminal(_ code: String, description: String, statusCode: Int = 403, customMessage: String? = nil)
+        -> EmbeddedAuthError {
+        var info: [String: Any] = ["error": code, "error_description": description]
+        if let customMessage { info["custom_error_message"] = customMessage }
+        return EmbeddedAuthError(info: info, statusCode: statusCode)
     }
 
     /// The request never reached the server.
