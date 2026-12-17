@@ -12,7 +12,7 @@ public struct RecoveryCodeChallengeModel: MfaFactorModel, Equatable {
     /// `.network` when the connection dropped: nothing was lost, so submit or confirm again. Cleared when the next
     /// request starts.
     public let requestError: MfaError?
-    /// Whether there is another factor to switch to.
+    /// Whether there is a list of factors to go back to.
     public let canSwitch: Bool
     /// Checks the code. Spaces around it are ignored; an empty code is ignored.
     public let submit: MfaAction<String>

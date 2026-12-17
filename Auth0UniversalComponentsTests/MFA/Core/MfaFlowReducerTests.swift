@@ -81,7 +81,7 @@ struct MfaFlowReducerTests {
     @Test func aMenuFromASessionTheUserLeftThisRound_stillStartsTheNextRound() {
         let (state, _) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0")])
         let old = state.token
-        let (switched, _) = run([.switchFactor, .select(id: "beta:0")], from: state)
+        let (switched, _) = run([.switchFactor(token: old), .select(id: "beta:0")], from: state)
         let (after, effects) = run([.menu([offerA0, offerB0], token: old)], from: switched)
         #expect(after.round == 2)
         #expect(after.phase == .choosing)
@@ -121,14 +121,29 @@ struct MfaFlowReducerTests {
     }
 
     @Test func switching_returnsToTheList_andDeactivatesTheSession() {
-        let (state, effects) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"), .switchFactor])
+        let (state, effects) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"),
+                                    .switchFactor(token: 1)])
         #expect(state.phase == .choosing)
         #expect(state.current == nil)
         #expect(effects.last == .deactivateSession(token: 1))
     }
 
+    @Test func aSwitchFromAnEarlierSession_isIgnored_andTheCurrentOneWorks() {
+        let (first, _) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"), .switchFactor(token: 1),
+                              .select(id: "beta:0")])
+        #expect(first.token == 2)
+
+        let (stale, staleEffects) = run([.switchFactor(token: 1)], from: first)
+        #expect(stale == first, "the sheet of session 1 can't send session 2 back to the list")
+        #expect(staleEffects.isEmpty)
+
+        let (current, effects) = run([.switchFactor(token: 2)], from: first)
+        #expect(current.phase == .choosing)
+        #expect(effects == [.deactivateSession(token: 2)])
+    }
+
     @Test func switching_withNowhereToGo_doesNothing() {
-        let (state, effects) = run([.menu([offerA0], token: 0), .switchFactor])
+        let (state, effects) = run([.menu([offerA0], token: 0), .switchFactor(token: 1)])
         #expect(state.phase == .inFactor)
         #expect(effects.count == 1)             // only the start
     }
@@ -145,8 +160,8 @@ struct MfaFlowReducerTests {
     }
 
     @Test func aVerifiedAnswerOnItsWay_stillSignsIn_afterSwitching() {
-        let (state, effects) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"), .switchFactor,
-                                    .completed(token: 1)])
+        let (state, effects) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"),
+                                    .switchFactor(token: 1), .completed(token: 1)])
         #expect(state.phase == .completing)
         #expect(effects.contains(.commit))
     }
@@ -184,8 +199,8 @@ struct MfaFlowReducerTests {
     }
 
     @Test func aFailureFromASessionTheUserLeft_isIgnored() {
-        let (state, effects) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"), .switchFactor,
-                                    .failed(.rejected, token: 1)])
+        let (state, effects) = run([.menu([offerA0, offerB0], token: 0), .select(id: "alpha:0"),
+                                    .switchFactor(token: 1), .failed(.rejected, token: 1)])
         #expect(state.phase == .choosing)
         #expect(effects.finishCount == 0)
     }

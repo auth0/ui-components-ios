@@ -60,11 +60,21 @@ struct MfaFactorRowContent: Equatable {
     let icon: String?
     /// An SF Symbol name, used when there is no `icon`.
     var systemImage: String?
+    /// What the row says instead of a chevron, when it asks the user to do something ("Set up").
+    var actionTitle: String?
 }
 
 /// What the Core gives a session when it starts it.
 struct MfaFactorEnvironment {
     let clock: MfaClock
+}
+
+/// How a factor's screen reaches the user.
+enum MfaFactorPresentation: Equatable {
+    /// It replaces the screen before it.
+    case screen
+    /// It rises over the factor list, which stays behind it, on a bottom sheet.
+    case sheet
 }
 
 /// A factor plugs into the Core as this: its identity and order, how it looks in the list, and a session that runs it.
@@ -78,6 +88,21 @@ protocol MfaFactor {
                      environment: MfaFactorEnvironment) -> MfaFactorSession
     /// The standard screen for one of this factor's models. `nil` if the model isn't this factor's.
     func standardView(for model: any MfaFactorModel, messages: MfaMessages) -> AnyView?
+    /// Whether this factor sets one up for the user instead of checking one they have. A menu of these is shown as a
+    /// list even when it has one row, so the user sees what is being set up before anything is asked of them.
+    var isEnrollment: Bool { get }
+    var presentation: MfaFactorPresentation { get }
+    /// A sheet can't be dismissed meanwhile: a request is running for `model`, or what it shows can't be skipped.
+    func isBusy(_ model: any MfaFactorModel) -> Bool
+    /// A sheet that has more to show than a field or two is taller: two thirds of the screen instead of half.
+    func wantsTallSheet(_ model: any MfaFactorModel) -> Bool
+}
+
+extension MfaFactor {
+    var isEnrollment: Bool { false }
+    var presentation: MfaFactorPresentation { .screen }
+    func isBusy(_ model: any MfaFactorModel) -> Bool { false }
+    func wantsTallSheet(_ model: any MfaFactorModel) -> Bool { false }
 }
 
 /// Everything inside one factor: its own state, timers and requests. The Core never looks inside.
@@ -98,7 +123,8 @@ protocol MfaFactorSession: AnyObject {
 /// What a session can tell the Core.
 @MainActor
 protocol MfaFactorHost: AnyObject {
-    /// "Verify another way" is only useful when there is somewhere to go.
+    /// Whether there is a list of factors to go back to. "Verify another way" and a sheet's close only make sense
+    /// then: a single check has no list, and a single set-up is the list itself.
     var canSwitch: Bool { get }
     /// `model` changed, so the screen must be redrawn.
     func modelDidChange()
