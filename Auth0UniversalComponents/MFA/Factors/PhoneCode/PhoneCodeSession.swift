@@ -37,7 +37,7 @@ final class PhoneCodeSession: MfaFactorSession {
         guard state.phase == .awaitingCode || state.phase == .verifying || isResending else { return nil }
         return PhoneCodeChallengeModel(
             delivery: delivery, destination: offer.label ?? "", codeLength: policy.codeLength,
-            isVerifying: state.phase == .verifying, isCodeRejected: state.isCodeRejected,
+            isVerifying: state.phase == .verifying, isResending: isResending, isCodeRejected: state.isCodeRejected,
             isCodeExpired: state.isCodeExpired, requestError: state.requestError,
             canResend: state.canResend, resendAvailableIn: state.resendAvailableIn,
             canSwitch: host?.canSwitch ?? false,
@@ -56,6 +56,12 @@ final class PhoneCodeSession: MfaFactorSession {
         } else {
             send(.start)
         }
+    }
+
+    /// Shows the code screen for a code that was sent a moment ago by whoever started this (a number being set up
+    /// sends its first code with the number). Nothing is sent; the wait before another can be sent counts from now.
+    func startAfterSend(canResend: Bool) {
+        send(.resume(canResend: canResend, resendAvailableIn: policy.resendCooldownSeconds))
     }
 
     func deactivate() {

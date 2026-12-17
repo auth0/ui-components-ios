@@ -123,7 +123,7 @@ struct ArchitectureTests {
 
     @Test func everyFactor_reachesTheServerOnlyThroughItsOwnTransportProtocol() throws {
         for folder in Self.factorFolders {
-            let found = try violations(in: code(in: folder), matching: #"URLSession|URLRequest|\.authorize\(|challengePush\(|verifyOob\(|challengePhone\(|challengeEmail\(|verifyOtp\(|verifyRecoveryCode\(|confirmRecoveryCode\("#)
+            let found = try violations(in: code(in: folder), matching: #"URLSession|URLRequest|\.authorize\(|challengePush\(|verifyOob\(|challengePhone\(|challengeEmail\(|verifyOtp\(|verifyRecoveryCode\(|confirmRecoveryCode\(|enrollPhone\(|enrollRecoveryCode\("#)
             #expect(found.isEmpty, "\(folder): \(found)")
         }
     }
@@ -135,6 +135,17 @@ struct ArchitectureTests {
         let found = try violations(in: rest, matching: #"\bPhone[A-Z]\w*"#)
         #expect(found.isEmpty, "\(found)")
         let seam = try code(in: "MFA/Factors/EmailCode").filter { $0.file == "EmailCodeEngine.swift" }
+        #expect(seam.count == 1, "the rule would pass vacuously if the seam were renamed")
+    }
+
+    /// Setting up a phone ends in the phone code step as it is. One file says so; the rest of the folder speaks only of
+    /// enrollment, so changing the engine later touches that file alone.
+    @Test func phoneEnrollment_namesThePhoneCodeEngine_onlyInItsSeam() throws {
+        let rest = try code(in: "MFA/Factors/PhoneEnrollment", except: ["PhoneEnrollmentEngine.swift"])
+        #expect(rest.count >= 5, "the rule would pass vacuously if the folder were renamed")
+        let found = try violations(in: rest, matching: #"\bPhoneCode\w*"#)
+        #expect(found.isEmpty, "\(found)")
+        let seam = try code(in: "MFA/Factors/PhoneEnrollment").filter { $0.file == "PhoneEnrollmentEngine.swift" }
         #expect(seam.count == 1, "the rule would pass vacuously if the seam were renamed")
     }
 
