@@ -50,6 +50,7 @@ ui-components-ios/
 │   │   ├── Factors/RecoveryCode/       # Recovery code: check it, then save the new one: state machine, session, model, screen, transport protocol
 │   │   ├── Factors/EmailCode/          # Emailed code: its own model, words and screen over the PhoneCode engine (one seam file, `EmailCodeEngine.swift`)
 │   │   └── Factors/Totp/               # Authenticator app code: state machine, session, model, screen, transport protocol (nothing is sent first)
+│   ├── BottomSheet/                    # The one bottom sheet (`Auth0BottomSheet`, `.auth0BottomSheet`): fits its content, rules in `BottomSheetBehavior`; knows no flow, factor or Auth0, and holds no words
 │   ├── Toast/                          # The one toast (`Auth0ToastView`, `.auth0Toast`, `Auth0ToastStyle`), used by Embedded flows and My Account: behaviour rules, presenter (timing, announcement, dismissal), modifier
 │   ├── Core/Utils/                     # Shared utilities
 │   │   ├── OTPTextField.swift          # OTP code input component
@@ -567,6 +568,45 @@ Reusable components in `Core/Utils/`:
 - **ErrorScreen** - Standardized error display with retry
 - **NavigationStore** - Navigation state management
 - **Auth0UIComponentError** - Unified error types
+
+### Bottom sheet
+
+There is one bottom sheet: `Auth0BottomSheet` (the inside) and `.auth0BottomSheet(isPresented:isDismissLocked:size:onDismiss:content:)` (the presentation) in `BottomSheet/`. It is internal. Don't write a second one.
+
+**Put one together** by choosing the initializer that has the parts you need, and presenting it:
+
+```swift
+.auth0BottomSheet(isPresented: $isOpen, isDismissLocked: isSending, size: .half) {
+    // A form: close button and heading pinned at the top, content that scrolls, a button pinned at the bottom.
+    Auth0BottomSheet(title: Text(words.title), subtitle: Text(words.subtitle), closeLabel: Text(words.close),
+                     onClose: { isOpen = false }) {
+        phoneField
+    } footer: {
+        LoginPrimaryButton(words.send, isLoading: isSending) { send() }
+    }
+}
+
+.auth0BottomSheet(isPresented: $isOpen) {
+    // A list of choices: no close button (swiping down dismisses it), no footer.
+    Auth0BottomSheet(title: Text(words.title)) {
+        Auth0BottomSheetOptions(rows)      // [Auth0BottomSheetOption]: icon, title, subtitle, isEnabled, action
+    }
+}
+```
+
+- **Parts are optional:** the close button (use the `closeLabel:` initializers), the footer (leave `footer:` out, and no band is added), the title and subtitle (`title:` can be left out in the no-close initializers). `Auth0BottomSheetOptions` draws the rows and a divider between them; a row that can't be used right now is `isEnabled: false`, so its icon and title are dimmed and its line under them stays readable.
+- **Size:** `size: .adaptive` (the default) is as tall as the content (`BottomSheetBehavior.layout`), takes the full height when the content needs more, grows to the full height while a field in the sheet has the keyboard (one probe in the modifier reads the keyboard and hands it down as `auth0BottomSheetIsKeyboardUp`), and the user can drag it to the largest height. `size: .half` is half the screen and `size: .tall` about two thirds (`BottomSheetBehavior.tallFraction`), and both stay there: the content scrolls inside, the keyboard doesn't grow them, and there is no larger height. Use `.half` for a short step that keeps the screen behind it in view (a phone number, a code) and `.tall` for a step with more to read (a recovery code to save). At an accessibility text size a fixed sheet is as tall as its content instead (`BottomSheetBehavior.effectiveSize`), as the text doesn't fit a fixed height. A flow can change the size while the sheet is up. The sheet is measured against the window, so it can be attached to any view. On macOS and visionOS the system shows its standard window: an adaptive sheet at the measured height, a fixed one at the height the window gives it (at least `sizes.bottomSheetMinHeight`).
+- **Large text:** at an accessibility text size only the close button stays pinned. The title and subtitle scroll with the content (`BottomSheetBehavior.headingScrollsWithContent`) and the footer follows the content inside the scroll (`footerFollowsContent`), so pinned text can't leave the content no height. Everything inside the scroll is measured as one part, so an adaptive sheet's height is right in both layouts.
+- **The footer and the keyboard:** a fixed sheet keeps its height, so while a field in it has the keyboard (and the keyboard is tall enough to cover the footer, not just an iPad shortcut bar) the footer sits right under the content, inside the scrolling area, and returns to the bottom when the keyboard goes (`BottomSheetBehavior.footerFollowsContent`). Its view is replaced when it moves, so a footer holds no text field and nothing with state of its own. An adaptive sheet grows instead, and its footer stays pinned.
+- **The content must be an `Auth0BottomSheet`:** it reports its height, and an adaptive sheet stays hidden until that arrives, so no one sees it resize.
+- **It holds no words and knows no flow, factor or Auth0.** The caller passes every piece of text as `Text`. `ArchitectureTests` fails the build if the folder names a flow or MFA type, or writes a literal word (`Text("…")`, `Button("…")`, `Label("…")`, `.accessibilityLabel("…")`; the previews file is the one exception).
+- **One lock:** while a request runs, pass `isDismissLocked: true` on the modifier. Dragging down, tapping outside, the close button, Esc, the option rows and `auth0BottomSheetDismiss` all do nothing (`BottomSheetBehavior.acceptsDismiss`); the close button and rows are dimmed. It reaches them through the `auth0BottomSheetIsLocked` environment value, so there is no second flag to forget.
+- **A tapped option closes the sheet, then acts:** the row closes the sheet and runs its `action` from the sheet's own dismissal, once it is gone, so an action that presents another sheet is never dropped. The caller doesn't touch the binding. Any view in the sheet can do the same with `@Environment(\.auth0BottomSheetDismiss)`: `dismiss()` or `dismiss(then: { … })`. A row that keeps the sheet up sets `closesSheet: false`. Opening or closing the sheet never sends anything.
+- **Look comes from the theme** (`spacing`, `sizes`, `typography`, `colors`, `radius`): `colors.background.sheet` (the surface; darker than `layerTop` in dark mode so `text.regular` and `foreground.error` read at 4.5:1), `sizes.tapTarget`, `sizes.bottomSheetCloseCircle`, `sizes.bottomSheetMinHeight`, `sizes.bottomSheetMinWidth` (macOS), `radius.bottomSheet`, `colors.border.fieldOnSheet` (the idle outline of an input in the sheet, dark mode only: #FAFAFA, 17:1 on the sheet), each also settable on the default token types. A disabled control uses `Auth0ControlOpacity.disabled`, the same as the Login buttons. No sizes or colours are written in the views.
+- **Inputs in the sheet:** the sheet sets `auth0IsInBottomSheet`, and the Login inputs (`LoginInputField`, `LoginCodeField`, `LoginCheckbox`) pick their idle outline through `SheetFieldBorderStyle` (rules in the pure `SheetFieldBorder.choice`: error wins, then the sheet outline in dark mode, then their usual one). A new input that sits on the sheet uses the same helper; don't read `border.regular`, `subtle` or `shadow` for an idle outline there, they fade into the surface.
+- **Window height:** the sheet is sized against its window (iOS, visionOS) or the screen's visible area (macOS), read by a probe on the presenting view and again inside the sheet, so a rotation or a resized window is seen even when the presenting view doesn't change. Where the sheet is a window (macOS, visionOS) its height is the content's, held to 92% of that (`BottomSheetBehavior.windowedHeight`).
+- **Structure:** what the sheet does lives in pure types with tests, and the modifier only draws and forwards events, like the toast: `BottomSheetBehavior` (the height rules), `BottomSheetPresentation` (the heights it measured, the detent the user chose, the keyboard, ready or not, and a reset when it goes; the user's drag, the keyboard and too-tall content stay apart so one never undoes another) and `BottomSheetFollowUp` (the action that waits for the dismissal). A change to detents, keyboard or dismissal goes there with a test, not in the modifier.
+- **Accessibility:** the heading takes VoiceOver's focus once the sheet is ready (`screenHeadingFocusRequest`); the close button and heading stay pinned above the scrolling content (only the close button at accessibility text sizes). The escape gesture, and Esc (the close button is `.cancelAction`; on macOS `.onExitCommand` for a sheet without one), runs the close button's action, or closes a sheet without one, and does nothing while it is locked (`BottomSheetBehavior.escape`); give every sheet a title or a close button, so VoiceOver has a heading and Switch Control a control. The close glyph stops growing at `xxxLarge` inside its fixed circle and shows in the large content viewer; an option row's icon column scales with the text (`@ScaledMetric` on `sizes.iconMedium`); on visionOS the close button and rows have a hover effect.
 
 ### Toasts
 

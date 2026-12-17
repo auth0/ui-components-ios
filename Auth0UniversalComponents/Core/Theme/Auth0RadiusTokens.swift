@@ -34,6 +34,15 @@ public protocol Auth0RadiusTokens: Sendable {
 
     /// 24 pt — Fully rounded pill-style outline buttons ("Copy as Code", "Copy Code").
     var pill: CGFloat { get }
+
+    /// 20 pt — The top corners of a bottom sheet. A token of its own, so a theme can change the sheet without
+    /// changing the floating dialogs that share `large`.
+    var bottomSheet: CGFloat { get }
+}
+
+/// Radii added after the first release. A conforming type written before them gets Auth0's.
+public extension Auth0RadiusTokens {
+    var bottomSheet: CGFloat { 20 }
 }
 
 // MARK: - Default Implementation
@@ -50,6 +59,7 @@ public struct DefaultAuth0RadiusTokens: Auth0RadiusTokens {
     public var button: CGFloat
     public var large: CGFloat
     public var pill: CGFloat
+    public var bottomSheet: CGFloat
 
     /// Creates the default Auth0 corner-radius scale with optional per-token overrides.
     ///
@@ -60,13 +70,15 @@ public struct DefaultAuth0RadiusTokens: Auth0RadiusTokens {
     ///   - button: Default `16` — used for CTA buttons and auth-method cards.
     ///   - large: Default `20` — used for floating dialog / modal cards.
     ///   - pill: Default `24` — used for pill-shaped outline buttons.
+    ///   - bottomSheet: Default `20` — used for the top corners of a bottom sheet.
     public init(
         small: CGFloat = 8,
         medium: CGFloat = 12,
         inputField: CGFloat = 14,
         button: CGFloat = 16,
         large: CGFloat = 20,
-        pill: CGFloat = 24
+        pill: CGFloat = 24,
+        bottomSheet: CGFloat = 20
     ) {
         self.small = small
         self.medium = medium
@@ -74,5 +86,6 @@ public struct DefaultAuth0RadiusTokens: Auth0RadiusTokens {
         self.button = button
         self.large = large
         self.pill = pill
+        self.bottomSheet = bottomSheet
     }
 }

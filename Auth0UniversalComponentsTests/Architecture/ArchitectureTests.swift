@@ -138,6 +138,18 @@ struct ArchitectureTests {
         #expect(seam.count == 1, "the rule would pass vacuously if the seam were renamed")
     }
 
+    /// The sheet is a piece of the design system: it takes any content and knows no flow, no factor and no Auth0, and
+    /// holds no words (its caller passes them).
+    @Test func bottomSheet_knowsNoFlowNoFactorNoAuth0_andHoldsNoWords() throws {
+        // The previews' sample copy is the one place words appear, and it is compiled for previews only.
+        let files = try code(in: "BottomSheet", except: ["Auth0BottomSheetPreviews.swift"])
+        #expect(files.count >= 3, "the rule would pass vacuously if the folder were renamed")
+        let found = try violations(in: files, matching: #"import Auth0\b|\bLogin[A-Z]\w*|\bEmbedded[A-Z]\w*|\bMfa[A-Z]\w*|\bSignup[A-Z]\w*|NextAction|AdditionalStep"#)
+        #expect(found.isEmpty, "\(found)")
+        let words = try violations(in: files, matching: #"\b(Text|Button|Label|TextField|SecureField|Toggle|Link|Section)\(\s*\""|\.accessibility(Label|Hint|Value)\(\s*\""|\.navigationTitle\(\s*\""|String\(localized|NSLocalizedString|LocalizedStringKey\(\s*\""#)
+        #expect(words.isEmpty, "\(words)")
+    }
+
     @Test func screenKit_isTheOnlyCorePresentationFileThatNamesSharedComponents() throws {
         let presentation = try code(in: "MFA/Presentation", except: ["MfaScreenKit.swift"])
         let found = try violations(in: presentation, matching: #"Guardian|BrandSpinner|LoginPrimaryButton|embeddedScreenChrome"#)
