@@ -296,6 +296,28 @@ EmbeddedSignupView(connection: "Username-Password-Authentication", passkey: .off
 
 Without `passkey: .offered` (the default is `.hidden`), sign-up works as before: the server may still offer a passkey (there's no capability to stop it), and the SDK leaves it out, so the account is created without one. A connection that *requires* a passkey then shows "Sign-up isn't available".
 
+### Set Up a Text-Message Code at the End of Sign-Up
+
+When the tenant's policy asks a new user for a second step, sign-up sets one up in place instead of ending. There is nothing to turn on: the server decides, and a tenant that doesn't ask is not affected. This works in `EmbeddedSignupView` and in `EmbeddedLoginView`, for an account created from its "Sign up" link:
+
+```swift
+EmbeddedSignupView(connection: "Username-Password-Authentication") { credentials in
+    try credentialsManager.store(credentials: credentials)
+}
+```
+
+To change the words or the screens, pass an `MfaConfiguration` as `mfa:`.
+
+After the account is created, the user sees a screen listing the way to set up (a text message). Choosing it opens a bottom sheet that asks for the phone number, then another that takes the 6-digit code texted to it, with Resend. If the tenant also asks the user to save a recovery code, that follows on a tall sheet over the same list, with the code, its copy button and "I have saved this recovery code" (the words are the recovery code screen's, `messages.recoveryCodeChallenge`). The credentials reach `onAuthenticated` only after the last step, once, and `onAccountCreated` is called right after.
+
+- Closing the phone number or code sheet (the close button or dragging it down) goes back to the list; it can't be closed while a request is on its way. A wrong code stays on the sheet. A number the server refuses, too many messages, and a lost connection are shown on the sheet and can be retried.
+- The recovery code sheet can't be closed at all: the code is shown once, so it stays until it is saved. **Continue** stays off until "I have saved this recovery code" is ticked. If the connection drops before the code arrives, the sheet says so and **Try again** asks for it again; if it drops while confirming, the code stays on screen and **Continue** can be tapped again.
+- A session the server ended, or too many wrong codes, ends the sign-up with the MFA error screen and "Start over" (see `.onMfaError`).
+- A tenant that asks for something this version doesn't set up (a factor other than a text-message code) ends the sign-up on "Sign-up couldn't be completed", saying the account was created but sign-in wasn't finished and to sign in. The account exists by then, so signing up again with the same email or number can't work. Your `.onMfaError` handler is told `MfaError.noEligibleFactors`: return `.handled` to route the user yourself (for example to Universal Login), and the SDK adds no screen; return `.notHandled`, or set no handler, and the screen above shows.
+- The words are `messages.phoneEnrollment` (the number sheet and the code sheet) and `messages.authenticatorList.headers.enroll` (the list's heading). The sign-in's own multi-factor steps never set anything up.
+- **Known limitation: a set-up left half-way can't be finished at the next sign-in.** If the user leaves after the account is created (Cancel on the list, a dropped connection, or the app is closed), the account exists but the second step is not set up. At the next sign-in the step the sign-in runs has no set-up screens, so it can't finish the set-up: the sign-in ends as `MfaError.noEligibleFactors` (the "Verification method not available." screen) unless your `.onMfaError` handler takes over. Signing up again with the same email or number no longer works either, since the account exists. Giving the sign-in's step the set-up screens is a possible follow-up.
+- Needs Auth0.swift 4.0.0-beta.6, which requires iOS 17 and macOS 14.
+
 ### Say "Account created" on Your Next Screen
 
 The sign-up ends on your app's screen, so the SDK can't say the account was created there. Pass `onAccountCreated` to `EmbeddedSignupView` (or to `EmbeddedLoginView`, for an account created from its "Sign up" link) and [show the toast yourself](#toast). It is called on the main actor, once, right after `onAuthenticated` took the credentials, and only for a new account: not for a sign-in, not when the server signed an existing account in, not when the second identifier's code belonged to an existing account (the server signs that user in, whichever identifier it was), not for a sign-up started over after "couldn't be saved", and not when `onAuthenticated` threw. The view hands credentials over once, so create a new `EmbeddedSignupView` for each sign-up.

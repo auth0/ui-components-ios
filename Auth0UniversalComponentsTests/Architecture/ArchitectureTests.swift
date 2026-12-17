@@ -83,9 +83,10 @@ struct ArchitectureTests {
     }
 
     @Test func login_knowsNothingAboutMfa() throws {
-        // EmbeddedLoginView is where the two are put together; everything else in the login is blind to MFA.
-        let login = try code(in: "EmbeddedLogin/Domain") + code(in: "EmbeddedLogin/Presentation",
-                                                                except: ["EmbeddedLoginView.swift"])
+        // EmbeddedLoginView and EmbeddedSignupView are where the two are put together; everything else in the login is
+        // blind to MFA.
+        let login = try code(in: "EmbeddedLogin/Domain")
+            + code(in: "EmbeddedLogin/Presentation", except: ["EmbeddedLoginView.swift", "EmbeddedSignupView.swift"])
         let found = try violations(in: login, matching: #"\bMfa\w*|\bMFA\b|\bPush[A-Z]\w*|Guardian"#)
         #expect(found.isEmpty, "\(found)")
     }
