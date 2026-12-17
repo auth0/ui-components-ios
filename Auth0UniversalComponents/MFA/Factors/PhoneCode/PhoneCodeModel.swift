@@ -20,6 +20,10 @@ public struct PhoneCodeChallengeModel: MfaFactorModel, Equatable {
     public let codeLength: Int
     /// A code was submitted and is being checked: show progress, and don't take another.
     public let isVerifying: Bool
+    /// A new code is being sent: show progress on Resend, and don't take a code or another resend meanwhile. A screen
+    /// that can be left (a sheet) should stay put until this is `false`: the answer would be dropped, and the text
+    /// still sent.
+    public let isResending: Bool
     /// The last code was wrong. Show `messages.phoneCodeChallenge.invalidCode`. Cleared when another code is submitted
     /// or sent.
     public let isCodeRejected: Bool
@@ -58,6 +62,7 @@ public struct PhoneCodeChallengeModel: MfaFactorModel, Equatable {
     ///   - destination: The phone number as the server masked it.
     ///   - codeLength: How many digits the code has.
     ///   - isVerifying: Whether a submitted code is being checked.
+    ///   - isResending: Whether a new code is being sent.
     ///   - isCodeRejected: Whether the last code was wrong.
     ///   - isCodeExpired: Whether the code timed out.
     ///   - requestError: Why the last request failed, when the screen stays up.
@@ -69,15 +74,16 @@ public struct PhoneCodeChallengeModel: MfaFactorModel, Equatable {
     ///   - switchFactor: Goes back to the factor list.
     ///   - cancel: Ends the flow.
     public init(delivery: PhoneCodeDelivery = .text, destination: String, codeLength: Int = 6,
-                isVerifying: Bool = false, isCodeRejected: Bool = false, isCodeExpired: Bool = false,
-                requestError: MfaError? = nil, canResend: Bool = false, resendAvailableIn: Int = 0,
-                canSwitch: Bool = false,
+                isVerifying: Bool = false, isResending: Bool = false, isCodeRejected: Bool = false,
+                isCodeExpired: Bool = false, requestError: MfaError? = nil, canResend: Bool = false,
+                resendAvailableIn: Int = 0, canSwitch: Bool = false,
                 submit: MfaAction<String> = .init { _ in }, resend: MfaAction<Void> = .none,
                 switchFactor: MfaAction<Void> = .none, cancel: MfaAction<Void> = .none) {
         self.delivery = delivery
         self.destination = destination
         self.codeLength = codeLength
         self.isVerifying = isVerifying
+        self.isResending = isResending
         self.isCodeRejected = isCodeRejected
         self.isCodeExpired = isCodeExpired
         self.requestError = requestError
