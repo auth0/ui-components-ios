@@ -15,6 +15,12 @@ protocol EmbeddedAuthClient {
     func verifyOob() async throws -> Credentials
     func verifyRecoveryCode(_ code: String) async throws
     func confirmRecoveryCode() async throws -> Credentials
+    /// Enrolls a phone as an additional factor. Like every step that isn't the last, it always answers with a
+    /// continuation: the code the server texts is read with `verifyOtp(_:type:)`. Needs `.enrollPhone` advertised.
+    func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws
+    /// Asks the server for a recovery code, when the tenant offers one after an enrollment. Answers with a
+    /// continuation carrying the code; `confirmRecoveryCode()` finishes it. Needs `.enrollRecoveryCode` advertised.
+    func enrollRecoveryCode() async throws
     /// Starts registering a new user. Like every step that isn't the last, it always answers with a continuation.
     func signup() async throws
     /// Creates the account and exchanges the code for credentials.
@@ -79,6 +85,10 @@ struct LiveEmbeddedAuthClient: EmbeddedAuthClient {
     func verifyOob() async throws -> Credentials { try await auth.verifyOob().start() }
     func verifyRecoveryCode(_ code: String) async throws { try await auth.verifyRecoveryCode(code).start() }
     func confirmRecoveryCode() async throws -> Credentials { try await auth.confirmRecoveryCode().start() }
+    func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws {
+        try await auth.enrollPhone(phone, deliveryMethod: deliveryMethod).start()
+    }
+    func enrollRecoveryCode() async throws { try await auth.enrollRecoveryCode().start() }
     func signup() async throws { try await auth.signup().start() }
     func confirmSignup(password: String?) async throws -> Credentials {
         try await auth.confirmSignup(password: password).start()
