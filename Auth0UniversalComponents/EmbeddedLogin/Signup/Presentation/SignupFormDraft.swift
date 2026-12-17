@@ -25,14 +25,16 @@ struct SignupFormField: Equatable {
     var label: String {
         let name = kind.channel.fieldLabel
         if isLocked { return name }
-        return isRequired ? "\(name)*" : "\(name) (Optional)"
+        return isRequired ? Auth0Strings.current("signup.form.field.required", name)
+            : Auth0Strings.current("signup.form.field.optional", name)
     }
 
     /// What VoiceOver reads for the field: "Email, required", "Phone number, optional", "Email, verified".
     var accessibilityLabel: String {
         let name = kind.channel.fieldLabel
-        if isLocked { return "\(name), verified" }
-        return isRequired ? "\(name), required" : "\(name), optional"
+        if isLocked { return Auth0Strings.current("signup.form.field.verifiedA11y", name) }
+        return isRequired ? Auth0Strings.current("signup.form.field.requiredA11y", name)
+            : Auth0Strings.current("signup.form.field.optionalA11y", name)
     }
 }
 
@@ -143,7 +145,7 @@ struct SignupFormDraft {
     // MARK: Words for VoiceOver
 
     /// What VoiceOver adds to Continue while it is off.
-    static let continueDisabledHint = "Fill in the required fields"
+    static var continueDisabledHint: String { Auth0Strings.current("signup.form.continueDisabledHintA11y") }
 
     /// The messages in `new` that were not in `old`: the errors to read aloud, so one that is still there isn't read
     /// again when another appears.

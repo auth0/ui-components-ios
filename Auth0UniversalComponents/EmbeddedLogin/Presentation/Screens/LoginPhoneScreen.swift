@@ -16,7 +16,7 @@ public struct LoginPhoneScreen: View {
     /// - Parameters:
     ///   - number: Pre-fills the field. An E.164 number (`+14155550123`) picks its country and fills in the rest.
     ///   - onContinue: Receives the number in E.164 form, e.g. `+14155550123`.
-    public init(title: String = "Enter your phone number to get started",
+    public init(title: String = Auth0Strings.current("login.entry.phone.title"),
                 number: String = "",
                 isLoading: Bool = false,
                 errorMessage: String? = nil,

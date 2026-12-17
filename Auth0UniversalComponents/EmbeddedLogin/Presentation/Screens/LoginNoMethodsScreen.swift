@@ -5,16 +5,17 @@ public struct LoginNoMethodsScreen: View {
     let onBack: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     public init(onBack: (() -> Void)? = nil) { self.onBack = onBack }
 
     public var body: some View {
         StatusLayout(
-            title: "No sign-in methods available",
-            message: "This tenant didn't return any sign-in options the app can present right now.",
+            title: strings("login.noMethods.title"),
+            message: strings("login.noMethods.message"),
             icon: StatusIcon(systemName: "nosign", color: theme.colors.text.regular)
         ) {
-            LoginPrimaryButton("Go back") { (onBack ?? { dismiss() })() }
+            LoginPrimaryButton(strings("login.noMethods.goBack")) { (onBack ?? { dismiss() })() }
         }
     }
 }

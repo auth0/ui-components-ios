@@ -6,6 +6,7 @@ public struct MfaPushChallengeScreen: View {
     let messages: MfaMessages
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     /// Creates the screen.
     ///
@@ -21,6 +22,8 @@ public struct MfaPushChallengeScreen: View {
 
     /// The screen.
     public var body: some View {
+        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
+        let _ = strings
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 MfaHeader(title: copy.title, subtitle: copy.subtitle(device: model.deviceName),

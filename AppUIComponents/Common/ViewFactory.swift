@@ -39,6 +39,10 @@ private struct EmbeddedLoginContainerView: View {
     /// The same default store `WelcomeViewModel` reads from and clears at logout.
     private let credentialsManager = CredentialsManager(authentication: Auth0.authentication())
 
+    /// POC: the language the embedded screens speak. Kept between launches; `-sample_language french` sets it from a
+    /// launch argument.
+    @AppStorage(LanguageOption.storageKey) private var language: LanguageOption = .system
+
     /// `Connection` key from `Auth0.plist`.
     private var connection: String? {
         guard let url = Bundle.main.url(forResource: "Auth0", withExtension: "plist"),
@@ -59,5 +63,9 @@ private struct EmbeddedLoginContainerView: View {
             // A push, like every other way into Welcome. `replaceTop(with:)` swaps with no animation at all.
             router.navigate(to: .welcome)
         })
+        .auth0Strings(language.strings)
+        .overlay(alignment: .bottomTrailing) {
+            LanguagePicker(selection: $language).padding()
+        }
     }
 }

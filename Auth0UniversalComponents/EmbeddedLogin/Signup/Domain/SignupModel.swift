@@ -34,22 +34,6 @@ enum SignupIdentifierKind: CaseIterable, Hashable, Sendable {
         }
     }
 
-    /// What the user is verifying, as the words under a code screen say it ("sent to your email").
-    var noun: String {
-        switch self {
-        case .email: return "email"
-        case .phone: return "phone"
-        }
-    }
-
-    /// The same, as the thing the user typed ("the email address is correct").
-    var fullNoun: String {
-        switch self {
-        case .email: return "email address"
-        case .phone: return "phone number"
-        }
-    }
-
     /// Whether a code that timed out can be replaced from the code screen, which starts the sign-up over for the same
     /// identifier. A kind without it ends the sign-up instead.
     var recoversExpiredCode: Bool {

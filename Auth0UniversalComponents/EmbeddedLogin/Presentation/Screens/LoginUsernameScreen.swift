@@ -11,7 +11,7 @@ struct LoginUsernameScreen: View {
     @Environment(\.auth0Theme) private var theme
     @State private var username: String
 
-    init(title: String = "Enter your username to get started",
+    init(title: String = Auth0Strings.current("login.entry.username.title"),
          username: String = "",
          isLoading: Bool = false,
          errorMessage: String? = nil,

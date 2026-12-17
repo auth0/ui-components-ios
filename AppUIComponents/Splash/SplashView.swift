@@ -29,7 +29,9 @@ struct SplashView: View {
         // `onAppear` can re-fire on the stack root; only push from an empty path.
         guard router.path.isEmpty else { return }
         withAnimation(.easeInOut.delay(2)) {
-            router.navigate(to: .loginOptions)
+            // POC: `-sample_open_embedded_login 1` goes straight to Embedded Login, for screenshots.
+            let direct = UserDefaults.standard.bool(forKey: "sample_open_embedded_login")
+            router.navigate(to: direct ? .embeddedLogin : .loginOptions)
         }
     }
 }

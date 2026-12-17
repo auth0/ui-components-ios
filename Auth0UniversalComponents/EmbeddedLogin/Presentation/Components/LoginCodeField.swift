@@ -11,6 +11,7 @@ public struct LoginCodeField: View {
 
     @Environment(\.auth0Theme) private var theme
     private var border = SheetFieldBorderStyle()
+    @Environment(\.auth0Strings) private var strings
     @FocusState private var focusedField: Int?
 
     public init(code: Binding<String>, digitCount: Int = 6, isError: Bool = false, isEnabled: Bool = true) {
@@ -24,6 +25,8 @@ public struct LoginCodeField: View {
         HStack(spacing: theme.spacing.xs) {
             ForEach(0..<digitCount, id: \.self) { digitBox($0) }
         }
+        // A code is read left to right in every language, Arabic included, so the first box stays on the left.
+        .environment(\.layoutDirection, .leftToRight)
         .disabled(!isEnabled)
         .onAppear { focusedField = 0 }
         // Back on the next box to fill (the last one when it's full), so a rejected code can be fixed at once.
@@ -51,7 +54,7 @@ public struct LoginCodeField: View {
         )
         .frame(maxWidth: .infinity)
         .frame(height: theme.sizes.size3xlDimen)
-        .accessibilityLabel("Digit \(index + 1) of \(digitCount)")
+        .accessibilityLabel(strings(.login.a11y.digit(index + 1, digitCount)))
         .accessibilityValue(digit(at: index))
         .background(isError ? theme.colors.background.errorSubtle
                             : border.fill(standard: theme.colors.background.layerTop), in: shape)
@@ -72,7 +75,7 @@ public struct LoginCodeField: View {
 
     /// What VoiceOver reads as the box's value: its digit, or "Empty".
     private func digit(at index: Int) -> String {
-        guard index < code.count else { return "Empty" }
+        guard index < code.count else { return strings(.login.a11y.digitEmpty) }
         return String(code[code.index(code.startIndex, offsetBy: index)])
     }
 

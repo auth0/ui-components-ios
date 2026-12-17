@@ -10,6 +10,7 @@ struct LoginIdentifierRow: View {
     let onEdit: (() -> Void)?
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -21,7 +22,7 @@ struct LoginIdentifierRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } trailing: {
                 if let onEdit {
-                    Button("Edit", action: onEdit)
+                    Button(strings("common.edit"), action: onEdit)
                         .buttonStyle(.plain)
                         .auth0TextStyle(theme.typography.title)
                         .foregroundStyle(theme.colors.text.bold)
@@ -29,7 +30,7 @@ struct LoginIdentifierRow: View {
                         .contentShape(Rectangle())
                         .disabled(!isEditEnabled)
                         .opacity(isEditEnabled ? 1 : 0.4)
-                        .accessibilityLabel("Edit \(label.lowercased())")
+                        .accessibilityLabel(strings("login.a11y.editField", label.lowercased()))
                 }
             }
         }

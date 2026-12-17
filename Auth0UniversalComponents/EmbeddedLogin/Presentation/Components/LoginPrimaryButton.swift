@@ -11,6 +11,7 @@ public struct LoginPrimaryButton: View {
     let action: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     public init(_ title: String, isLoading: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) {
         self.init(title, icon: nil, isLoading: isLoading, isEnabled: isEnabled, action: action)
@@ -65,7 +66,7 @@ public struct LoginPrimaryButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(isLoading ? "Loading" : "")
+        .accessibilityValue(isLoading ? strings("common.loading") : "")
         .disabled(!isEnabled || isLoading)
         .opacity(isEnabled || isLoading ? 1 : Auth0ControlOpacity.disabled)
     }

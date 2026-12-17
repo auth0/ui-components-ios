@@ -7,6 +7,7 @@ struct PhoneEnrollmentCodeSheet: View {
     let messages: MfaMessages
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var code = ""
     /// Hides a rejection once the user retypes; the next rejection shows again.
     @State private var isRejectionHidden = false
@@ -20,6 +21,8 @@ struct PhoneEnrollmentCodeSheet: View {
     }
 
     var body: some View {
+        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
+        let _ = strings
         Auth0BottomSheet(title: Text(copy.title(model.codeLength)), subtitle: Text(copy.subtitle(model.destination)),
                          closeLabel: Text(messages.phoneEnrollment.number.close),
                          onClose: { model.switchFactor() }, content: {

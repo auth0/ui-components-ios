@@ -16,6 +16,7 @@ struct LoginSecondaryButton: View {
     static let iconHeight: CGFloat = 15
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     init(_ title: String, icon: Image? = nil, isLoading: Bool = false, isEnabled: Bool = true,
          action: @escaping () -> Void) {
@@ -57,7 +58,7 @@ struct LoginSecondaryButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(isLoading ? "Loading" : "")
+        .accessibilityValue(isLoading ? strings("common.loading") : "")
         // The busy button isn't disabled (its action ignores taps while loading), so the spinner isn't dimmed with it.
         .disabled(!isEnabled && !isLoading)
         .opacity(isEnabled || isLoading ? 1 : 0.5)

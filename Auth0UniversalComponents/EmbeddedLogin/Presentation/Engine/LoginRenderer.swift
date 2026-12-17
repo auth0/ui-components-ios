@@ -250,8 +250,8 @@ extension CodeDelivery {
     /// Under the title of the code screen: where the code is from, or who is calling.
     func subtitle(for destination: String) -> String {
         switch self {
-        case .email, .text: return "From \(destination)"
-        case .voice: return "Calling \(destination)"
+        case .email, .text: return Auth0Strings.current("login.code.subtitle.from", destination)
+        case .voice: return Auth0Strings.current("login.code.subtitle.calling", destination)
         }
     }
 
@@ -259,7 +259,7 @@ extension CodeDelivery {
     var resendTitle: String? {
         switch self {
         case .email, .text: return nil
-        case .voice: return "Call again"
+        case .voice: return Auth0Strings.current("login.code.callAgain")
         }
     }
 }

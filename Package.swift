@@ -8,6 +8,8 @@ let swiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "Auth0UniversalComponents",
+    // POC (option C): the SDK's words are English, in Resources/Localizable.xcstrings.
+    defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14), .visionOS(.v1)],
     products: [.library(name: "Auth0UniversalComponents", targets: ["Auth0UniversalComponents"])],
     dependencies: [
@@ -28,6 +30,8 @@ let package = Package(
                         .process("Resources/Media/Media.xcassets"),
                         .process("Resources/Colors/Colors.xcassets"),
                         .copy("Resources/Fonts"),
+                        // POC: the English words. Xcode compiles the catalog; Swift Package Manager copies it as it is.
+                        .process("Resources/Localizable.xcstrings"),
                         // The phone field's country list; without it the picker is empty under SwiftPM.
                         .copy("Core/Utils/CountryCodePicker/CountryCodes.json")],
             swiftSettings: swiftSettings),

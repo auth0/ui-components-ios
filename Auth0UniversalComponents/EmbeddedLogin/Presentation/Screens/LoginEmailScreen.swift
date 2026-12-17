@@ -11,7 +11,7 @@ public struct LoginEmailScreen: View {
     @Environment(\.auth0Theme) private var theme
     @State private var email: String
 
-    public init(title: String = "Enter your email to get started",
+    public init(title: String = Auth0Strings.current("login.entry.email.title"),
                 email: String = "",
                 isLoading: Bool = false,
                 errorMessage: String? = nil,

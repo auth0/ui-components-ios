@@ -9,12 +9,15 @@ struct MfaRecoveryCodeSetupSheet: View {
     let messages: MfaMessages
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     /// The user ticked that the code is saved: only then can they go on.
     @State private var hasSaved = false
 
     private var copy: RecoveryCodeChallengeMessages { messages.recoveryCodeChallenge }
 
     var body: some View {
+        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
+        let _ = strings
         Auth0BottomSheet(title: Text(copy.saveTitle), subtitle: Text(copy.saveDescription), content: {
             VStack(alignment: .leading, spacing: 0) {
                 if let newCode = model.newCode {

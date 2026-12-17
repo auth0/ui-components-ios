@@ -18,6 +18,7 @@ struct LoginPhoneForm: View {
     let onContinue: (String) -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var errors = LoginFieldErrors()
     @FocusState private var isFocused: Bool
 
@@ -26,7 +27,7 @@ struct LoginPhoneForm: View {
             LoginPhoneField(country: $country, number: $number, error: errors.shown(server: serverError),
                             isEnabled: !isLoading, isFocused: $isFocused, onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton("Continue", isLoading: isLoading,
+            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading,
                                isEnabled: !number.isEmpty && country != nil && errors.validation == nil
                                    && !ignoresInput,
                                action: submit)
@@ -66,7 +67,7 @@ struct LoginPhoneForm: View {
         guard !isLoading, !ignoresInput, errors.validation == nil else { return }
         guard let country,
               let e164 = PhoneNumberValidator.e164(dialCode: country.code, number: number, mask: country.format) else {
-            errors.validation = "Please enter a valid phone number."
+            errors.validation = strings("login.validation.phone")
             return
         }
         onContinue(e164)

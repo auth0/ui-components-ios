@@ -1,12 +1,9 @@
 import Foundation
 
-/// Named so it can't be mistaken for the `text` delivery below.
-private func localized(_ key: StaticString, _ defaultValue: String.LocalizationValue) -> String {
-    String(localized: key, defaultValue: defaultValue, bundle: ResourceBundle.default)
-}
-
 /// The phone code factor's copy, for texted and spoken codes. Reach it through `MfaMessages.phoneCodeChallenge`.
 /// What depends on how the code was sent lives under ``text`` and ``voice``; the rest is shared.
+///
+/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
 public struct PhoneCodeChallengeMessages: MfaFactorMessages {
     /// The words that depend on how the code was sent.
     public struct Delivery: Sendable {
@@ -14,77 +11,79 @@ public struct PhoneCodeChallengeMessages: MfaFactorMessages {
         public var row: MfaHeaderMessage
         /// The line under the title. The closure receives the phone number as the server masked it.
         public var description: @Sendable (_ number: String) -> String
+        private var descriptionUnnamedWord: MfaWord
         /// The line under the title when the server sent no number, so there is nothing to put in ``description``.
-        public var descriptionUnnamed: String
+        public var descriptionUnnamed: String {
+            get { descriptionUnnamedWord.text }
+            set { descriptionUnnamedWord = .literal(newValue) }
+        }
+
+        init(row: MfaHeaderMessage, description: @escaping @Sendable (_ number: String) -> String,
+             descriptionUnnamedKey: String) {
+            self.row = row
+            self.description = description
+            descriptionUnnamedWord = .key(descriptionUnnamedKey)
+        }
     }
 
     /// The resend button's words.
     public struct Resend: Sendable {
         /// The button's title when it can be used.
-        public var button = localized("mfa.phoneCodeChallenge.resend.button", "Resend Code")
+        @Auth0Word("mfa.phoneCodeChallenge.resend.button") public var button: String
         /// The button's title while it is counting down. The closure receives the seconds left.
         public var cooldown: @Sendable (_ seconds: Int) -> String = { seconds in
-            String(localized: "mfa.phoneCodeChallenge.resend.cooldown", defaultValue: "Resend in \(seconds) sec…",
-                   bundle: ResourceBundle.default)
+            Auth0Strings.current("mfa.phoneCodeChallenge.resend.cooldown", seconds)
         }
+
+        /// Creates the default words.
+        public init() {}
     }
 
     /// A code sent by text message.
     public var text = Delivery(
-        row: MfaHeaderMessage(
-            title: localized("mfa.authenticatorList.factors.sms.title", "Text message"),
-            description: localized("mfa.authenticatorList.factors.sms.description", "Get a code by text message.")),
+        row: MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.sms.title",
+                              descriptionKey: "mfa.authenticatorList.factors.sms.description"),
         description: { number in
             // The end of the number, not all of it: a server that hides every digit leaves nothing to name.
             guard let ending = PhoneNumberEnding.digits(of: number) else {
-                return localized("mfa.phoneCodeChallenge.text.descriptionUnnamed",
-                                 "We texted a code to your phone.")
+                return Auth0Strings.current("mfa.phoneCodeChallenge.text.descriptionUnnamed")
             }
-            return String(localized: "mfa.phoneCodeChallenge.text.description",
-                          defaultValue: "Sent to the phone number ending in \(ending)",
-                          bundle: ResourceBundle.default)
+            return Auth0Strings.current("mfa.phoneCodeChallenge.text.description", ending)
         },
-        descriptionUnnamed: localized("mfa.phoneCodeChallenge.text.descriptionUnnamed",
-                                      "We texted a code to your phone."))
+        descriptionUnnamedKey: "mfa.phoneCodeChallenge.text.descriptionUnnamed")
     /// A code read out in a phone call.
     public var voice = Delivery(
-        row: MfaHeaderMessage(
-            title: localized("mfa.authenticatorList.factors.voice.title", "Voice call"),
-            description: localized("mfa.authenticatorList.factors.voice.description", "Get a code by phone call.")),
+        row: MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.voice.title",
+                              descriptionKey: "mfa.authenticatorList.factors.voice.description"),
         description: { number in
             guard let ending = PhoneNumberEnding.digits(of: number) else {
-                return localized("mfa.phoneCodeChallenge.voice.descriptionUnnamed",
-                                 "We're calling your phone with a code.")
+                return Auth0Strings.current("mfa.phoneCodeChallenge.voice.descriptionUnnamed")
             }
-            return String(localized: "mfa.phoneCodeChallenge.voice.description",
-                          defaultValue: "Calling your phone number ending in \(ending)",
-                          bundle: ResourceBundle.default)
+            return Auth0Strings.current("mfa.phoneCodeChallenge.voice.description", ending)
         },
-        descriptionUnnamed: localized("mfa.phoneCodeChallenge.voice.descriptionUnnamed",
-                                 "We're calling your phone with a code."))
+        descriptionUnnamedKey: "mfa.phoneCodeChallenge.voice.descriptionUnnamed")
     /// The first line of text.
-    public var title = localized("mfa.phoneCodeChallenge.title", "Enter the 6-digit code")
+    @Auth0Word("mfa.phoneCodeChallenge.title") public var title: String
     /// The label above the code boxes.
-    public var fieldLabel = localized("mfa.phoneCodeChallenge.fieldLabel", "One-Time Passcode")
+    @Auth0Word("mfa.phoneCodeChallenge.fieldLabel") public var fieldLabel: String
     /// The button that checks the code.
-    public var verify = localized("mfa.phoneCodeChallenge.verify", "Verify")
+    @Auth0Word("mfa.phoneCodeChallenge.verify") public var verify: String
     /// Under the boxes when the code was wrong.
-    public var invalidCode = localized("mfa.phoneCodeChallenge.invalidCode",
-                                  "Invalid Code. Please double check the code sent to your phone.")
+    @Auth0Word("mfa.phoneCodeChallenge.invalidCode") public var invalidCode: String
     /// Under the boxes when the code timed out. Verify is off until a new one is sent.
-    public var expiredCode = localized("mfa.phoneCodeChallenge.expiredCode",
-                                       "Your code has expired. Resend another code and try again.")
+    @Auth0Word("mfa.phoneCodeChallenge.expiredCode") public var expiredCode: String
     /// Under the boxes when the connection dropped while a code was being checked or a new one sent. The code on the
     /// phone still works.
-    public var noConnection = localized("mfa.phoneCodeChallenge.noConnection",
-                                        "No connection. Check your connection and try again.")
+    @Auth0Word("mfa.phoneCodeChallenge.noConnection") public var noConnection: String
     /// Under the boxes when a new code was refused because too many were asked for.
-    public var tooManyRequests = localized("mfa.phoneCodeChallenge.tooManyRequests",
-                                           "Too many attempts. Please try again later.")
+    @Auth0Word("mfa.phoneCodeChallenge.tooManyRequests") public var tooManyRequests: String
     /// The resend button's words.
     public var resend = Resend()
     /// The link that goes back to the factor list.
-    public var verifyAnotherWay = localized("mfa.phoneCodeChallenge.verifyAnotherWay", "Verify another way")
+    @Auth0Word("mfa.phoneCodeChallenge.verifyAnotherWay") public var verifyAnotherWay: String
+
+    /// Creates the default words.
+    public init() {}
 
     /// The words for one way of sending.
     func copy(for delivery: PhoneCodeDelivery) -> Delivery {

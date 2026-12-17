@@ -15,6 +15,7 @@ struct LoginUsernameForm: View {
     let onContinue: (String) -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var errors = LoginFieldErrors()
     @FocusState private var isFocused: Bool
 
@@ -25,7 +26,8 @@ struct LoginUsernameForm: View {
             LoginUsernameField(username: $username, error: errors.shown(server: serverError), isFocused: $isFocused,
                                onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton("Continue", isLoading: isLoading, isEnabled: !trimmed.isEmpty && !ignoresInput,
+            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading,
+                               isEnabled: !trimmed.isEmpty && !ignoresInput,
                                action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)
         }

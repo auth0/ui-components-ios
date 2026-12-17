@@ -23,21 +23,22 @@ struct LoginPasswordScreen: View {
     let sendCodeAvailableAt: Date?
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var password = ""
     @State private var errors = LoginFieldErrors()
     /// The last tap was the code button, so it, not Continue, answers the request in flight. Continue clears it.
     @State private var isSendingCode = false
     @FocusState private var isFocused: Bool
 
-    init(title: String = "Enter your password",
+    init(title: String = Auth0Strings.current("login.password.title"),
          username: String,
-         identifierLabel: String = "Username",
+         identifierLabel: String = Auth0Strings.current("login.field.username"),
          isLoading: Bool = false,
          errorMessage: String? = nil,
          onContinue: @escaping (String) -> Void,
          onEdit: (() -> Void)? = nil,
          onSendCode: (() -> Void)? = nil,
-         sendCodeTitle: String = "Send me a code",
+         sendCodeTitle: String = Auth0Strings.current("login.sendCode.username"),
          sendCodeIcon: Image? = nil,
          sendCodeAvailableAt: Date? = nil) {
         self.title = title
@@ -91,7 +92,7 @@ struct LoginPasswordScreen: View {
     }
 
     private var continueButton: some View {
-        LoginPrimaryButton("Continue", isLoading: isLoading && !isSendingCode,
+        LoginPrimaryButton(strings("common.continue"), isLoading: isLoading && !isSendingCode,
                            isEnabled: !password.isEmpty && !isLoading, action: submit)
     }
 

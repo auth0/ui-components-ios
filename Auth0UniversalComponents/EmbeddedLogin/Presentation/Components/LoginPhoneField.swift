@@ -21,6 +21,7 @@ struct LoginPhoneField: View {
     var ignoresInput = false
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isPickerVisible = false
 
@@ -68,7 +69,7 @@ struct LoginPhoneField: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel ?? "\(LoginChannel.phone.fieldLabel), verified")
+        .accessibilityLabel(accessibilityLabel ?? strings("login.a11y.verifiedField", LoginChannel.phone.fieldLabel))
         .accessibilityValue([country?.code, number].compactMap { $0 }.joined(separator: " "))
     }
 
@@ -91,8 +92,9 @@ struct LoginPhoneField: View {
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
-        .accessibilityLabel("Country code")
-        .accessibilityValue(country.map { "\($0.name), \($0.code)" } ?? "None selected")
-        .accessibilityHint("Opens the list of countries")
+        .accessibilityLabel(strings("login.a11y.countryCode"))
+        .accessibilityValue(country.map { strings("login.a11y.countryValue", $0.name, $0.code) }
+                                ?? strings("login.a11y.noCountry"))
+        .accessibilityHint(strings("login.a11y.countryHint"))
     }
 }

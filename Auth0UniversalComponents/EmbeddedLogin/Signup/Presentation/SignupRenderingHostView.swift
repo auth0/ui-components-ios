@@ -8,6 +8,9 @@ struct SignupRenderingHostView: View {
     @Environment(\.auth0Theme) private var theme
     @Environment(\.embeddedEntry) private var entry
     @Environment(\.dismiss) private var dismiss
+    /// Read in `body` so a change of language builds the screens again: their default words are read when they are
+    /// made.
+    @Environment(\.auth0Strings) private var strings
 
     /// Held locally so screen changes can be committed inside `withAnimation`.
     @State private var displayed: SignupStep = .loading
@@ -57,7 +60,8 @@ struct SignupRenderingHostView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(HorizontalClip())
         .safeAreaInset(edge: .top, spacing: 0) {
-            LoginNavigationBar(title: "Sign up", isBackEnabled: !coordinator.isSubmitting, onBack: handleBack)
+            LoginNavigationBar(title: strings("signup.navigationTitle"), isBackEnabled: !coordinator.isSubmitting,
+                               onBack: handleBack)
         }
         .auth0Toast($toast)
         .systemNavigationBarHidden()
@@ -131,12 +135,13 @@ struct SignupRenderingHostView: View {
             LoginSuccessScreen()
 
         case .unavailable:
-            LoginErrorScreen(message: "This app can't create accounts right now.", title: "Sign-up isn't available",
-                             retryTitle: "Go back") { leaveFlow() }
+            LoginErrorScreen(message: strings("signup.unavailable.message"), title: strings("signup.unavailable.title"),
+                             retryTitle: strings("signup.unavailable.goBack")) { leaveFlow() }
 
         case let .failed(message, canRetry):
-            LoginErrorScreen(message: message, title: "Sign-up couldn't be completed.",
-                             retryTitle: canRetry ? "Try again" : "Start over",
+            LoginErrorScreen(message: message, title: strings("signup.failed.title"),
+                             retryTitle: canRetry ? strings("signup.failed.tryAgain")
+                                 : strings("signup.failed.startOver"),
                              onRetry: { send(canRetry ? .retry : .restart) })
         }
     }

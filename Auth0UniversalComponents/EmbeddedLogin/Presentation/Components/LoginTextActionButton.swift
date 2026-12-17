@@ -13,6 +13,7 @@ struct LoginTextActionButton: View {
     let action: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     init(_ title: String, hint: String? = nil, isLoading: Bool = false, isEnabled: Bool = true,
          action: @escaping () -> Void) {
@@ -44,7 +45,7 @@ struct LoginTextActionButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(isLoading ? "Loading" : "")
+        .accessibilityValue(isLoading ? strings("common.loading") : "")
         .accessibilityHint(hint ?? "")
         // The busy button isn't disabled (its action ignores taps while loading), so its spinner isn't dimmed.
         .disabled(!isEnabled && !isLoading)

@@ -17,6 +17,7 @@ struct LoginCodeDeliveryScreen: View {
     let usePasswordIcon: Image?
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selected: CodeDelivery
     /// What the last tap asked for, so only that button answers the request in flight.
@@ -40,11 +41,11 @@ struct LoginCodeDeliveryScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: "Choose how to get your code",
-                              subtitle: "We’ll send a code to \(sentTo)", subtitleLineLimit: nil,
+            LoginScreenHeader(title: strings("login.codeDelivery.title"),
+                              subtitle: strings("login.codeDelivery.subtitle", sentTo), subtitleLineLimit: nil,
                               isEditEnabled: !isLoading, onEdit: onEdit, editColor: theme.colors.foreground.linkPrimary)
 
-            let question = "How do you want to receive the code?"
+            let question = strings("login.codeDelivery.question")
             LoginFieldLabel(question)
                 .accessibilityHidden(true)
             // Side by side, one under the other once the text is too large for two halves.
@@ -67,7 +68,8 @@ struct LoginCodeDeliveryScreen: View {
                     .padding(.top, theme.spacing.xs)
             }
 
-            LoginPrimaryButton("Continue", isLoading: isLoading && pending == .continuing, isEnabled: !isLoading) {
+            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading && pending == .continuing,
+                               isEnabled: !isLoading) {
                 pending = .continuing
                 onContinue(selected)
             }
@@ -76,7 +78,7 @@ struct LoginCodeDeliveryScreen: View {
             if let onUsePassword {
                 LoginMethodDivider()
                     .padding(.vertical, theme.spacing.md)
-                LoginSecondaryButton("Continue with a password", icon: usePasswordIcon,
+                LoginSecondaryButton(strings("login.continueWithPassword"), icon: usePasswordIcon,
                                      isLoading: isLoading && pending == .password, isEnabled: !isLoading) {
                     pending = .password
                     onUsePassword()
@@ -94,9 +96,9 @@ extension CodeDelivery {
     /// The choice's name on its button.
     var choiceTitle: String {
         switch self {
-        case .email: return "Email"
-        case .text: return "Text message"
-        case .voice: return "Voice call"
+        case .email: return Auth0Strings.current("login.codeDelivery.email")
+        case .text: return Auth0Strings.current("login.codeDelivery.text")
+        case .voice: return Auth0Strings.current("login.codeDelivery.voice")
         }
     }
 }

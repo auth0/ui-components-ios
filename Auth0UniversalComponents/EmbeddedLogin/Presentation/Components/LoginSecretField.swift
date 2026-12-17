@@ -11,6 +11,7 @@ struct LoginSecretField: View {
     let onSubmit: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var isRevealed = false
     @FocusState private var isFocused: Bool
 
@@ -33,7 +34,8 @@ struct LoginSecretField: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!isEnabled)
-                .accessibilityLabel(isRevealed ? "Hide \(label)" : "Show \(label)")
+                .accessibilityLabel(isRevealed ? strings("login.a11y.hideSecret", label)
+                                                : strings("login.a11y.showSecret", label))
             })
 
             if let error {

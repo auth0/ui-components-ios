@@ -17,6 +17,7 @@ struct LoginEmailField: View {
     var ignoresInput = false
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -55,7 +56,7 @@ struct LoginEmailField: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel ?? "\(LoginChannel.email.fieldLabel), verified")
+        .accessibilityLabel(accessibilityLabel ?? strings("login.a11y.verifiedField", LoginChannel.email.fieldLabel))
         .accessibilityValue(email)
     }
 }

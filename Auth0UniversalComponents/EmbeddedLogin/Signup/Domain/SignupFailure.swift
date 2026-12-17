@@ -85,20 +85,25 @@ enum SignupFailure: Error, Equatable {
     /// What the user is told, in the words of what they are verifying (an email address or a phone number).
     func message(for kind: SignupIdentifierKind) -> String {
         switch self {
-        case .invalidEmail: return "Please enter a valid email address."
-        case .invalidPhone: return "Please enter a valid phone number."
+        case .invalidEmail: return Auth0Strings.current("signup.failure.invalidEmail")
+        case .invalidPhone: return Auth0Strings.current("signup.failure.invalidPhone")
         case .invalidCode, .codeNotSent, .codeExpired: return codeMessage(for: kind)
-        case .identifierRejected: return "That \(kind.fullNoun) isn't valid. Please start again."
-        case .tooManyAttempts: return "Too many attempts. Please try again later."
-        case .tooManyWrongCodes: return "Too many incorrect codes. Please start again."
-        case .tooManyCodesRequested: return "Too many codes were requested. Please start again later."
+        case .identifierRejected:
+            // One key per kind, not a noun put into a sentence: other languages give the nouns a gender.
+            switch kind {
+            case .email: return Auth0Strings.current("signup.failure.identifierRejected.email")
+            case .phone: return Auth0Strings.current("signup.failure.identifierRejected.phone")
+            }
+        case .tooManyAttempts: return Auth0Strings.current("signup.failure.tooManyAttempts")
+        case .tooManyWrongCodes: return Auth0Strings.current("signup.failure.tooManyWrongCodes")
+        case .tooManyCodesRequested: return Auth0Strings.current("signup.failure.tooManyCodesRequested")
         case let .rejectedByAction(text):
-            return text ?? "We couldn't create your account with these details. Please check them and try again."
-        case let .denied(text): return text ?? "We couldn't create your account. Please try again later."
+            return text ?? Auth0Strings.current("signup.failure.rejectedByAction")
+        case let .denied(text): return text ?? Auth0Strings.current("signup.failure.denied")
         case .invalidPassword, .passwordRequired, .passwordNotAccepted, .passwordInBreach, .passwordLeaked,
              .passkeyNotCreated, .passkeyUnavailable:
             return credentialMessage
-        case .ended: return "We couldn't finish creating your account. Please start again."
+        case .ended: return Auth0Strings.current("signup.failure.ended")
         }
     }
 }
@@ -107,15 +112,13 @@ private extension SignupFailure {
     /// The words about the password, or the passkey that replaces it.
     var credentialMessage: String {
         switch self {
-        case .passkeyNotCreated: return "We couldn't create your passkey. Try again or continue without one."
-        case .passkeyUnavailable: return "We couldn't create your passkey. Please continue without one."
-        case .invalidPassword: return "This password isn't allowed. Choose a different one."
-        case .passwordInBreach:
-            return "This password appeared in a data breach and can't be used. Choose a different one."
-        case .passwordRequired: return "A password is required to create your account."
-        case .passwordLeaked:
-            return "This password appeared in a data breach and can't be used. Start again and choose a different one."
-        default: return "We couldn't finish creating your account. Please start again."
+        case .passkeyNotCreated: return Auth0Strings.current("signup.failure.passkeyNotCreated")
+        case .passkeyUnavailable: return Auth0Strings.current("signup.failure.passkeyUnavailable")
+        case .invalidPassword: return Auth0Strings.current("signup.failure.invalidPassword")
+        case .passwordInBreach: return Auth0Strings.current("signup.failure.passwordInBreach")
+        case .passwordRequired: return Auth0Strings.current("signup.failure.passwordRequired")
+        case .passwordLeaked: return Auth0Strings.current("signup.failure.passwordLeaked")
+        default: return Auth0Strings.current("signup.failure.ended")
         }
     }
 
@@ -123,11 +126,17 @@ private extension SignupFailure {
     func codeMessage(for kind: SignupIdentifierKind) -> String {
         switch self {
         case .codeNotSent:
-            return "We couldn't send your code. Please confirm the \(kind.fullNoun) is correct and try again."
+            switch kind {
+            case .email: return Auth0Strings.current("signup.failure.codeNotSent.email")
+            case .phone: return Auth0Strings.current("signup.failure.codeNotSent.phone")
+            }
         case .codeExpired:
             return Self.codeExpiredMessage(recovering: kind.recoversExpiredCode)
         default:
-            return "Invalid code. Please double check your code that was sent to your \(kind.noun)."
+            switch kind {
+            case .email: return Auth0Strings.current("signup.failure.invalidCode.email")
+            case .phone: return Auth0Strings.current("signup.failure.invalidCode.phone")
+            }
         }
     }
 }
@@ -136,7 +145,8 @@ extension SignupFailure {
     /// What a code that timed out says. `recovering` is a code the code screen can replace; without it, only starting
     /// again helps, whatever the identifier.
     static func codeExpiredMessage(recovering: Bool) -> String {
-        recovering ? "The code expired. Send a new one to continue." : "This code has expired. Please start again."
+        recovering ? Auth0Strings.current("signup.failure.codeExpired.recovering")
+            : Auth0Strings.current("signup.failure.codeExpired.final")
     }
 
     /// Reads the server's answer, and nil when the sign-up goes on. The phone the server refuses, a password found in a

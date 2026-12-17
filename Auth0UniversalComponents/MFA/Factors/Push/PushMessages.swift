@@ -1,44 +1,43 @@
 import Foundation
 
-private func text(_ key: StaticString, _ defaultValue: String.LocalizationValue) -> String {
-    String(localized: key, defaultValue: defaultValue, bundle: ResourceBundle.default)
-}
-
 /// The push factor's copy. Reach it through `MfaMessages.pushChallenge`.
+///
+/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
 public struct PushChallengeMessages: MfaFactorMessages {
     /// The resend button's words.
     public struct Resend: Sendable {
         /// The button's title when it can be used.
-        public var button = text("mfa.pushChallenge.resend.button", "Resend notification")
+        @Auth0Word("mfa.pushChallenge.resend.button") public var button: String
         /// The button's title while it is counting down. The closure receives the seconds left.
         public var cooldown: @Sendable (_ seconds: Int) -> String = { seconds in
-            String(localized: "mfa.pushChallenge.resend.cooldown", defaultValue: "Resend in \(seconds) sec…",
-                   bundle: ResourceBundle.default)
+            Auth0Strings.current("mfa.pushChallenge.resend.cooldown", seconds)
         }
+
+        /// Creates the default words.
+        public init() {}
     }
 
     /// How the factor looks in the factor list.
-    public var row = MfaHeaderMessage(
-        title: text("mfa.authenticatorList.factors.push.title", "Push notification"),
-        description: text("mfa.authenticatorList.factors.push.description", "Approve a sign-in request on your phone."))
+    public var row = MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.push.title",
+                                      descriptionKey: "mfa.authenticatorList.factors.push.description")
     /// The first line of text.
-    public var title = text("mfa.pushChallenge.title", "Check your device")
+    @Auth0Word("mfa.pushChallenge.title") public var title: String
     /// The explanation under the title. The closure receives the device's name. It names no app, because a customer
     /// may ship its own authenticator.
     public var description: @Sendable (_ device: String) -> String = { device in
-        String(localized: "mfa.pushChallenge.description",
-               defaultValue: "We sent a sign-in request to \(device). Approve it on that device to continue.",
-               bundle: ResourceBundle.default)
+        Auth0Strings.current("mfa.pushChallenge.description", device)
     }
     /// The explanation when the server sent no device name, so there is nothing to put in ``description``.
-    public var descriptionUnnamed = text("mfa.pushChallenge.descriptionUnnamed",
-                                         "We sent a sign-in request to your device. Approve it there to continue.")
+    @Auth0Word("mfa.pushChallenge.descriptionUnnamed") public var descriptionUnnamed: String
     /// Under the spinner, and read out by VoiceOver.
-    public var waiting = text("mfa.pushChallenge.waiting", "Waiting for approval")
+    @Auth0Word("mfa.pushChallenge.waiting") public var waiting: String
     /// The resend button's words.
     public var resend = Resend()
     /// The link that goes back to the factor list.
-    public var verifyAnotherWay = text("mfa.pushChallenge.verifyAnotherWay", "Verify another way")
+    @Auth0Word("mfa.pushChallenge.verifyAnotherWay") public var verifyAnotherWay: String
+
+    /// Creates the default words.
+    public init() {}
 
     /// The explanation for a device that may have no name.
     func subtitle(device: String) -> String {
@@ -47,7 +46,7 @@ public struct PushChallengeMessages: MfaFactorMessages {
 
     /// What VoiceOver reads for the waiting indicator, without a dangling comma when there is no name.
     func waitingLabel(device: String) -> String {
-        device.isEmpty ? waiting : "\(waiting), \(device)"
+        device.isEmpty ? waiting : Auth0Strings.current("mfa.pushChallenge.waitingLabel", waiting, device)
     }
 
     /// Identifies these words inside ``MfaMessages``.

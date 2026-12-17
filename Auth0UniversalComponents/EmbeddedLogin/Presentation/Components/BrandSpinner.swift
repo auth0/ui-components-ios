@@ -6,6 +6,7 @@ struct BrandSpinner: View {
     var diameter: CGFloat = 40
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     private static let period: TimeInterval = 0.9
 
@@ -18,6 +19,6 @@ struct BrandSpinner: View {
                 .frame(width: diameter, height: diameter)
                 .rotationEffect(.degrees(elapsed.truncatingRemainder(dividingBy: Self.period) / Self.period * 360))
         }
-        .accessibilityLabel("Loading")
+        .accessibilityLabel(strings("common.loading"))
     }
 }

@@ -19,22 +19,23 @@ struct CountdownResendButton: View {
     /// This button's own request is running (a new code is being sent): a spinner takes the place of the title, and the
     /// button keeps its size. The button is off meanwhile, but its spinner isn't dimmed.
     let isLoading: Bool
-    let title: String
-    let cooldownTitle: (Int) -> String
+    let title: Auth0Text
+    let cooldownTitle: (Int) -> Auth0Text
     let look: Look
     let onResend: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
-    static let defaultTitle = "Resend Code"
-
-    init(remaining: Int, isBusy: Bool = false, isLoading: Bool = false, title: String = defaultTitle,
-         cooldownTitle: @escaping (Int) -> String = { "Resend in \($0) sec…" }, look: Look = .filled,
+    init(remaining: Int, isBusy: Bool = false, isLoading: Bool = false,
+         title: any Auth0TextConvertible = Auth0Text.login.resend.button,
+         cooldownTitle: @escaping (Int) -> Auth0Text = { Auth0Text.login.resend.cooldown($0) },
+         look: Look = .filled,
          onResend: @escaping () -> Void) {
         self.remaining = remaining
         self.isBusy = isBusy
         self.isLoading = isLoading
-        self.title = title
+        self.title = title.auth0Text
         self.cooldownTitle = cooldownTitle
         self.look = look
         self.onResend = onResend
@@ -58,7 +59,7 @@ struct CountdownResendButton: View {
 
     private var button: some View {
         Button(action: onResend) {
-            Text(remaining > 0 ? cooldownTitle(remaining) : title)
+            Text(strings(remaining > 0 ? cooldownTitle(remaining) : title))
                 .opacity(isLoading ? 0 : 1)
                 .overlay {
                     if isLoading {
@@ -67,14 +68,15 @@ struct CountdownResendButton: View {
                 }
         }
         .disabled(isOff)
-        .accessibilityLabel(remaining > 0 ? "\(title), available in \(remaining) seconds" : title)
-        .accessibilityValue(isLoading ? "Loading" : "")
+        .accessibilityLabel(strings(remaining > 0 ? .login.a11y.resendAvailableIn(title, remaining) : title))
+        .accessibilityValue(isLoading ? strings(.common.loading) : "")
     }
 }
 
 /// `LoginPrimaryButton`'s look, except that disabled fades only the fill: the label stays `text.onPrimary`.
 private struct FactorFilledButtonStyle: ButtonStyle {
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {

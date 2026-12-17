@@ -199,8 +199,8 @@ final class SignupFlowCoordinator: ObservableObject {
             step = .failed(message: failure.message(for: enteredKind), canRetry: false)
         } catch Auth0EmbeddedAuthError.discoveryConnectionMissing {
             // No connection was given: opening again can't change that.
-            step = .failed(message: Auth0EmbeddedAuthError.discoveryConnectionMissing.errorDescription
-                ?? Self.somethingWentWrong, canRetry: false)
+            step = .failed(message: Auth0EmbeddedAuthError.discoveryConnectionMissing.text ?? Self.somethingWentWrong,
+                           canRetry: false)
         } catch {
             fail(error, returningTo: nil)
         }
@@ -336,7 +336,7 @@ final class SignupFlowCoordinator: ObservableObject {
             }
         } catch let error as CredentialsNotSavedError {
             // The code was used and the sign-in closed: only a new one helps.
-            step = .failed(message: error.errorDescription ?? Self.somethingWentWrong, canRetry: false)
+            step = .failed(message: error.text ?? Self.somethingWentWrong, canRetry: false)
         } catch {
             fail(error, returningTo: source)
         }
@@ -344,7 +344,7 @@ final class SignupFlowCoordinator: ObservableObject {
 
     private func fail(_ error: Error, returningTo screen: SignupStep?) {
         retryStep = screen
-        step = .failed(message: (error as? LocalizedError)?.errorDescription ?? Self.somethingWentWrong, canRetry: true)
+        step = .failed(message: Auth0Text.of(error) ?? Self.somethingWentWrong, canRetry: true)
     }
 
     private func retry() async {
@@ -364,10 +364,11 @@ final class SignupFlowCoordinator: ObservableObject {
         }
     }
 
-    static let somethingWentWrong = "Something went wrong. Please try again."
+    /// Read when a failure happens, in the language in use then.
+    static var somethingWentWrong: Auth0Text { .signup.failure.somethingWentWrong }
     /// After the additional step ends without a sign-in: the account exists, so signing up again with the same
     /// identifier can't work.
-    static let accountCreatedNotSignedIn = "Your account was created, but sign in wasn't finished. Sign in to continue."
+    static var accountCreatedNotSignedIn: Auth0Text { .signup.failure.accountCreatedNotSignedIn }
 }
 
 private extension SignupFlowCoordinator {
