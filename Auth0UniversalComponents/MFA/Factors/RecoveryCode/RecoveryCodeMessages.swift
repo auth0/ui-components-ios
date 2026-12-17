@@ -1,47 +1,41 @@
 import Foundation
 
-private func localized(_ key: StaticString, _ defaultValue: String.LocalizationValue) -> String {
-    String(localized: key, defaultValue: defaultValue, bundle: ResourceBundle.default)
-}
-
 /// The recovery code factor's copy. Reach it through `MfaMessages.recoveryCodeChallenge`.
+///
+/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
 public struct RecoveryCodeChallengeMessages: MfaFactorMessages {
     /// How the factor looks in the factor list.
-    public var row = MfaHeaderMessage(
-        title: localized("mfa.authenticatorList.factors.recoveryCode.title", "Recovery code"),
-        description: localized("mfa.authenticatorList.factors.recoveryCode.description", "Use your recovery code."))
+    public var row = MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.recoveryCode.title",
+                                      descriptionKey: "mfa.authenticatorList.factors.recoveryCode.description")
     /// The first line of text.
-    public var title = localized("mfa.recoveryCodeChallenge.title", "Enter the Recovery Code")
+    @Auth0Word("mfa.recoveryCodeChallenge.title") public var title: String
     /// The line under the title.
-    public var description = localized("mfa.recoveryCodeChallenge.description",
-                                       "Please enter your recovery code below.")
+    @Auth0Word("mfa.recoveryCodeChallenge.description") public var description: String
     /// The label above the field, for the code being typed and for the new one.
-    public var fieldLabel = localized("mfa.recoveryCodeChallenge.fieldLabel", "Recovery Code")
+    @Auth0Word("mfa.recoveryCodeChallenge.fieldLabel") public var fieldLabel: String
     /// What the empty field says.
-    public var placeholder = localized("mfa.recoveryCodeChallenge.placeholder", "Your recovery code")
+    @Auth0Word("mfa.recoveryCodeChallenge.placeholder") public var placeholder: String
     /// The button that checks the code, and the one that confirms the new code is saved.
-    public var continueButton = localized("mfa.recoveryCodeChallenge.continue", "Continue")
+    @Auth0Word("mfa.recoveryCodeChallenge.continue") public var continueButton: String
     /// Under the field when the code was wrong.
-    public var invalidCode = localized("mfa.recoveryCodeChallenge.invalidCode",
-                                       "Invalid recovery code. Please check it and try again.")
+    @Auth0Word("mfa.recoveryCodeChallenge.invalidCode") public var invalidCode: String
     /// The link that goes back to the factor list.
-    public var verifyAnotherWay = localized("mfa.recoveryCodeChallenge.verifyAnotherWay", "Verify another way")
+    @Auth0Word("mfa.recoveryCodeChallenge.verifyAnotherWay") public var verifyAnotherWay: String
     /// The first line of the screen that shows the new code.
-    public var saveTitle = localized("mfa.recoveryCodeChallenge.saveTitle", "Save your recovery code")
+    @Auth0Word("mfa.recoveryCodeChallenge.saveTitle") public var saveTitle: String
     /// The line under it.
-    public var saveDescription = localized("mfa.recoveryCodeChallenge.saveDescription", """
-        This code works only once. Use it to sign in if you lose access to your device
-        """)
+    @Auth0Word("mfa.recoveryCodeChallenge.saveDescription") public var saveDescription: String
     /// The small line under the new code.
-    public var saveHelper = localized("mfa.recoveryCodeChallenge.saveHelper",
-                                      "Store this code somewhere safe, as it won't be shown again")
+    @Auth0Word("mfa.recoveryCodeChallenge.saveHelper") public var saveHelper: String
     /// The checkbox above Continue, which has to be ticked first.
-    public var savedConfirmation = localized("mfa.recoveryCodeChallenge.savedConfirmation",
-                                             "I have saved this recovery code")
+    @Auth0Word("mfa.recoveryCodeChallenge.savedConfirmation") public var savedConfirmation: String
     /// What the bubble over the copy button says.
-    public var copied = localized("mfa.recoveryCodeChallenge.copied", "Copied")
+    @Auth0Word("mfa.recoveryCodeChallenge.copied") public var copied: String
     /// What VoiceOver calls the copy button.
-    public var copyCode = localized("mfa.recoveryCodeChallenge.copyCode", "Copy recovery code")
+    @Auth0Word("mfa.recoveryCodeChallenge.copyCode") public var copyCode: String
+
+    /// Creates the default words.
+    public init() {}
 
     /// Identifies these words inside ``MfaMessages``.
     public static let key = "recoveryCodeChallenge"

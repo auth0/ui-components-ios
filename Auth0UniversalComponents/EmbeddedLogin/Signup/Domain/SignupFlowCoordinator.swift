@@ -363,5 +363,6 @@ final class SignupFlowCoordinator: ObservableObject {
         }
     }
 
-    static let somethingWentWrong = "Something went wrong. Please try again."
+    /// Read when a failure happens, in the language in use then.
+    static var somethingWentWrong: String { Auth0Strings.current("signup.failure.somethingWentWrong") }
 }

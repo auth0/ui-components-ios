@@ -5,6 +5,9 @@ struct LoginRenderingHostView: View {
     @StateObject private var coordinator: LoginFlowCoordinator
     @Environment(\.auth0Theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    /// Read in `body` so the screens, whose default words are looked up as they are built, are built again when the
+    /// language changes.
+    @Environment(\.auth0Strings) private var strings
 
     /// Held locally so screen changes can be committed inside `withAnimation`.
     @State private var displayedPlan: ScreenPlan = .loading
@@ -34,6 +37,7 @@ struct LoginRenderingHostView: View {
 
     /// The login stays where it is while sign-up is over it, so coming back doesn't load it again.
     var body: some View {
+        let _ = strings
         ZStack {
             loginBody
                 .accessibilityHidden(isShowingSignup)
@@ -56,7 +60,8 @@ struct LoginRenderingHostView: View {
         // Horizontal only, so backgrounds still reach under the home indicator.
         .clipShape(HorizontalClip())
         .safeAreaInset(edge: .top, spacing: 0) {
-            LoginNavigationBar(title: "Log in", isBackEnabled: !coordinator.isSubmitting, onBack: handleBack)
+            LoginNavigationBar(title: strings("login.navigation.title"), isBackEnabled: !coordinator.isSubmitting,
+                               onBack: handleBack)
         }
         .systemNavigationBarHidden()
         .task {

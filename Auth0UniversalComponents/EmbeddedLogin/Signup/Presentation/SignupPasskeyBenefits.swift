@@ -12,23 +12,30 @@ struct SignupPasskeyBenefit: Identifiable, Equatable {
     /// How this device confirms it's the user, in the words of its platform.
     static var deviceUnlock: String {
         #if os(visionOS)
-        return "Optic ID"
+        return Auth0Strings.current("signup.passkey.deviceUnlock.vision")
         #elseif os(macOS)
-        return "Touch ID or your Mac's password"
+        return Auth0Strings.current("signup.passkey.deviceUnlock.mac")
         #else
-        return "Face ID, Touch ID or your passcode"
+        return Auth0Strings.current("signup.passkey.deviceUnlock.other")
         #endif
     }
 
     /// The design's three, adapted from Universal Login's "Passkey Creation".
-    static let standard: [SignupPasskeyBenefit] = [
-        SignupPasskeyBenefit(iconAssetName: "ic_passkey_fingerprint", title: "No password to remember",
-                             detail: "Use \(deviceUnlock) to log in."),
-        SignupPasskeyBenefit(iconAssetName: "ic_passkey_devices", title: "Works on your devices",
-                             detail: "Your passkey syncs across devices that use the same account."),
-        SignupPasskeyBenefit(iconAssetName: "ic_passkey_shield", title: "Resistant to phishing",
-                             detail: "Passkeys protect you from fake sites.")
-    ]
+    /// Read when the screen is built, in the language in use then.
+    static var standard: [SignupPasskeyBenefit] {
+        [
+            SignupPasskeyBenefit(iconAssetName: "ic_passkey_fingerprint",
+                                 title: Auth0Strings.current("signup.passkey.benefit.noPassword.title"),
+                                 detail: Auth0Strings.current("signup.passkey.benefit.noPassword.detail",
+                                                              deviceUnlock)),
+            SignupPasskeyBenefit(iconAssetName: "ic_passkey_devices",
+                                 title: Auth0Strings.current("signup.passkey.benefit.devices.title"),
+                                 detail: Auth0Strings.current("signup.passkey.benefit.devices.detail")),
+            SignupPasskeyBenefit(iconAssetName: "ic_passkey_shield",
+                                 title: Auth0Strings.current("signup.passkey.benefit.phishing.title"),
+                                 detail: Auth0Strings.current("signup.passkey.benefit.phishing.detail"))
+        ]
+    }
 }
 
 /// The reasons to create a passkey, one row each. VoiceOver reads each row as one element, title then line.

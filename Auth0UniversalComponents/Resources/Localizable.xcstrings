@@ -1,0 +1,3510 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "common.back": {
+      "comment": "Accessibility label of the back arrow in the top bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "common.continue": {
+      "comment": "Primary button that moves to the next step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "common.edit": {
+      "comment": "Button next to what the user entered, to change it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "common.loading": {
+      "comment": "What VoiceOver reads on a spinner and on a button that is busy.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading"
+          }
+        }
+      }
+    },
+    "common.tryAgain": {
+      "comment": "Button on the error screen that repeats the failed step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "common.verify": {
+      "comment": "Button under the code boxes that checks the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify"
+          }
+        }
+      }
+    },
+    "login.a11y.countryCode": {
+      "comment": "VoiceOver label of the button that opens the list of countries for a phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Country code"
+          }
+        }
+      }
+    },
+    "login.a11y.countryHint": {
+      "comment": "VoiceOver hint of the country button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the list of countries"
+          }
+        }
+      }
+    },
+    "login.a11y.countryValue": {
+      "comment": "VoiceOver value of the country button. %1$@ is the country name, %2$@ its dial code (+33).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "login.a11y.digit": {
+      "comment": "VoiceOver label of one code box. %1$lld is the box number, %2$lld how many boxes there are.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digit %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "login.a11y.digitEmpty": {
+      "comment": "VoiceOver value of a code box with nothing typed in it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty"
+          }
+        }
+      }
+    },
+    "login.a11y.editField": {
+      "comment": "VoiceOver label of the Edit button beside a value. %@ is the lowercase name of the value, such as \"email\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        }
+      }
+    },
+    "login.a11y.hidePassword": {
+      "comment": "VoiceOver label of the eye button when the password is showing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide password"
+          }
+        }
+      }
+    },
+    "login.a11y.hideSecret": {
+      "comment": "VoiceOver label of the eye button when a secret is showing. %@ is the field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide %@"
+          }
+        }
+      }
+    },
+    "login.a11y.invalid": {
+      "comment": "VoiceOver text added to a field's value while an error shows. %@ is the error message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "invalid, %@"
+          }
+        }
+      }
+    },
+    "login.a11y.noCountry": {
+      "comment": "VoiceOver value of the country button when no country is chosen yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None selected"
+          }
+        }
+      }
+    },
+    "login.a11y.resendAvailableIn": {
+      "comment": "VoiceOver label of the resend button while it counts down. %1$@ is the button's title, %2$lld the seconds left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, available in %2$lld seconds"
+          }
+        }
+      }
+    },
+    "login.a11y.showPassword": {
+      "comment": "VoiceOver label of the eye button when the password is hidden.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show password"
+          }
+        }
+      }
+    },
+    "login.a11y.showSecret": {
+      "comment": "VoiceOver label of the eye button when a secret is hidden. %@ is the field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@"
+          }
+        }
+      }
+    },
+    "login.a11y.verifiedField": {
+      "comment": "VoiceOver label of a read-only field that was already checked. %@ is the field's label, such as \"Email\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, verified"
+          }
+        }
+      }
+    },
+    "login.code.callAgain": {
+      "comment": "Resend button on the code screen when the code was read out in a phone call.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call again"
+          }
+        }
+      }
+    },
+    "login.code.fieldLabel": {
+      "comment": "Label above the boxes where the one-time code is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Time Passcode"
+          }
+        }
+      }
+    },
+    "login.code.subtitle.calling": {
+      "comment": "Line under the code screen's title when the code is read out in a call. %@ is the masked phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calling %@"
+          }
+        }
+      }
+    },
+    "login.code.subtitle.from": {
+      "comment": "Line under the code screen's title. %@ is where the code went, masked (an email address or a phone number).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@"
+          }
+        }
+      }
+    },
+    "login.code.title": {
+      "comment": "Title of the screen where the user types the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the 6-digit code"
+          }
+        }
+      }
+    },
+    "login.codeAlternative.cooldown": {
+      "comment": "Label of a button that is not available yet. %1$@ is the button's own title, %2$lld the seconds left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ in %2$llds"
+          }
+        }
+      }
+    },
+    "login.codeDelivery.email": {
+      "comment": "Choice button: the code goes by email.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "login.codeDelivery.question": {
+      "comment": "Label over the choice between a text message and a phone call.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you want to receive the code?"
+          }
+        }
+      }
+    },
+    "login.codeDelivery.subtitle": {
+      "comment": "Line under the title. %@ is the masked phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We’ll send a code to %@"
+          }
+        }
+      }
+    },
+    "login.codeDelivery.text": {
+      "comment": "Choice button: the code goes by text message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text message"
+          }
+        }
+      }
+    },
+    "login.codeDelivery.title": {
+      "comment": "Title of the screen where the user chooses how to get the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how to get your code"
+          }
+        }
+      }
+    },
+    "login.codeDelivery.voice": {
+      "comment": "Choice button: the code is read out in a phone call.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice call"
+          }
+        }
+      }
+    },
+    "login.continueWithPassword": {
+      "comment": "Button that switches to signing in with a password.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with a password"
+          }
+        }
+      }
+    },
+    "login.divider.or": {
+      "comment": "The word between the main way to continue and the other ways, on a divider line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OR"
+          }
+        }
+      }
+    },
+    "login.entry.email.continueWith": {
+      "comment": "Button that opens the email entry screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Email"
+          }
+        }
+      }
+    },
+    "login.entry.email.title": {
+      "comment": "Title of the first screen when it asks for an email address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your email to get started"
+          }
+        }
+      }
+    },
+    "login.entry.logIn.action": {
+      "comment": "Link on the sign-up screen that goes back to logging in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in"
+          }
+        }
+      }
+    },
+    "login.entry.logIn.prompt": {
+      "comment": "Question before the \"Log in\" link on the sign-up screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already have an account?"
+          }
+        }
+      }
+    },
+    "login.entry.loginOrSignUp.title": {
+      "comment": "Title of the first screen when the tenant also offers sign-up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in or sign up"
+          }
+        }
+      }
+    },
+    "login.entry.phone.continueWith": {
+      "comment": "Button that opens the phone number entry screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Phone"
+          }
+        }
+      }
+    },
+    "login.entry.phone.title": {
+      "comment": "Title of the first screen when it asks for a phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your phone number to get started"
+          }
+        }
+      }
+    },
+    "login.entry.signUp.action": {
+      "comment": "Link on the first screen that opens sign-up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign up"
+          }
+        }
+      }
+    },
+    "login.entry.signUp.prompt": {
+      "comment": "Question before the \"Sign up\" link on the first screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t have an account?"
+          }
+        }
+      }
+    },
+    "login.entry.signUp.title": {
+      "comment": "Title of the sign-up screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your account"
+          }
+        }
+      }
+    },
+    "login.entry.username.continueWith": {
+      "comment": "Button that opens the username entry screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Username"
+          }
+        }
+      }
+    },
+    "login.entry.username.title": {
+      "comment": "Title of the first screen when it asks for a username.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your username to get started"
+          }
+        }
+      }
+    },
+    "login.error.codeExpired": {
+      "comment": "Error under the code boxes when the one-time code timed out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your code has expired. Resend another code and try again."
+          }
+        }
+      }
+    },
+    "login.error.codeNoLongerValid": {
+      "comment": "Error under the code boxes when the code can no longer be checked.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code is no longer valid. Please request a new one."
+          }
+        }
+      }
+    },
+    "login.error.codeNotSent.email": {
+      "comment": "Error under the email field when the code could not be sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't send your code. Please confirm the email address is correct and try again."
+          }
+        }
+      }
+    },
+    "login.error.codeNotSent.phone": {
+      "comment": "Error under the phone field when the code could not be sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't send your code. Please confirm the phone number is correct and try again."
+          }
+        }
+      }
+    },
+    "login.error.connectionLost": {
+      "comment": "Error shown when the connection dropped during a request.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your connection and try again."
+          }
+        }
+      }
+    },
+    "login.error.consentRequired": {
+      "comment": "Error shown when the sign-in needs a consent screen the app cannot show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This sign-in needs consent that can't be given in the app."
+          }
+        }
+      }
+    },
+    "login.error.credentialsNotSaved": {
+      "comment": "Error shown when the app could not store the credentials after sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't save your sign-in on this device. Please try again."
+          }
+        }
+      }
+    },
+    "login.error.invalidCode.email": {
+      "comment": "Error under the code boxes when the code emailed to the user was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Code. Please double check the code sent to your email."
+          }
+        }
+      }
+    },
+    "login.error.invalidCode.phone": {
+      "comment": "Error under the code boxes when the code sent to the user's phone was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Code. Please double check the code sent to your phone."
+          }
+        }
+      }
+    },
+    "login.error.invalidPassword.email": {
+      "comment": "Error under the password box when the email or password was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incorrect email or password. Please try again."
+          }
+        }
+      }
+    },
+    "login.error.invalidPassword.phone": {
+      "comment": "Error under the password box when the phone number or password was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incorrect phone number or password. Please try again."
+          }
+        }
+      }
+    },
+    "login.error.invalidPassword.username": {
+      "comment": "Error under the password box when the username or password was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incorrect username or password. Please try again."
+          }
+        }
+      }
+    },
+    "login.error.ipBlocked": {
+      "comment": "Error shown when sign-in is blocked for the user's network address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in is temporarily blocked. Please try again later."
+          }
+        }
+      }
+    },
+    "login.error.noConnection": {
+      "comment": "Developer-facing error shown when the app passed no connection name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection is configured to start sign-in with."
+          }
+        }
+      }
+    },
+    "login.error.noNextSteps": {
+      "comment": "Error shown when the server offers no way to continue signing in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't continue signing you in with this account. Please try again or use another method."
+          }
+        }
+      }
+    },
+    "login.error.passkeyFailed": {
+      "comment": "Error under the passkey button when signing in with a passkey failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't log you in with your passkey. Try again or log in another way."
+          }
+        }
+      }
+    },
+    "login.error.passkeyUnavailable": {
+      "comment": "Error under the passkey button when the server no longer offers a passkey.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passkey sign-in isn't available right now. Please log in another way."
+          }
+        }
+      }
+    },
+    "login.error.passwordLeaked": {
+      "comment": "Error shown when the chosen password is known from a data breach.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For your security, this password can't be used because it appeared in a data breach. Please reset your password and try again."
+          }
+        }
+      }
+    },
+    "login.error.passwordNotAvailable": {
+      "comment": "Error shown when the account has no password to sign in with.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A password isn't available for this account. Please use a code instead."
+          }
+        }
+      }
+    },
+    "login.error.sessionExpired": {
+      "comment": "Error shown when the sign-in session timed out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sign-in timed out. Please try again."
+          }
+        }
+      }
+    },
+    "login.error.somethingWentWrong": {
+      "comment": "Generic error when nothing more specific is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Please try again."
+          }
+        }
+      }
+    },
+    "login.error.tooManyAttempts": {
+      "comment": "Error under a field or on the error screen when the server stopped the sign-in after too many tries.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please try again later."
+          }
+        }
+      }
+    },
+    "login.error.tooManyAuthenticators": {
+      "comment": "Error shown when the account can't add another verification method.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've reached the limit of verification methods for this account. Please sign in with one you already have."
+          }
+        }
+      }
+    },
+    "login.errorScreen.message": {
+      "comment": "Message on the error screen when no more specific one is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We are unable to process your request. Please try again in a few minutes."
+          }
+        }
+      }
+    },
+    "login.errorScreen.title": {
+      "comment": "Title of the error screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in couldn't be completed."
+          }
+        }
+      }
+    },
+    "login.field.email": {
+      "comment": "Label of the email field, and of the row that repeats it on later screens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "login.field.password": {
+      "comment": "Label of the password field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "login.field.phone": {
+      "comment": "Label of the phone number field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone number"
+          }
+        }
+      }
+    },
+    "login.field.username": {
+      "comment": "Label of the username field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "login.navigation.title": {
+      "comment": "Title in the top bar of the sign-in flow.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in"
+          }
+        }
+      }
+    },
+    "login.noMethods.goBack": {
+      "comment": "Button on the screen shown when the tenant offers no sign-in method.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back"
+          }
+        }
+      }
+    },
+    "login.noMethods.message": {
+      "comment": "Message when the tenant returned no sign-in method the app can show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This tenant didn't return any sign-in options the app can present right now."
+          }
+        }
+      }
+    },
+    "login.noMethods.title": {
+      "comment": "Title when the tenant offers no sign-in method.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sign-in methods available"
+          }
+        }
+      }
+    },
+    "login.passkey.continue": {
+      "comment": "Button that signs in with a passkey.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Passkey"
+          }
+        }
+      }
+    },
+    "login.password.title": {
+      "comment": "Title of the password screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your password"
+          }
+        }
+      }
+    },
+    "login.resend.button": {
+      "comment": "Button that sends a new code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend Code"
+          }
+        }
+      }
+    },
+    "login.resend.cooldown": {
+      "comment": "Label of the resend button while it counts down. %lld is the seconds left. Both English forms are the same.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Resend in %lld sec…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Resend in %lld sec…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "login.sendCode.email": {
+      "comment": "Button on the password screen that emails a code instead.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email me a code"
+          }
+        }
+      }
+    },
+    "login.sendCode.phone": {
+      "comment": "Button on the password screen that texts a code instead.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text me a code"
+          }
+        }
+      }
+    },
+    "login.sendCode.username": {
+      "comment": "Button on the password screen that sends a code instead.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send me a code"
+          }
+        }
+      }
+    },
+    "login.sendCode.voice": {
+      "comment": "Button on the password screen that phones the user with a code instead.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call me with a code"
+          }
+        }
+      }
+    },
+    "login.success.title": {
+      "comment": "Title of the screen shown briefly once the user is signed in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're signed in"
+          }
+        }
+      }
+    },
+    "login.unavailable.message": {
+      "comment": "Message when the account has no verification method this app can run.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account doesn't have a verification method this app can use. Contact your administrator for help."
+          }
+        }
+      }
+    },
+    "login.unavailable.signInAgain": {
+      "comment": "Button that restarts sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in again"
+          }
+        }
+      }
+    },
+    "login.unavailable.title": {
+      "comment": "Title when no verification method can be used.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification method not available."
+          }
+        }
+      }
+    },
+    "login.validation.email": {
+      "comment": "Error under the email field when what was typed is not an email address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a valid email address."
+          }
+        }
+      }
+    },
+    "login.validation.phone": {
+      "comment": "Error under the phone field when what was typed is not a phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a valid phone number."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.email.description": {
+      "comment": "Line under the email method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a code by email."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.email.title": {
+      "comment": "Name of the email verification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.push.description": {
+      "comment": "Line under the push-notification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve a sign-in request on your phone."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.push.title": {
+      "comment": "Name of the push-notification verification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push notification"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.recoveryCode.description": {
+      "comment": "Line under the recovery-code method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use your recovery code."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.recoveryCode.title": {
+      "comment": "Name of the recovery-code verification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery code"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.sms.description": {
+      "comment": "Line under the text-message method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a code by text message."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.sms.title": {
+      "comment": "Name of the text-message (SMS) verification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text message"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.totp.description": {
+      "comment": "Line under the authenticator-app method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a code from your authenticator app."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.totp.title": {
+      "comment": "Name of the authenticator-app verification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authenticator app"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.voice.description": {
+      "comment": "Line under the voice-call method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a code by phone call."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.factors.voice.title": {
+      "comment": "Name of the voice-call verification method in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice call"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.headers.challenge.description": {
+      "comment": "Line under the heading of the list of verification methods.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how to verify."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.headers.challenge.title": {
+      "comment": "Heading of the list of ways to verify identity at sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify it's you"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.headers.challengeAdditional.description": {
+      "comment": "Line under the heading shown after a first verification succeeded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account needs one more check."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.headers.challengeAdditional.title": {
+      "comment": "Heading of the list when the account needs another verification after a first one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more step"
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.headers.enroll.description": {
+      "comment": "Line under the heading of the list of methods to set up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll use this when signing in or making sensitive changes."
+          }
+        }
+      }
+    },
+    "mfa.authenticatorList.headers.enroll.title": {
+      "comment": "Heading of the list of verification methods to set up, at the end of sign-up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a way to verify it’s you"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.description": {
+      "comment": "Line under the title. %@ is the email address as the server masked it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to %@"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.descriptionUnnamed": {
+      "comment": "Line under the title when the email address is not known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We emailed you a code."
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.expiredCode": {
+      "comment": "Error under the code boxes when the code timed out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your code has expired. Resend another code and try again."
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.fieldLabel": {
+      "comment": "Label above the boxes where the code is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Time Passcode"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.invalidCode": {
+      "comment": "Error under the code boxes when the code was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Code. Please double check the code sent to your email."
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.noConnection": {
+      "comment": "Error under the code boxes when the connection dropped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.resend.button": {
+      "comment": "Button that sends a new code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend Code"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.resend.cooldown": {
+      "comment": "Resend button while it counts down. %lld is the seconds left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend in %lld sec…"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.title": {
+      "comment": "Title of the screen where the user types the code received by email.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the 6-digit code"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.tooManyRequests": {
+      "comment": "Error under the code boxes when too many new codes were asked for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please try again later."
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.verify": {
+      "comment": "Button that checks the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify"
+          }
+        }
+      }
+    },
+    "mfa.emailCodeChallenge.verifyAnotherWay": {
+      "comment": "Link that goes back to the list of verification methods.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify another way"
+          }
+        }
+      }
+    },
+    "mfa.errors.cancelled.description": {
+      "comment": "Description for the verification flow being cancelled by the user (not shown by the SDK).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You cancelled verification."
+          }
+        }
+      }
+    },
+    "mfa.errors.cancelled.title": {
+      "comment": "Title for the verification flow being cancelled by the user (not shown by the SDK).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification cancelled."
+          }
+        }
+      }
+    },
+    "mfa.errors.close": {
+      "comment": "Button on the error screen inside a sheet: closes it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "mfa.errors.credentialsNotSaved.description": {
+      "comment": "Error description: the sign-in could not be saved on this device.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't save your sign-in on this device. Please try again."
+          }
+        }
+      }
+    },
+    "mfa.errors.credentialsNotSaved.title": {
+      "comment": "Error title: the user was verified but the sign-in could not be saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in couldn't be completed."
+          }
+        }
+      }
+    },
+    "mfa.errors.network.description": {
+      "comment": "Error description: the request did not reach the server.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your connection and try again."
+          }
+        }
+      }
+    },
+    "mfa.errors.network.title": {
+      "comment": "Error title: the request did not reach the server.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection."
+          }
+        }
+      }
+    },
+    "mfa.errors.noEligibleFactors.description": {
+      "comment": "Error description: the account has no verification method the app can use.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account doesn't have a verification method this app can use. Contact your administrator for help."
+          }
+        }
+      }
+    },
+    "mfa.errors.noEligibleFactors.title": {
+      "comment": "Error title: the account has no verification method the app can use.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification method not available."
+          }
+        }
+      }
+    },
+    "mfa.errors.rejected.description": {
+      "comment": "Error description after the sign-in request was denied on the user's device.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request was denied. If you didn't try to sign in, change your password."
+          }
+        }
+      }
+    },
+    "mfa.errors.rejected.title": {
+      "comment": "Error title: the user denied the sign-in request on their device.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in request denied."
+          }
+        }
+      }
+    },
+    "mfa.errors.startOver": {
+      "comment": "Button on the error screen inside the login: goes back to the first sign-in screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over"
+          }
+        }
+      }
+    },
+    "mfa.errors.tokenExpired.description": {
+      "comment": "Error description: a verification request was not approved in time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request wasn't approved in time. Sign in again to send a new one."
+          }
+        }
+      }
+    },
+    "mfa.errors.tokenExpired.title": {
+      "comment": "Error title: a verification request timed out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request expired."
+          }
+        }
+      }
+    },
+    "mfa.errors.tokenInvalid.description": {
+      "comment": "Error description: the sign-in session ended.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sign-in session ended. Please sign in again."
+          }
+        }
+      }
+    },
+    "mfa.errors.tokenInvalid.title": {
+      "comment": "Error title: the sign-in session ended or was already used.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in session ended."
+          }
+        }
+      }
+    },
+    "mfa.errors.tooManyAttempts.description": {
+      "comment": "Error description: too many wrong attempts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please try again later."
+          }
+        }
+      }
+    },
+    "mfa.errors.tooManyAttempts.title": {
+      "comment": "Error title: too many wrong attempts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts."
+          }
+        }
+      }
+    },
+    "mfa.errors.unexpected.description": {
+      "comment": "Error description for any other failure of the verification flow.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We are unable to process your request. Please try again in a few minutes."
+          }
+        }
+      }
+    },
+    "mfa.errors.unexpected.title": {
+      "comment": "Error title for any other failure of the verification flow.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in couldn't be completed."
+          }
+        }
+      }
+    },
+    "mfa.loading.accessibilityLabel": {
+      "comment": "Read by VoiceOver while the verification flow is loading. No visible text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.expiredCode": {
+      "comment": "Error under the code boxes when the code timed out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your code has expired. Resend another code and try again."
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.fieldLabel": {
+      "comment": "Label above the boxes where the code is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Time Passcode"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.invalidCode": {
+      "comment": "Error under the code boxes when the code was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Code. Please double check the code sent to your phone."
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.noConnection": {
+      "comment": "Error under the code boxes when the connection dropped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.resend.button": {
+      "comment": "Button that sends a new code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend Code"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.resend.cooldown": {
+      "comment": "Resend button while it counts down. %lld is the seconds left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend in %lld sec…"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.text.description": {
+      "comment": "Line under the title of the code screen. %@ is the last digits of the phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to the phone number ending in %@"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.text.descriptionUnnamed": {
+      "comment": "Line under the title of the code screen when the phone number is not known (text message).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We texted a code to your phone."
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.title": {
+      "comment": "Title of the screen where the user types the code received by text or call.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the 6-digit code"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.tooManyRequests": {
+      "comment": "Error under the code boxes when too many new codes were asked for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please try again later."
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.verify": {
+      "comment": "Button that checks the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.verifyAnotherWay": {
+      "comment": "Link that goes back to the list of verification methods.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify another way"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.voice.description": {
+      "comment": "Line under the title of the code screen for a voice call. %@ is the last digits of the phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calling your phone number ending in %@"
+          }
+        }
+      }
+    },
+    "mfa.phoneCodeChallenge.voice.descriptionUnnamed": {
+      "comment": "Line under the title of the code screen when the phone number is not known (voice call).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We're calling your phone with a code."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.close": {
+      "comment": "VoiceOver label of the close button of the sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.expiredCode": {
+      "comment": "Error under the code boxes when the code timed out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code has expired. Send a new one and try again."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.fieldLabel": {
+      "comment": "Label above the boxes where the code is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification code"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.invalidCode": {
+      "comment": "Error under the code boxes when the code was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That code isn't right. Check the message and try again."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.noConnection": {
+      "comment": "Error under the code boxes when the connection dropped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.resend": {
+      "comment": "Button that sends a new code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend code"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.resendCooldown": {
+      "comment": "Resend button while it counts down. %lld is the seconds left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend in %lld sec"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.subtitle": {
+      "comment": "Line under the title. %@ is the phone number the code was sent to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a code to %@."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.title": {
+      "comment": "Title of the sheet that takes the code. %lld is the number of digits.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the %lld-digit code"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.tooManyRequests": {
+      "comment": "Error under the code boxes when too many new codes were asked for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many codes were requested. Please try again later."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.code.verify": {
+      "comment": "Button that checks the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.number.invalidNumber": {
+      "comment": "Error under the phone number field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid phone number."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.number.noConnection": {
+      "comment": "Error under the phone number field when the connection dropped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.number.send": {
+      "comment": "Button that sends the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.number.subtitle": {
+      "comment": "Line under the title of the phone number sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We will send you a verification code through SMS."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.number.title": {
+      "comment": "Title of the sheet asking for the phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your phone number"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.number.tooManyRequests": {
+      "comment": "Error under the phone number field when too many messages were sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many messages were sent. Please try again later."
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.row.action": {
+      "comment": "Word at the end of the row, where other lists show a chevron.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.row.description": {
+      "comment": "Line under the phone method in the list of methods to set up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a code by text message"
+          }
+        }
+      }
+    },
+    "mfa.phoneEnrollment.row.title": {
+      "comment": "Name of the phone method in the list of methods to set up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone"
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.description": {
+      "comment": "Line under the title. %@ is the name of the device that received the request.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a sign-in request to %@. Approve it on that device to continue."
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.descriptionUnnamed": {
+      "comment": "Line under the title when the device name is not known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a sign-in request to your device. Approve it there to continue."
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.resend.button": {
+      "comment": "Button that sends the push notification again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend notification"
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.resend.cooldown": {
+      "comment": "Resend button while it counts down. %lld is the seconds left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend in %lld sec…"
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.title": {
+      "comment": "Title of the screen shown while a push notification waits for approval.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your device"
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.verifyAnotherWay": {
+      "comment": "Link that goes back to the list of verification methods.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify another way"
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.waiting": {
+      "comment": "Text under the spinner while waiting for approval. Also read by VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for approval"
+          }
+        }
+      }
+    },
+    "mfa.pushChallenge.waitingLabel": {
+      "comment": "VoiceOver label of the waiting indicator. %1$@ is the waiting text, %2$@ the device name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.continue": {
+      "comment": "Button that checks the code, and confirms the new code is saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.copied": {
+      "comment": "Bubble shown over the copy button after copying.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.copyCode": {
+      "comment": "VoiceOver label of the button that copies the recovery code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy recovery code"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.description": {
+      "comment": "Line under the title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter your recovery code below."
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.fieldLabel": {
+      "comment": "Label above the recovery code field (typed or newly generated).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery Code"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.invalidCode": {
+      "comment": "Error under the field when the recovery code was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid recovery code. Please check it and try again."
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.placeholder": {
+      "comment": "Placeholder of the empty recovery code field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recovery code"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.saveDescription": {
+      "comment": "Line under the title of the sheet that shows a new recovery code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code works only once. Use it to sign in if you lose access to your device"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.saveHelper": {
+      "comment": "Small line under the new recovery code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Store this code somewhere safe, as it won't be shown again"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.saveTitle": {
+      "comment": "Title of the sheet that shows a new recovery code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your recovery code"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.savedConfirmation": {
+      "comment": "Checkbox that must be ticked before continuing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have saved this recovery code"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.title": {
+      "comment": "Title of the screen where the user types a recovery code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the Recovery Code"
+          }
+        }
+      }
+    },
+    "mfa.recoveryCodeChallenge.verifyAnotherWay": {
+      "comment": "Link that goes back to the list of verification methods.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify another way"
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.fieldLabel": {
+      "comment": "Label above the boxes where the code is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Time Passcode"
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.invalidCode": {
+      "comment": "Error under the code boxes when the code was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Code. Please double check the code in your authenticator app."
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.noConnection": {
+      "comment": "Error under the code boxes when the connection dropped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.subtitle": {
+      "comment": "Line under the title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your authenticator app"
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.title": {
+      "comment": "Title of the screen where the user types the code from their authenticator app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the 6-digit code"
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.verify": {
+      "comment": "Button that checks the code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "mfa.totpChallenge.verifyAnotherWay": {
+      "comment": "Link that goes back to the list of verification methods.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify another way"
+          }
+        }
+      }
+    },
+    "signup.code.fieldLabel.email": {
+      "comment": "Label over the code boxes for the email verification code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email verification code"
+          }
+        }
+      }
+    },
+    "signup.code.fieldLabel.phone": {
+      "comment": "Label over the code boxes for the phone verification code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone verification code"
+          }
+        }
+      }
+    },
+    "signup.code.subtitle.called": {
+      "comment": "Under the code screen title when the code is read out in a call. %@ is the masked phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Called %@"
+          }
+        }
+      }
+    },
+    "signup.code.subtitle.sentTo": {
+      "comment": "Under the code screen title. %@ is the email address, or the phone number as the server masked it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to %@"
+          }
+        }
+      }
+    },
+    "signup.code.title.email": {
+      "comment": "Title of the screen where the user enters the code sent to their email.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify your email"
+          }
+        }
+      }
+    },
+    "signup.code.title.phone": {
+      "comment": "Title of the screen where the user enters the code sent to their phone.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify your phone number"
+          }
+        }
+      }
+    },
+    "signup.code.verifiedToast.email": {
+      "comment": "Toast shown on the next screen once the email code was accepted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email verified"
+          }
+        }
+      }
+    },
+    "signup.code.verifiedToast.phone": {
+      "comment": "Toast shown on the next screen once the phone code was accepted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone number verified"
+          }
+        }
+      }
+    },
+    "signup.failed.startOver": {
+      "comment": "Button on the sign-up error screen that starts sign-up from the beginning.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over"
+          }
+        }
+      }
+    },
+    "signup.failed.title": {
+      "comment": "Title of the error screen when sign-up could not be completed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-up couldn't be completed."
+          }
+        }
+      }
+    },
+    "signup.failed.tryAgain": {
+      "comment": "Button on the sign-up error screen that repeats the request.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "signup.failure.codeExpired.final": {
+      "comment": "Under the code boxes when the code timed out and only starting again helps.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code has expired. Please start again."
+          }
+        }
+      }
+    },
+    "signup.failure.codeExpired.recovering": {
+      "comment": "Under the code boxes when the phone code timed out and a new one can be sent from this screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code expired. Send a new one to continue."
+          }
+        }
+      }
+    },
+    "signup.failure.codeNotSent.email": {
+      "comment": "Error when the verification code could not be sent to the email address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't send your code. Please confirm the email address is correct and try again."
+          }
+        }
+      }
+    },
+    "signup.failure.codeNotSent.phone": {
+      "comment": "Error when the verification code could not be sent to the phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't send your code. Please confirm the phone number is correct and try again."
+          }
+        }
+      }
+    },
+    "signup.failure.denied": {
+      "comment": "Error when the server denied creating the account without giving a reason of its own.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't create your account. Please try again later."
+          }
+        }
+      }
+    },
+    "signup.failure.ended": {
+      "comment": "Error when the sign-up session ended and must be started again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't finish creating your account. Please start again."
+          }
+        }
+      }
+    },
+    "signup.failure.identifierRejected.email": {
+      "comment": "Error when the server refused the email address during sign-up. One text per kind so each noun agrees in gender.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That email address isn't valid. Please start again."
+          }
+        }
+      }
+    },
+    "signup.failure.identifierRejected.phone": {
+      "comment": "Error when the server refused the phone number during sign-up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That phone number isn't valid. Please start again."
+          }
+        }
+      }
+    },
+    "signup.failure.invalidCode.email": {
+      "comment": "Error under the code boxes when the code sent by email was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid code. Please double check your code that was sent to your email."
+          }
+        }
+      }
+    },
+    "signup.failure.invalidCode.phone": {
+      "comment": "Error under the code boxes when the code sent to the phone was wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid code. Please double check your code that was sent to your phone."
+          }
+        }
+      }
+    },
+    "signup.failure.invalidEmail": {
+      "comment": "Error under the email field when what was typed is not an email address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a valid email address."
+          }
+        }
+      }
+    },
+    "signup.failure.invalidPassword": {
+      "comment": "Error under the password field when the server does not accept the password.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This password isn't allowed. Choose a different one."
+          }
+        }
+      }
+    },
+    "signup.failure.invalidPhone": {
+      "comment": "Error under the phone field when what was typed is not a phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a valid phone number."
+          }
+        }
+      }
+    },
+    "signup.failure.passkeyNotCreated": {
+      "comment": "Error above the Create a passkey button when the passkey was not created (sheet closed or refused).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't create your passkey. Try again or continue without one."
+          }
+        }
+      }
+    },
+    "signup.failure.passkeyUnavailable": {
+      "comment": "Error when no passkey can be created any more; only continuing without one is left.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't create your passkey. Please continue without one."
+          }
+        }
+      }
+    },
+    "signup.failure.passwordInBreach": {
+      "comment": "Error under the password field when the password is known from a data breach.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This password appeared in a data breach and can't be used. Choose a different one."
+          }
+        }
+      }
+    },
+    "signup.failure.passwordLeaked": {
+      "comment": "Error when the password is known from a data breach and the sign-up must start again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This password appeared in a data breach and can't be used. Start again and choose a different one."
+          }
+        }
+      }
+    },
+    "signup.failure.passwordRequired": {
+      "comment": "Error when the account needs a password and none was sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A password is required to create your account."
+          }
+        }
+      }
+    },
+    "signup.failure.rejectedByAction": {
+      "comment": "Error when the tenant refused the account without giving a reason of its own.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't create your account with these details. Please check them and try again."
+          }
+        }
+      }
+    },
+    "signup.failure.somethingWentWrong": {
+      "comment": "Generic error shown when sign-up fails for a reason with no words of its own.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Please try again."
+          }
+        }
+      }
+    },
+    "signup.failure.tooManyAttempts": {
+      "comment": "Error when the server stopped sign-up after too many attempts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please try again later."
+          }
+        }
+      }
+    },
+    "signup.failure.tooManyCodesRequested": {
+      "comment": "Error when too many verification codes were requested.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many codes were requested. Please start again later."
+          }
+        }
+      }
+    },
+    "signup.failure.tooManyWrongCodes": {
+      "comment": "Error when the verification code was entered wrongly too many times.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many incorrect codes. Please start again."
+          }
+        }
+      }
+    },
+    "signup.form.continue": {
+      "comment": "Primary button of the sign-up form that has both an email and a phone field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "signup.form.continueDisabledHintA11y": {
+      "comment": "VoiceOver hint on Continue while it is off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill in the required fields"
+          }
+        }
+      }
+    },
+    "signup.form.field.optional": {
+      "comment": "Label over an optional field. %@ is the field name, such as Phone number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Optional)"
+          }
+        }
+      }
+    },
+    "signup.form.field.optionalA11y": {
+      "comment": "VoiceOver label of an optional field. %@ is the field name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, optional"
+          }
+        }
+      }
+    },
+    "signup.form.field.required": {
+      "comment": "Label over a required field. %@ is the field name, such as Email.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@*"
+          }
+        }
+      }
+    },
+    "signup.form.field.requiredA11y": {
+      "comment": "VoiceOver label of a required field. %@ is the field name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, required"
+          }
+        }
+      }
+    },
+    "signup.form.field.verifiedA11y": {
+      "comment": "VoiceOver label of a field whose value was already verified. %@ is the field name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, verified"
+          }
+        }
+      }
+    },
+    "signup.form.verified.and": {
+      "comment": "VoiceOver, between two items of the list of what is verified. Keep the spaces around it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and "
+          }
+        }
+      }
+    },
+    "signup.form.verified.email": {
+      "comment": "VoiceOver, in the list of what is verified.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your email address"
+          }
+        }
+      }
+    },
+    "signup.form.verified.phone": {
+      "comment": "VoiceOver, in the list of what is verified.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your phone number"
+          }
+        }
+      }
+    },
+    "signup.form.verified.spoken": {
+      "comment": "VoiceOver, read when the form comes back. %@ is the list, such as 'your email address and your phone number'.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified: %@."
+          }
+        }
+      }
+    },
+    "signup.navigationTitle": {
+      "comment": "Title in the navigation bar over every sign-up screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign up"
+          }
+        }
+      }
+    },
+    "signup.passkey.benefit.devices.detail": {
+      "comment": "Line under the second reason.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your passkey syncs across devices that use the same account."
+          }
+        }
+      }
+    },
+    "signup.passkey.benefit.devices.title": {
+      "comment": "Second reason to create a passkey (a short title).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works on your devices"
+          }
+        }
+      }
+    },
+    "signup.passkey.benefit.noPassword.detail": {
+      "comment": "Line under the first reason. %@ is how the device confirms it is the user, for example 'Face ID, Touch ID or your passcode'.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@ to log in."
+          }
+        }
+      }
+    },
+    "signup.passkey.benefit.noPassword.title": {
+      "comment": "First reason to create a passkey (a short title).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No password to remember"
+          }
+        }
+      }
+    },
+    "signup.passkey.benefit.phishing.detail": {
+      "comment": "Line under the third reason.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passkeys protect you from fake sites."
+          }
+        }
+      }
+    },
+    "signup.passkey.benefit.phishing.title": {
+      "comment": "Third reason to create a passkey (a short title).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resistant to phishing"
+          }
+        }
+      }
+    },
+    "signup.passkey.create": {
+      "comment": "Primary button on the passkey screen; opens the system sheet that creates a passkey.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a passkey"
+          }
+        }
+      }
+    },
+    "signup.passkey.createHintA11y": {
+      "comment": "VoiceOver hint of the Create a passkey button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates your account with a passkey"
+          }
+        }
+      }
+    },
+    "signup.passkey.deviceUnlock.mac": {
+      "comment": "How a Mac confirms it is the user. Used in the sentence 'Use … to log in.'",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID or your Mac's password"
+          }
+        }
+      }
+    },
+    "signup.passkey.deviceUnlock.other": {
+      "comment": "How an iPhone or iPad confirms it is the user. Used in the sentence 'Use … to log in.'",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID, Touch ID or your passcode"
+          }
+        }
+      }
+    },
+    "signup.passkey.deviceUnlock.vision": {
+      "comment": "How an Apple Vision Pro confirms it is the user. Used in the sentence 'Use … to log in.'",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optic ID"
+          }
+        }
+      }
+    },
+    "signup.passkey.skip": {
+      "comment": "Text button on the passkey screen; creates the account without a passkey.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without a passkey"
+          }
+        }
+      }
+    },
+    "signup.passkey.skipHintA11y": {
+      "comment": "VoiceOver hint of Continue without a passkey.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates your account without a passkey"
+          }
+        }
+      }
+    },
+    "signup.passkey.subtitle": {
+      "comment": "Under the passkey screen title. %@ is the email address or phone number the account is for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %@"
+          }
+        }
+      }
+    },
+    "signup.passkey.title": {
+      "comment": "Title of the screen that offers to create a passkey.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a passkey"
+          }
+        }
+      }
+    },
+    "signup.passkey.tryAgain": {
+      "comment": "The passkey button after a passkey was not created.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "signup.password.allRulesMetA11y": {
+      "comment": "Announced once by VoiceOver when the typed password meets every rule.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All requirements met"
+          }
+        }
+      }
+    },
+    "signup.password.createAccount": {
+      "comment": "Primary button on the password screen; creates the account.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create account"
+          }
+        }
+      }
+    },
+    "signup.password.field.optional": {
+      "comment": "Label over the password field when a password is optional.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password (Optional)"
+          }
+        }
+      }
+    },
+    "signup.password.field.optionalA11y": {
+      "comment": "VoiceOver label of the password field when a password is optional.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password, optional"
+          }
+        }
+      }
+    },
+    "signup.password.field.prompt": {
+      "comment": "Placeholder inside the empty password field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your password"
+          }
+        }
+      }
+    },
+    "signup.password.field.required": {
+      "comment": "Label over the password field when a password is required. The star marks it required.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password*"
+          }
+        }
+      }
+    },
+    "signup.password.field.requiredA11y": {
+      "comment": "VoiceOver label of the password field when a password is required.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password, required"
+          }
+        }
+      }
+    },
+    "signup.password.rules.heading": {
+      "comment": "Heading over the list of rules the password must meet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your password must contain"
+          }
+        }
+      }
+    },
+    "signup.password.rules.lowercase": {
+      "comment": "A password rule, as an item in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lowercase letter"
+          }
+        }
+      }
+    },
+    "signup.password.rules.metA11y": {
+      "comment": "VoiceOver value of a password rule the password meets (read after the rule).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "met"
+          }
+        }
+      }
+    },
+    "signup.password.rules.minLength": {
+      "comment": "A password rule: its minimum length. %lld is the number of characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "At least %lld character"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "At least %lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "signup.password.rules.notMetA11y": {
+      "comment": "VoiceOver value of a password rule the password does not meet yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not met"
+          }
+        }
+      }
+    },
+    "signup.password.rules.number": {
+      "comment": "A password rule, as an item in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A number"
+          }
+        }
+      }
+    },
+    "signup.password.rules.special": {
+      "comment": "A password rule, as an item in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A special character"
+          }
+        }
+      }
+    },
+    "signup.password.rules.uppercase": {
+      "comment": "A password rule, as an item in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An uppercase letter"
+          }
+        }
+      }
+    },
+    "signup.password.skip": {
+      "comment": "Text button on the password screen when the password is optional; creates the account without one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without password"
+          }
+        }
+      }
+    },
+    "signup.password.skipHintA11y": {
+      "comment": "VoiceOver hint of Continue without password.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates your account without a password"
+          }
+        }
+      }
+    },
+    "signup.password.subtitle": {
+      "comment": "Under the password screen title. %@ is the email address or phone number the account is for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %@"
+          }
+        }
+      }
+    },
+    "signup.password.title": {
+      "comment": "Title of the screen where the user chooses a password.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a password"
+          }
+        }
+      }
+    },
+    "signup.unavailable.goBack": {
+      "comment": "Button on the sign-up unavailable screen; returns to the previous screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back"
+          }
+        }
+      }
+    },
+    "signup.unavailable.message": {
+      "comment": "Text of the screen shown when the app cannot create accounts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app can't create accounts right now."
+          }
+        }
+      }
+    },
+    "signup.unavailable.title": {
+      "comment": "Title of the screen shown when the app cannot create accounts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-up isn't available"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

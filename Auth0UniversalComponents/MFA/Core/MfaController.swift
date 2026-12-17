@@ -84,6 +84,9 @@ final class MfaController: ObservableObject {
         republish()
     }
 
+    /// The language changed: what was worded when it was made (the rows of the list) is worded again.
+    func wordsDidChange() { republish() }
+
     /// The standard screen for a factor's model, if the factor has one.
     func standardView(for step: MfaFactorStep) -> AnyView? {
         registry.factor(for: step.factor)?.standardView(for: step.model, messages: messages)

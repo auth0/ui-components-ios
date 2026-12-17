@@ -15,6 +15,7 @@ struct LoginEmailForm: View {
     let onContinue: (String) -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var errors = LoginFieldErrors()
     @FocusState private var isFocused: Bool
 
@@ -23,7 +24,7 @@ struct LoginEmailForm: View {
             LoginEmailField(email: $email, error: errors.shown(server: serverError), isFocused: $isFocused,
                             onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton("Continue", isLoading: isLoading,
+            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading,
                                isEnabled: !email.isEmpty && errors.validation == nil && !ignoresInput, action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)
         }
@@ -37,7 +38,7 @@ struct LoginEmailForm: View {
         // Return on the keyboard bypasses the button's guards.
         guard !isLoading, !ignoresInput, errors.validation == nil else { return }
         guard EmailValidator.isValid(email) else {
-            errors.validation = "Please enter a valid email address."
+            errors.validation = strings("login.validation.email")
             return
         }
         onContinue(email.trimmingCharacters(in: .whitespacesAndNewlines))

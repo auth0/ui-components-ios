@@ -322,7 +322,8 @@ final class LoginFlowCoordinator: ObservableObject {
 
     func fail(_ error: Error, returningTo step: LoginStep?) {
         retryStep = step
-        let message = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+        let message = (error as? LocalizedError)?.errorDescription
+            ?? Auth0Strings.current("login.error.somethingWentWrong")
         self.step = .failed(message: message)
     }
 

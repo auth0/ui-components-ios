@@ -24,7 +24,7 @@ struct LoginFieldErrors: Equatable {
     /// Without an error it is only what was typed, as it would read on its own.
     static func accessibilityValue(text: String, error: String?) -> String {
         guard let error else { return text }
-        let invalid = "invalid, \(error)"
+        let invalid = Auth0Strings.current("login.a11y.invalid", error)
         return text.isEmpty ? invalid : "\(text), \(invalid)"
     }
 }

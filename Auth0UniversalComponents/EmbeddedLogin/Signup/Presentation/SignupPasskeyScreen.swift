@@ -22,6 +22,7 @@ struct SignupPasskeyScreen: View {
     let onContinueWithoutPasskey: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     /// The last tap was "Continue without a passkey", so it, not the passkey, answers the request in flight.
     @State private var isSkipping = false
     /// A passkey wasn't created: the button reads **Try again** from then on, also while the next try runs (the
@@ -43,7 +44,8 @@ struct SignupPasskeyScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: "Create a passkey", subtitle: "For \(account)", subtitleLineLimit: nil)
+            LoginScreenHeader(title: strings("signup.passkey.title"),
+                              subtitle: strings("signup.passkey.subtitle", account), subtitleLineLimit: nil)
 
             // The header leaves the same space under itself as on every other screen of the flow.
             SignupPasskeyBenefits(benefits: benefits)
@@ -54,15 +56,16 @@ struct SignupPasskeyScreen: View {
                 }
                 if offersPasskey {
                     // The passkey symbol before the title, as FIDO recommends for an action that creates one.
-                    LoginPrimaryButton(hasFailed ? "Try again" : "Create a passkey", icon: LoginPasskeyButton.icon,
+                    LoginPrimaryButton(hasFailed ? strings("signup.passkey.tryAgain") : strings("signup.passkey.create"),
+                                       icon: LoginPasskeyButton.icon,
                                        isLoading: isLoading && !isSkipping, isEnabled: !isLoading) {
                         isSkipping = false
                         onCreatePasskey()
                     }
-                    .accessibilityHint("Creates your account with a passkey")
+                    .accessibilityHint(strings("signup.passkey.createHintA11y"))
                 }
                 if canSkip {
-                    LoginTextActionButton("Continue without a passkey", hint: "Creates your account without a passkey",
+                    LoginTextActionButton(strings("signup.passkey.skip"), hint: strings("signup.passkey.skipHintA11y"),
                                           isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
                         isSkipping = true
                         onContinueWithoutPasskey()

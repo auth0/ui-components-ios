@@ -8,6 +8,7 @@ public struct MfaTotpChallengeScreen: View {
     let messages: MfaMessages
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var code = ""
     /// Hides a rejection once the user retypes; the next rejection shows again.
     @State private var isRejectionHidden = false
@@ -31,6 +32,8 @@ public struct MfaTotpChallengeScreen: View {
 
     /// The screen.
     public var body: some View {
+        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
+        let _ = strings
         VStack(alignment: .leading, spacing: 0) {
             MfaCodeHeader(title: copy.title, subtitle: copy.subtitle)
 

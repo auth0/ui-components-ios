@@ -4,6 +4,7 @@ import SwiftUI
 /// enrolled.
 public struct LoginAdditionalStepUnavailableScreen: View {
     let onSignInAgain: () -> Void
+    @Environment(\.auth0Strings) private var strings
 
     public init(onSignInAgain: @escaping () -> Void) {
         self.onSignInAgain = onSignInAgain
@@ -11,11 +12,10 @@ public struct LoginAdditionalStepUnavailableScreen: View {
 
     public var body: some View {
         StatusLayout(
-            title: "Verification method not available.",
-            message: "Your account doesn't have a verification method this app can use. "
-                + "Contact your administrator for help."
+            title: strings("login.unavailable.title"),
+            message: strings("login.unavailable.message")
         ) {
-            LoginPrimaryButton("Sign in again", action: onSignInAgain)
+            LoginPrimaryButton(strings("login.unavailable.signInAgain"), action: onSignInAgain)
         }
     }
 }

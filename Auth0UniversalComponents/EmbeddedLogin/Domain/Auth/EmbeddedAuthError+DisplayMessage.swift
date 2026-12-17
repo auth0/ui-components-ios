@@ -11,25 +11,23 @@ extension EmbeddedAuthError {
         if let cause { return cause.localizedDescription }
         switch reason {
         case .tooManyWrongOtpAttempts, .tooManyResendAttempts, .tooManyAttempts, .tooManyLogins:
-            return "Too many attempts. Please try again later."
+            return Auth0Strings.current("login.error.tooManyAttempts")
         case .tooManyAuthenticators:
-            return "You've reached the limit of verification methods for this account. "
-                + "Please sign in with one you already have."
+            return Auth0Strings.current("login.error.tooManyAuthenticators")
         case .ipBlocked:
-            return "Sign-in is temporarily blocked. Please try again later."
+            return Auth0Strings.current("login.error.ipBlocked")
         case .passwordLeaked:
-            return "For your security, this password can't be used because it appeared in a data breach. "
-                + "Please reset your password and try again."
+            return Auth0Strings.current("login.error.passwordLeaked")
         case .accessDenied:
             // What an Action set with api.access.deny or api.validation.error, as written (never logged). `nil`
             // when it set none: the caller then shows its own sentence.
             return customErrorMessage
         case .consentRequired:
-            return "This sign-in needs consent that can't be given in the app."
+            return Auth0Strings.current("login.error.consentRequired")
         case .noActiveSession, .sessionExpired:
-            return "Your sign-in timed out. Please try again."
+            return Auth0Strings.current("login.error.sessionExpired")
         case .noNextSteps:
-            return "We couldn't continue signing you in with this account. Please try again or use another method."
+            return Auth0Strings.current("login.error.noNextSteps")
         case .insufficientAuthorization, .noEligibleFactors, .challengeExpired, .authorizationRejected:
             return nil
         default:

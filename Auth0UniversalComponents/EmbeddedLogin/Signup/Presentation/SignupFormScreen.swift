@@ -22,6 +22,7 @@ struct SignupFormScreen: View {
 
     @Environment(\.auth0Theme) private var theme
     @Environment(\.embeddedEntry) private var entry
+    @Environment(\.auth0Strings) private var strings
     @State private var email: String
     @State private var number: String
     @State private var country: Country?
@@ -61,9 +62,9 @@ struct SignupFormScreen: View {
             }
 
             // Off while a request runs, but not dimmed while it is showing progress.
-            LoginPrimaryButton("Continue", isLoading: isLoading, isEnabled: draft.canContinue && !isLoading,
-                               action: submit)
-                .accessibilityHint(draft.canContinue ? "" : SignupFormDraft.continueDisabledHint)
+            LoginPrimaryButton(strings("signup.form.continue"), isLoading: isLoading,
+                               isEnabled: draft.canContinue && !isLoading, action: submit)
+                .accessibilityHint(draft.canContinue ? "" : strings("signup.form.continueDisabledHintA11y"))
                 .padding(.top, theme.spacing.xl)
         }
         .announcing(announcement)

@@ -28,6 +28,7 @@ struct SignupPasswordScreen: View {
     let onContinueWithoutPassword: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var password = ""
     @State private var errors = LoginFieldErrors()
     /// The last tap was "Continue without password", so it, not Create account, answers the request in flight.
@@ -53,13 +54,16 @@ struct SignupPasswordScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: "Create a password", subtitle: "For \(account)", subtitleLineLimit: nil)
+            LoginScreenHeader(title: strings("signup.password.title"),
+                              subtitle: strings("signup.password.subtitle", account), subtitleLineLimit: nil)
 
             LoginPasswordField(password: $password, error: errors.shown(server: errorMessage), isEnabled: true,
                                isFocused: $isFocused, onSubmit: createAccount,
-                               label: rules.isRequired ? "Password*" : "Password (Optional)",
-                               accessibilityLabel: rules.isRequired ? "Password, required" : "Password, optional",
-                               prompt: "Your password", purpose: .new, ignoresInput: isLoading)
+                               label: rules.isRequired ? strings("signup.password.field.required")
+                                   : strings("signup.password.field.optional"),
+                               accessibilityLabel: rules.isRequired ? strings("signup.password.field.requiredA11y")
+                                   : strings("signup.password.field.optionalA11y"),
+                               prompt: strings("signup.password.field.prompt"), purpose: .new, ignoresInput: isLoading)
 
             if !rules.rules.isEmpty {
                 SignupPasswordRulesView(rules: rules, password: password)
@@ -72,13 +76,13 @@ struct SignupPasswordScreen: View {
             }
 
             // Off while a request runs, but not dimmed while it is the one showing progress.
-            LoginPrimaryButton("Create account", isLoading: isLoading && !isSkipping,
+            LoginPrimaryButton(strings("signup.password.createAccount"), isLoading: isLoading && !isSkipping,
                                isEnabled: isSatisfied && !isLoading, action: createAccount)
                 .padding(.top, accountErrorMessage == nil ? theme.spacing.lg : theme.spacing.md)
 
             if !rules.isRequired {
-                LoginTextActionButton("Continue without password",
-                                      hint: "Creates your account without a password",
+                LoginTextActionButton(strings("signup.password.skip"),
+                                      hint: strings("signup.password.skipHintA11y"),
                                       isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
                     isSkipping = true
                     onContinueWithoutPassword()
@@ -96,7 +100,9 @@ struct SignupPasswordScreen: View {
         .onChangeCompat(of: discardsPassword) { if $0 && !password.isEmpty { isDiscarding = true; password = "" } }
         .onChangeCompat(of: isLoading) { if !$0 { isSkipping = false } }
         // Once, when the last rule is met, instead of a word on every keystroke.
-        .onChangeCompat(of: isSatisfied) { if $0 && !rules.rules.isEmpty { announce("All requirements met") } }
+        .onChangeCompat(of: isSatisfied) {
+            if $0 && !rules.rules.isEmpty { announce(strings("signup.password.allRulesMetA11y")) }
+        }
         .announcing(errors.shown(server: errorMessage))
         .announcing(accountErrorMessage)
     }

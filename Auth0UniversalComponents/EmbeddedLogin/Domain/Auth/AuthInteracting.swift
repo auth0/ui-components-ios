@@ -100,49 +100,46 @@ enum AuthFailure: Error, Equatable {
     func message(for channel: LoginChannel) -> String {
         switch self {
         case .tooManyAttempts:
-            return "Too many attempts. Please try again later."
+            return Auth0Strings.current("login.error.tooManyAttempts")
         case .codeExpired:
-            return "Your code has expired. Resend another code and try again."
+            return Auth0Strings.current("login.error.codeExpired")
         case .codeNoLongerValid:
-            return "This code is no longer valid. Please request a new one."
+            return Auth0Strings.current("login.error.codeNoLongerValid")
         case .passwordNotAvailable:
-            return "A password isn't available for this account. Please use a code instead."
+            return Auth0Strings.current("login.error.passwordNotAvailable")
         case .invalidPassword:
-            return "Incorrect \(channel.typedThing) or password. Please try again."
+            switch channel {
+            case .email: return Auth0Strings.current("login.error.invalidPassword.email")
+            case .phone: return Auth0Strings.current("login.error.invalidPassword.phone")
+            case .password: return Auth0Strings.current("login.error.invalidPassword.username")
+            }
         case .invalidCode:
             // A username has no code to check.
-            return channel == .password ? Self.somethingWentWrong
-                : "Invalid Code. Please double check the code sent to your \(channel == .email ? "email" : "phone")."
+            switch channel {
+            case .password: return Auth0Strings.current("login.error.somethingWentWrong")
+            case .email: return Auth0Strings.current("login.error.invalidCode.email")
+            case .phone: return Auth0Strings.current("login.error.invalidCode.phone")
+            }
         case .passkeyFailed:
-            return "We couldn't log you in with your passkey. Try again or log in another way."
+            return Auth0Strings.current("login.error.passkeyFailed")
         case .passkeyUnavailable:
-            return "Passkey sign-in isn't available right now. Please log in another way."
+            return Auth0Strings.current("login.error.passkeyUnavailable")
         case .passkeyConnectionLost:
-            return "Check your connection and try again."
+            return Auth0Strings.current("login.error.connectionLost")
         case .codeNotSent:
-            let destination = channel == .email ? "email address" : "phone number"
-            return channel == .password ? Self.somethingWentWrong
-                : "We couldn't send your code. Please confirm the \(destination) is correct and try again."
+            switch channel {
+            case .password: return Auth0Strings.current("login.error.somethingWentWrong")
+            case .email: return Auth0Strings.current("login.error.codeNotSent.email")
+            case .phone: return Auth0Strings.current("login.error.codeNotSent.phone")
+            }
         }
     }
 
-    private static let somethingWentWrong = "Something went wrong. Please try again."
-}
-
-private extension LoginChannel {
-    /// What the user typed on the way's first screen, as a sentence names it.
-    var typedThing: String {
-        switch self {
-        case .email: return "email"
-        case .phone: return "phone number"
-        case .password: return "username"
-        }
-    }
 }
 
 /// Sign-in succeeded but the app couldn't take the credentials (its handler threw).
 struct CredentialsNotSavedError: LocalizedError, Equatable {
-    var errorDescription: String? { "We couldn't save your sign-in on this device. Please try again." }
+    var errorDescription: String? { Auth0Strings.current("login.error.credentialsNotSaved") }
 }
 
 /// Main-actor isolated: implementations keep per-flow loop state.

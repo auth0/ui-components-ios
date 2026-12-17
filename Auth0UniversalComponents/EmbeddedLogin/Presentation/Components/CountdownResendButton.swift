@@ -22,11 +22,13 @@ struct CountdownResendButton: View {
     let onResend: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
-    static let defaultTitle = "Resend Code"
+    static var defaultTitle: String { Auth0Strings.current("login.resend.button") }
 
     init(remaining: Int, isBusy: Bool = false, title: String = defaultTitle,
-         cooldownTitle: @escaping (Int) -> String = { "Resend in \($0) sec…" }, look: Look = .filled,
+         cooldownTitle: @escaping (Int) -> String = { Auth0Strings.current.plural("login.resend.cooldown", count: $0) },
+         look: Look = .filled,
          onResend: @escaping () -> Void) {
         self.remaining = remaining
         self.isBusy = isBusy
@@ -55,13 +57,14 @@ struct CountdownResendButton: View {
     private var button: some View {
         Button(remaining > 0 ? cooldownTitle(remaining) : title, action: onResend)
             .disabled(isOff)
-            .accessibilityLabel(remaining > 0 ? "\(title), available in \(remaining) seconds" : title)
+            .accessibilityLabel(remaining > 0 ? strings("login.a11y.resendAvailableIn", title, remaining) : title)
     }
 }
 
 /// `LoginPrimaryButton`'s look, except that disabled fades only the fill: the label stays `text.onPrimary`.
 private struct FactorFilledButtonStyle: ButtonStyle {
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {

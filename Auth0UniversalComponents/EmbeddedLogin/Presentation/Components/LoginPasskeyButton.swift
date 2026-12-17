@@ -14,7 +14,7 @@ struct LoginPasskeyButton: View {
     let isEnabled: Bool
     let action: () -> Void
 
-    static let title = "Continue with Passkey"
+    static var title: String { Auth0Strings.current("login.passkey.continue") }
 
     /// The design's passkey symbol (`ic_passkey`), in the button's text colour. Also before "Create a passkey".
     static var icon: Image {

@@ -21,8 +21,9 @@ struct CodeEntryForm<Actions: View>: View {
 
     @Environment(\.auth0Theme) private var theme
 
-    init(code: Binding<String>, digitCount: Int = 6, fieldLabel: String = "One-Time Passcode",
-         verifyTitle: String = "Verify", isVerifying: Bool, isLocked: Bool = false, error: String?,
+    init(code: Binding<String>, digitCount: Int = 6, fieldLabel: String = Auth0Strings.current("login.code.fieldLabel"),
+         verifyTitle: String = Auth0Strings.current("common.verify"), isVerifying: Bool, isLocked: Bool = false,
+         error: String?,
          canVerify: Bool = true,
          onVerify: @escaping (String) -> Void, @ViewBuilder actions: @escaping () -> Actions) {
         self._code = code

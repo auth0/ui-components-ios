@@ -9,9 +9,13 @@ struct MfaHostView: View {
     let configuration: MfaConfiguration
 
     @Environment(\.scenePhase) private var scenePhase
+    /// Read so a change of language rebuilds the screens this host builds with the words of the new one.
+    @Environment(\.auth0Strings) private var strings
 
     var body: some View {
         content
+            // The factor list's rows were worded when the list was made: make it again in the new language.
+            .onChangeCompat(of: strings) { _ in controller.wordsDidChange() }
             .onChangeCompat(of: scenePhase) { phase in
                 if phase == .active {
                     controller.appBecameActive()

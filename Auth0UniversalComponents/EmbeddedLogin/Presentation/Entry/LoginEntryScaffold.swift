@@ -20,8 +20,11 @@ struct LoginEntryScaffold: View {
 
     @Environment(\.auth0Theme) private var theme
     @Environment(\.embeddedEntry) private var entry
+    @Environment(\.auth0Strings) private var strings
 
     var body: some View {
+        // Read so the entry words, looked up as they are asked for, are asked for again when the language changes.
+        let _ = strings
         entry.layout.make(parts)
             .embeddedScreenChrome(theme: theme, scrolls: true)
     }

@@ -17,24 +17,24 @@ extension SignupIdentifierKind {
     /// The title of this kind's code screen, so the user knows which of two codes it asks for.
     var codeTitle: String {
         switch self {
-        case .email: return "Verify your email"
-        case .phone: return "Verify your phone number"
+        case .email: return Auth0Strings.current("signup.code.title.email")
+        case .phone: return Auth0Strings.current("signup.code.title.phone")
         }
     }
 
     /// The label of the code field, in the same words.
     var codeFieldLabel: String {
         switch self {
-        case .email: return "Email verification code"
-        case .phone: return "Phone verification code"
+        case .email: return Auth0Strings.current("signup.code.fieldLabel.email")
+        case .phone: return Auth0Strings.current("signup.code.fieldLabel.phone")
         }
     }
 
     /// The toast on the next identifier's screen once this kind's code is accepted.
     var verifiedToast: String {
         switch self {
-        case .email: return "Email verified"
-        case .phone: return "Phone number verified"
+        case .email: return Auth0Strings.current("signup.code.verifiedToast.email")
+        case .phone: return Auth0Strings.current("signup.code.verifiedToast.phone")
         }
     }
 }
@@ -63,8 +63,9 @@ extension SignupCodeStep {
     /// Under the title: where the code went. An email shows what was typed; a phone, the number as the server masked
     /// it, and a call says so.
     var subtitle: String {
-        let prefix = delivery == .voice ? "Called" : "Sent to"
-        return "\(prefix) \(challenge.sentTo ?? identifier.value)"
+        let destination = challenge.sentTo ?? identifier.value
+        return delivery == .voice ? Auth0Strings.current("signup.code.subtitle.called", destination)
+            : Auth0Strings.current("signup.code.subtitle.sentTo", destination)
     }
 }
 
@@ -76,8 +77,16 @@ extension SignupStep {
         switch self {
         case let .failed(message, _): return message
         case let .collectForm(form):
-            let verified = form.fields.filter(\.isLocked).map { "your \($0.kind.fullNoun)" }
-            var spoken = verified.isEmpty ? [] : ["Verified: \(verified.joined(separator: " and "))."]
+            let verified = form.fields.filter(\.isLocked).map { field -> String in
+                switch field.kind {
+                case .email: return Auth0Strings.current("signup.form.verified.email")
+                case .phone: return Auth0Strings.current("signup.form.verified.phone")
+                }
+            }
+            var spoken = verified.isEmpty ? [] : [
+                Auth0Strings.current("signup.form.verified.spoken",
+                                     verified.joined(separator: Auth0Strings.current("signup.form.verified.and")))
+            ]
             spoken += form.fields.compactMap { $0.error?.message(for: $0.kind) }
             return spoken.isEmpty ? nil : spoken.joined(separator: " ")
         default: return nil

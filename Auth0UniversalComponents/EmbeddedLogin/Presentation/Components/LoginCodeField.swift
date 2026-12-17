@@ -10,6 +10,7 @@ public struct LoginCodeField: View {
     let isEnabled: Bool
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @FocusState private var focusedField: Int?
 
     public init(code: Binding<String>, digitCount: Int = 6, isError: Bool = false, isEnabled: Bool = true) {
@@ -50,7 +51,7 @@ public struct LoginCodeField: View {
         )
         .frame(maxWidth: .infinity)
         .frame(height: theme.sizes.size3xlDimen)
-        .accessibilityLabel("Digit \(index + 1) of \(digitCount)")
+        .accessibilityLabel(strings("login.a11y.digit", index + 1, digitCount))
         .accessibilityValue(digit(at: index))
         .background(isError ? theme.colors.background.errorSubtle : theme.colors.background.layerTop, in: shape)
         .overlay(shape.strokeBorder(isError ? theme.colors.errorBorder : theme.colors.border.shadow,
@@ -68,7 +69,7 @@ public struct LoginCodeField: View {
 
     /// What VoiceOver reads as the box's value: its digit, or "Empty".
     private func digit(at index: Int) -> String {
-        guard index < code.count else { return "Empty" }
+        guard index < code.count else { return strings("login.a11y.digitEmpty") }
         return String(code[code.index(code.startIndex, offsetBy: index)])
     }
 

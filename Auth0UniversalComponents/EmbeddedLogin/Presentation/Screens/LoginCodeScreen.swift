@@ -53,10 +53,10 @@ public struct LoginCodeScreen: View {
     ///   - onUsePassword: Called when the user chooses a password instead. `nil` hides the way to a password.
     ///   - usePasswordTitle: The words of the button for a password.
     ///   - usePasswordIcon: The icon on the button for a password. `nil` shows none.
-    public init(title: String = "Enter the 6-digit code",
+    public init(title: String = Auth0Strings.current("login.code.title"),
                 subtitle: String? = nil,
                 subtitleLineLimit: Int? = 1,
-                fieldLabel: String = "One-Time Passcode",
+                fieldLabel: String = Auth0Strings.current("login.code.fieldLabel"),
                 digitCount: Int = 6,
                 isLoading: Bool = false,
                 errorMessage: String? = nil,
@@ -66,7 +66,7 @@ public struct LoginCodeScreen: View {
                 onResend: (() -> Void)? = nil,
                 resendTitle: String? = nil,
                 onUsePassword: (() -> Void)? = nil,
-                usePasswordTitle: String = "Continue with a password",
+                usePasswordTitle: String = Auth0Strings.current("login.continueWithPassword"),
                 usePasswordIcon: Image? = nil) {
         self.title = title
         self.subtitle = subtitle

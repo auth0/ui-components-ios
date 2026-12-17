@@ -7,9 +7,10 @@ public struct LoginErrorScreen: View {
     let title: String
     let retryTitle: String
     let onRetry: () -> Void
+    @Environment(\.auth0Strings) private var strings
 
-    public init(message: String = "", title: String = "Sign in couldn't be completed.",
-                retryTitle: String = "Try again", onRetry: @escaping () -> Void) {
+    public init(message: String = "", title: String = Auth0Strings.current("login.errorScreen.title"),
+                retryTitle: String = Auth0Strings.current("common.tryAgain"), onRetry: @escaping () -> Void) {
         self.message = message
         self.title = title
         self.retryTitle = retryTitle
@@ -20,7 +21,7 @@ public struct LoginErrorScreen: View {
         StatusLayout(
             title: title,
             message: message.isEmpty
-                ? "We are unable to process your request. Please try again in a few minutes."
+                ? strings("login.errorScreen.message")
                 : message,
             scrolls: true
         ) {

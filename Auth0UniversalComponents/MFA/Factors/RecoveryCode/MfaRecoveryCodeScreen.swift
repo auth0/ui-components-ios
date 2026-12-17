@@ -7,6 +7,7 @@ public struct MfaRecoveryCodeScreen: View {
     let messages: MfaMessages
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var code = ""
     /// What was last sent for checking: a rejection shows only while the field still holds it.
     @State private var submitted = ""
@@ -41,6 +42,8 @@ public struct MfaRecoveryCodeScreen: View {
 
     /// The screen.
     public var body: some View {
+        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
+        let _ = strings
         VStack(alignment: .leading, spacing: 0) {
             if let newCode = model.newCode {
                 save(newCode)

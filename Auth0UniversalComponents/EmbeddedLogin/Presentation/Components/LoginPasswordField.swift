@@ -29,12 +29,13 @@ struct LoginPasswordField: View {
     var ignoresInput = false
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var isRevealed = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginFieldLabel(label ?? "Password")
+            LoginFieldLabel(label ?? strings("login.field.password"))
                 .accessibilityHidden(accessibilityLabel != nil)
             LoginInputField(isInvalid: error != nil) {
                 entry
@@ -43,7 +44,7 @@ struct LoginPasswordField: View {
                     .onSubmit(onSubmit)
                     .disabled(!isEnabled)
                     .allowsHitTesting(!ignoresInput)
-                    .accessibilityLabel(accessibilityLabel ?? "Password")
+                    .accessibilityLabel(accessibilityLabel ?? strings("login.field.password"))
             } trailing: {
                 Button { isRevealed.toggle() } label: {
                     Image(systemName: isRevealed ? "eye.slash" : "eye")
@@ -53,7 +54,8 @@ struct LoginPasswordField: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!isEnabled || ignoresInput)
-                .accessibilityLabel(isRevealed ? "Hide password" : "Show password")
+                .accessibilityLabel(isRevealed ? strings("login.a11y.hidePassword")
+                                                : strings("login.a11y.showPassword"))
             }
             // The other kind of field is a different view: put the cursor back where the user was typing.
             .onChangeCompat(of: isRevealed) { _ in isFocused.wrappedValue = true }

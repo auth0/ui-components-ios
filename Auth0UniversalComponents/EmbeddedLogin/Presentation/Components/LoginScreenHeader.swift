@@ -12,6 +12,7 @@ public struct LoginScreenHeader: View {
     let editColor: Color?
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     /// - Parameter editColor: The colour of "Edit". The default is the bold text colour.
     public init(title: String, subtitle: String? = nil, subtitleLineLimit: Int? = 1, isEditEnabled: Bool = true,
@@ -55,7 +56,7 @@ public struct LoginScreenHeader: View {
     /// the subtitle, then Edit as its own button, as before.
     private func editableSubtitle(_ subtitle: String, onEdit: @escaping () -> Void) -> some View {
         let color = (editColor ?? theme.colors.text.bold).opacity(isEditEnabled ? 1 : 0.4)
-        var edit = AttributedString("Edit")
+        var edit = AttributedString(strings("common.edit"))
         if isEditEnabled { edit.link = Self.editURL }
         // A link takes the tint, not the foreground colour, so the Text gets both.
         let editText = Text(edit).font(theme.typography.title.font).foregroundColor(color)
@@ -73,7 +74,7 @@ public struct LoginScreenHeader: View {
             .accessibilityRepresentation {
                 VStack(alignment: .leading) {
                     Text(verbatim: subtitle)
-                    Button("Edit", action: onEdit)
+                    Button(strings("common.edit"), action: onEdit)
                         .disabled(!isEditEnabled)
                 }
             }

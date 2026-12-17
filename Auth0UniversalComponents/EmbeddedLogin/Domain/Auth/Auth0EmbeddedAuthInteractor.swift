@@ -13,7 +13,7 @@ enum Auth0EmbeddedAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .discoveryConnectionMissing: return "No connection is configured to start sign-in with."
+        case .discoveryConnectionMissing: return Auth0Strings.current("login.error.noConnection")
         case let .requestFailed(message): return message
         }
     }

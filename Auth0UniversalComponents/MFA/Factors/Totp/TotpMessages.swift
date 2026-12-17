@@ -1,33 +1,30 @@
 import Foundation
 
-private func text(_ key: StaticString, _ defaultValue: String.LocalizationValue) -> String {
-    String(localized: key, defaultValue: defaultValue, bundle: ResourceBundle.default)
-}
-
 /// The authenticator app factor's copy. Reach it through `MfaMessages.totpChallenge`. It names no app, because a
 /// customer may ship its own authenticator.
+///
+/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
 public struct TotpChallengeMessages: MfaFactorMessages {
     /// How the factor looks in the factor list.
-    public var row = MfaHeaderMessage(
-        title: text("mfa.authenticatorList.factors.totp.title", "Authenticator app"),
-        description: text("mfa.authenticatorList.factors.totp.description",
-                          "Enter a code from your authenticator app."))
+    public var row = MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.totp.title",
+                                      descriptionKey: "mfa.authenticatorList.factors.totp.description")
     /// The first line of text.
-    public var title = text("mfa.totpChallenge.title", "Enter the 6-digit code")
+    @Auth0Word("mfa.totpChallenge.title") public var title: String
     /// The line under the title.
-    public var subtitle = text("mfa.totpChallenge.subtitle", "From your authenticator app")
+    @Auth0Word("mfa.totpChallenge.subtitle") public var subtitle: String
     /// The label above the code boxes.
-    public var fieldLabel = text("mfa.totpChallenge.fieldLabel", "One-Time Passcode")
+    @Auth0Word("mfa.totpChallenge.fieldLabel") public var fieldLabel: String
     /// The button that checks the code.
-    public var verify = text("mfa.totpChallenge.verify", "Continue")
+    @Auth0Word("mfa.totpChallenge.verify") public var verify: String
     /// Under the boxes when the code was wrong.
-    public var invalidCode = text("mfa.totpChallenge.invalidCode",
-                                  "Invalid Code. Please double check the code in your authenticator app.")
+    @Auth0Word("mfa.totpChallenge.invalidCode") public var invalidCode: String
     /// Under the boxes when the connection dropped while the code was being checked.
-    public var noConnection = text("mfa.totpChallenge.noConnection",
-                                   "No connection. Check your connection and try again.")
+    @Auth0Word("mfa.totpChallenge.noConnection") public var noConnection: String
     /// The link that goes back to the factor list.
-    public var verifyAnotherWay = text("mfa.totpChallenge.verifyAnotherWay", "Verify another way")
+    @Auth0Word("mfa.totpChallenge.verifyAnotherWay") public var verifyAnotherWay: String
+
+    /// Creates the default words.
+    public init() {}
 
     /// Identifies these words inside ``MfaMessages``.
     public static let key = "totpChallenge"

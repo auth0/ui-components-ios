@@ -6,7 +6,7 @@ struct LoginMethodDivider: View {
 
     @Environment(\.auth0Theme) private var theme
 
-    init(_ text: String = "OR") {
+    init(_ text: String = Auth0Strings.current("login.divider.or")) {
         self.text = text
     }
 

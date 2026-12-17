@@ -52,28 +52,55 @@ public struct EmbeddedEntryMessages: Equatable, Sendable {
     /// The login's title when the tenant doesn't offer sign-up. `nil` keeps the way's own ("Enter your email to get
     /// started").
     public var loginTitle: String?
+    // POC: a word the app didn't set is looked up when it is read, not when this value is made, so a language change
+    // after the app built its `EmbeddedEntryMessages` still reaches it.
+    private var loginOrSignUpTitleOverride: String?
+    private var signUpTitleOverride: String?
+    private var signUpPromptOverride: String?
+    private var signUpActionOverride: String?
+    private var logInPromptOverride: String?
+    private var logInActionOverride: String?
+
     /// The login's title when the tenant offers sign-up as well.
-    public var loginOrSignUpTitle: String
-    public var signUpTitle: String
-    public var signUpPrompt: String
-    public var signUpAction: String
-    public var logInPrompt: String
-    public var logInAction: String
+    public var loginOrSignUpTitle: String {
+        get { loginOrSignUpTitleOverride ?? Auth0Strings.current("login.entry.loginOrSignUp.title") }
+        set { loginOrSignUpTitleOverride = newValue }
+    }
+    public var signUpTitle: String {
+        get { signUpTitleOverride ?? Auth0Strings.current("login.entry.signUp.title") }
+        set { signUpTitleOverride = newValue }
+    }
+    public var signUpPrompt: String {
+        get { signUpPromptOverride ?? Auth0Strings.current("login.entry.signUp.prompt") }
+        set { signUpPromptOverride = newValue }
+    }
+    public var signUpAction: String {
+        get { signUpActionOverride ?? Auth0Strings.current("login.entry.signUp.action") }
+        set { signUpActionOverride = newValue }
+    }
+    public var logInPrompt: String {
+        get { logInPromptOverride ?? Auth0Strings.current("login.entry.logIn.prompt") }
+        set { logInPromptOverride = newValue }
+    }
+    public var logInAction: String {
+        get { logInActionOverride ?? Auth0Strings.current("login.entry.logIn.action") }
+        set { logInActionOverride = newValue }
+    }
 
     public init(loginTitle: String? = nil,
-                loginOrSignUpTitle: String = "Log in or sign up",
-                signUpTitle: String = "Create your account",
-                signUpPrompt: String = "Don’t have an account?",
-                signUpAction: String = "Sign up",
-                logInPrompt: String = "Already have an account?",
-                logInAction: String = "Log in") {
+                loginOrSignUpTitle: String? = nil,
+                signUpTitle: String? = nil,
+                signUpPrompt: String? = nil,
+                signUpAction: String? = nil,
+                logInPrompt: String? = nil,
+                logInAction: String? = nil) {
         self.loginTitle = loginTitle
-        self.loginOrSignUpTitle = loginOrSignUpTitle
-        self.signUpTitle = signUpTitle
-        self.signUpPrompt = signUpPrompt
-        self.signUpAction = signUpAction
-        self.logInPrompt = logInPrompt
-        self.logInAction = logInAction
+        self.loginOrSignUpTitleOverride = loginOrSignUpTitle
+        self.signUpTitleOverride = signUpTitle
+        self.signUpPromptOverride = signUpPrompt
+        self.signUpActionOverride = signUpAction
+        self.logInPromptOverride = logInPrompt
+        self.logInActionOverride = logInAction
     }
 }
 

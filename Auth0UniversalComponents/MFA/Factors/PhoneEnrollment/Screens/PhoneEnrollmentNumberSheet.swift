@@ -7,6 +7,7 @@ struct PhoneEnrollmentNumberSheet: View {
     let messages: MfaMessages
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @State private var country: MfaCountry?
     @State private var number: String
     @State private var errors = MfaFieldErrors()
@@ -32,6 +33,8 @@ struct PhoneEnrollmentNumberSheet: View {
     }
 
     var body: some View {
+        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
+        let _ = strings
         Auth0BottomSheet(title: Text(copy.title), subtitle: Text(copy.subtitle), closeLabel: Text(copy.close),
                          onClose: { model.switchFactor() }, content: {
             MfaPhoneField(country: $country, number: $number, error: errors.shown(server: serverError),

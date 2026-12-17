@@ -141,27 +141,27 @@ extension LoginChannel {
     /// The screen's title when this way is asked for.
     var title: String {
         switch self {
-        case .email: return "Enter your email to get started"
-        case .phone: return "Enter your phone number to get started"
-        case .password: return "Enter your username to get started"
+        case .email: return Auth0Strings.current("login.entry.email.title")
+        case .phone: return Auth0Strings.current("login.entry.phone.title")
+        case .password: return Auth0Strings.current("login.entry.username.title")
         }
     }
 
     /// The button that opens this way's screen.
     var continueTitle: String {
         switch self {
-        case .email: return "Continue with Email"
-        case .phone: return "Continue with Phone"
-        case .password: return "Continue with Username"
+        case .email: return Auth0Strings.current("login.entry.email.continueWith")
+        case .phone: return Auth0Strings.current("login.entry.phone.continueWith")
+        case .password: return Auth0Strings.current("login.entry.username.continueWith")
         }
     }
 
     /// The label over this way's field, and over the row that shows what was typed in it on the screens after.
     var fieldLabel: String {
         switch self {
-        case .email: return "Email"
-        case .phone: return "Phone number"
-        case .password: return "Username"
+        case .email: return Auth0Strings.current("login.field.email")
+        case .phone: return Auth0Strings.current("login.field.phone")
+        case .password: return Auth0Strings.current("login.field.username")
         }
     }
 
@@ -169,16 +169,16 @@ extension LoginChannel {
     /// `continueIcon`: the envelope or the phone.
     var sendCodeTitle: String {
         switch self {
-        case .email: return "Email me a code"
-        case .phone: return "Text me a code"
-        case .password: return "Send me a code"
+        case .email: return Auth0Strings.current("login.sendCode.email")
+        case .phone: return Auth0Strings.current("login.sendCode.phone")
+        case .password: return Auth0Strings.current("login.sendCode.username")
         }
     }
 
     /// The same, for a number whose code goes by call: the button says what will happen.
     func sendCodeTitle(by method: CodeDelivery?) -> String {
         switch method {
-        case .voice?: return self == .phone ? "Call me with a code" : sendCodeTitle
+        case .voice?: return self == .phone ? Auth0Strings.current("login.sendCode.voice") : sendCodeTitle
         case .text?, .email?, nil: return sendCodeTitle
         }
     }

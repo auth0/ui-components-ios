@@ -7,9 +7,11 @@ public struct LoginNavigationBar: View {
     let onBack: (() -> Void)?
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     /// - Parameter title: `nil` leaves the bar with only its back arrow.
-    public init(title: String? = "Log in", isBackEnabled: Bool = true, onBack: (() -> Void)? = nil) {
+    public init(title: String? = Auth0Strings.current("login.navigation.title"), isBackEnabled: Bool = true,
+                onBack: (() -> Void)? = nil) {
         self.title = title
         self.isBackEnabled = isBackEnabled
         self.onBack = onBack
@@ -34,7 +36,7 @@ public struct LoginNavigationBar: View {
                     .buttonStyle(.plain)
                     .disabled(!isBackEnabled)
                     .opacity(isBackEnabled ? 1 : 0.4)
-                    .accessibilityLabel("Back")
+                    .accessibilityLabel(strings("common.back"))
                     Spacer()
                 }
             }
