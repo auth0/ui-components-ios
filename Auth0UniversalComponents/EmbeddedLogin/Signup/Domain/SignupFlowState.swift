@@ -18,6 +18,9 @@ enum SignupStep: Equatable {
     /// Every identifier is verified and the connection offers a passkey, with no password or after an optional one was
     /// left out: the last step before the account.
     case createPasskey(SignupPasskeyStep)
+    /// The account exists, and the tenant asks for more before it signs the user in (a second factor to set up). What
+    /// runs it draws its own screens.
+    case additionalStep
     case authenticated
     /// The connection offers no sign-up this flow can finish.
     case unavailable
@@ -30,6 +33,17 @@ extension SignupStep {
     var endsSignup: Bool {
         switch self {
         case .authenticated, .failed(_, canRetry: false): return true
+        default: return false
+        }
+    }
+}
+
+extension SignupStep {
+    /// The screens that can show why the account was refused and send it again: the password and the passkey screens.
+    /// On any other, the identifiers are already verified, and nothing the user can change there helps.
+    var canRetryCredentials: Bool {
+        switch self {
+        case .collectPassword, .createPasskey: return true
         default: return false
         }
     }

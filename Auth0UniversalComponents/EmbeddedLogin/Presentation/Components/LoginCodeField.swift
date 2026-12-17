@@ -10,6 +10,7 @@ public struct LoginCodeField: View {
     let isEnabled: Bool
 
     @Environment(\.auth0Theme) private var theme
+    private var border = SheetFieldBorderStyle()
     @FocusState private var focusedField: Int?
 
     public init(code: Binding<String>, digitCount: Int = 6, isError: Bool = false, isEnabled: Bool = true) {
@@ -53,11 +54,13 @@ public struct LoginCodeField: View {
         .accessibilityLabel("Digit \(index + 1) of \(digitCount)")
         .accessibilityValue(digit(at: index))
         .background(isError ? theme.colors.background.errorSubtle : theme.colors.background.layerTop, in: shape)
-        .overlay(shape.strokeBorder(isError ? theme.colors.errorBorder : theme.colors.border.shadow,
+        .overlay(shape.strokeBorder(border.outline(isError: isError, error: theme.colors.errorBorder,
+                                                      standard: theme.colors.border.shadow),
                                        lineWidth: theme.sizes.borderWidth))
         .overlay {
             if isFocused && !isError {
-                shape.strokeBorder(theme.colors.border.subtle, lineWidth: theme.sizes.focusRingWidth)
+                shape.strokeBorder(border.focusRing(standard: theme.colors.border.subtle),
+                                   lineWidth: theme.sizes.focusRingWidth)
             }
         }
         .softRing(isError && isFocused, cornerRadius: theme.radius.medium, color: theme.colors.errorRing,

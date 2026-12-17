@@ -38,9 +38,11 @@ struct SignupRenderingHostView: View {
     /// `passkeyAuthorizer` is the system passkey sheet, or `nil` when the app hasn't set up passkeys.
     init(interactor: @autoclosure @escaping () -> any SignupInteracting,
          passkeyAuthorizer: @autoclosure @escaping () -> PasskeyAuthorizing? = nil,
+         additionalStep: AdditionalStepProviding? = nil,
          backToLogin: (() -> Void)? = nil) {
         _coordinator = StateObject(wrappedValue: SignupFlowCoordinator(interactor: interactor(),
-                                                                       passkeyAuthorizer: passkeyAuthorizer()))
+                                                                       passkeyAuthorizer: passkeyAuthorizer(),
+                                                                       additionalStep: additionalStep))
         self.backToLogin = backToLogin
     }
 
@@ -67,6 +69,7 @@ struct SignupRenderingHostView: View {
         }
         .onDisappear {
             coordinator.cancelPasskey()
+            coordinator.cancelAdditionalStep()
             requests.cancelAll()
             announcement?.cancel()
         }
@@ -78,6 +81,7 @@ struct SignupRenderingHostView: View {
     // MARK: Screens
 
     @ViewBuilder
+    // swiftlint:disable:next cyclomatic_complexity
     private func screen(for step: SignupStep) -> some View {
         switch step {
         case .loading:
@@ -103,9 +107,13 @@ struct SignupRenderingHostView: View {
                             onEdit: handleBack, onResend: { send(.resend) }, resendTitle: code.delivery.resendTitle)
 
         case let .collectPassword(passwordStep):
+            let failure = coordinator.inputError
+            let message = failure?.message(for: passwordStep.account.kind)
             SignupPasswordScreen(rules: passwordStep.rules, account: passwordStep.account.value,
                                  isLoading: coordinator.isSubmitting,
-                                 errorMessage: coordinator.inputError?.message(for: passwordStep.account.kind),
+                                 errorMessage: failure?.isAboutThePassword == true ? message : nil,
+                                 accountErrorMessage: failure?.isAboutThePassword == false ? message : nil,
+                                 discardsPassword: failure?.discardsTypedPassword == true,
                                  onCreateAccount: { send(.submitPassword($0)) },
                                  onContinueWithoutPassword: { send(.continueWithoutPassword) })
 
@@ -115,6 +123,9 @@ struct SignupRenderingHostView: View {
                                 errorMessage: coordinator.inputError?.message(for: passkeyStep.account.kind),
                                 onCreatePasskey: { send(.createPasskey) },
                                 onContinueWithoutPasskey: { send(.continueWithoutPasskey) })
+
+        case .additionalStep:
+            if let view = coordinator.additionalStep?.view { view } else { LoginLoadingScreen() }
 
         case .authenticated:
             LoginSuccessScreen()
@@ -258,6 +269,7 @@ extension SignupStep {
         case .collectPassword: return "password"
         case .createPasskey: return "passkey"
         case .chooseDelivery: return "delivery"
+        case .additionalStep: return "additionalStep"
         case .authenticated: return "authenticated"
         case .unavailable: return "unavailable"
         case .failed: return "failed"
@@ -279,7 +291,7 @@ extension SignupStep {
         case .chooseDelivery: return 2
         case .collectCode: return 3
         case .collectPassword, .createPasskey: return 4
-        case .authenticated, .unavailable, .failed: return 5
+        case .additionalStep, .authenticated, .unavailable, .failed: return 5
         }
     }
 }

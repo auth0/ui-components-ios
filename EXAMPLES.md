@@ -121,14 +121,14 @@ The `MyAccountAuthMethodsView` component allows users to:
   - Email
   - SMS
   - Recovery codes
-  - Passkeys (FIDO2/WebAuthn) - Requires iOS 16.6+, macOS 13.5+, visionOS 1.0+
+  - Passkeys (FIDO2/WebAuthn) - Requires iOS 17.0+, macOS 14.0+, visionOS 1.0+
 - **Enroll in new authentication methods** - Add additional authentication factors
 - **Delete authentication methods** - Remove enrolled authenticators
 - **Manage recovery codes** - Generate and manage backup codes for account recovery
 
 ## Embedded Login
 
-> **Note:** Embedded Login is in beta and requires **Auth0.swift `4.0.0-beta.3` or later 4.x**, the first release with the Embedded Authorization APIs for signing in with a password and for the multi-factor steps (Guardian push, phone, email and authenticator app codes, and recovery codes). Your tenant must have Embedded Login enabled, with Email OTP, SMS OTP, a username and password, or any of them on the connection you pass in.
+> **Note:** Embedded Login is in beta and requires **Auth0.swift `4.0.0-beta.6`** (the version this SDK pins exactly; it needs iOS 17 / macOS 14), a release with the Embedded Authorization APIs for signing in with a password and for the multi-factor steps (Guardian push, phone, email and authenticator app codes, and recovery codes). Your tenant must have Embedded Login enabled, with Email OTP, SMS OTP, a username and password, or any of them on the connection you pass in.
 
 ### Display the Embedded Login View
 
@@ -266,7 +266,8 @@ When the connection also collects a password, the sign-up asks for one after the
 
 - The rules are hints: the server decides. A password that meets every one can still be turned down (it can enforce rules it doesn't list), and then the screen says "This password isn't allowed. Choose a different one." and keeps what was typed so it can be changed.
 - When the password is optional, the field reads "Password (Optional)" and **Continue without password** creates the account without one. If the server then says the account needs one after all, the screen becomes required.
-- A password that appears in a data breach ends the sign-up: the user starts again with another password.
+- A password that appears in a data breach stays on the screen when the server keeps the sign-up open (the usual case): the field is emptied, so the same password can't be sent again, and the screen says "This password appeared in a data breach and can't be used. Choose a different one." Only when the server ends the sign-up over it does the user start again with another password.
+- A pre-registration Action that refuses the account with `api.validation.error` keeps the user on the password screen too, with the Action's message above **Create account** (see [An Auth0 Action's Message](#an-auth0-actions-message)). The field keeps what was typed and isn't marked as wrong, since the Action may have refused something else. An Action that denies the sign-up with `api.access.deny` ends it, with its message and **Start over**.
 - If the connection is lost while the account is created, **Try again** sends the same password again, without typing it. The SDK keeps it in memory only while that request is pending, and stores and logs nothing.
 - **Back** returns to the form (or the first screen) with the verified identifiers read-only; Continue with nothing changed comes back to the password screen without sending anything.
 - The password screen opens with "Email verified" (or "Phone number verified") for the code just verified. Creating the account, or continuing without a password, then says "Account created" through `onAccountCreated`.
@@ -290,9 +291,32 @@ EmbeddedSignupView(connection: "Username-Password-Authentication", passkey: .off
 - **Closing the sheet, or a sheet that can't run** (most often error 1004: the app isn't associated with the domain), shows "We couldn't create your passkey. Try again or continue without one." above the button, which then reads **Try again**. DEBUG builds print the setup to check.
 - **A passkey the server doesn't take** shows the same, and **Try again** creates a new passkey for the server's new challenge. When the server offers none, or the connection is lost while the passkey is sent (the server may already have used the challenge), the screen says "We couldn't create your passkey. Please continue without one." and only **Continue without a passkey** stays.
 - Only the tapped action spins while the sheet is up and while the passkey is sent.
+- **An Action that refuses the account** (`api.validation.error`) keeps the passkey screen, with its message above the button. **Try again** creates a new passkey for the offer that came with the refusal; when it came with none, only **Continue without a passkey** stays.
 - A passkey that wasn't accepted stays in the user's keychain: apps can't delete one. The SDK stores nothing.
 
-Without `passkey: .offered` (the default is `.hidden`), sign-up works as before: the server may still offer a passkey (there's no capability to stop it), and the SDK leaves it out, so the account is created without one. A connection that *requires* a passkey then shows "Sign-up isn't available". Passkey sign-up needs iOS 16.6, macOS 13.5 or visionOS 1; on an older OS the offer is left out.
+Without `passkey: .offered` (the default is `.hidden`), sign-up works as before: the server may still offer a passkey (there's no capability to stop it), and the SDK leaves it out, so the account is created without one. A connection that *requires* a passkey then shows "Sign-up isn't available".
+
+### Set Up a Text-Message Code at the End of Sign-Up
+
+When the tenant's policy asks a new user for a second step, sign-up sets one up in place instead of ending. There is nothing to turn on: the server decides, and a tenant that doesn't ask is not affected. This works in `EmbeddedSignupView` and in `EmbeddedLoginView`, for an account created from its "Sign up" link:
+
+```swift
+EmbeddedSignupView(connection: "Username-Password-Authentication") { credentials in
+    try credentialsManager.store(credentials: credentials)
+}
+```
+
+To change the words or the screens, pass an `MfaConfiguration` as `mfa:`.
+
+After the account is created, the user sees a screen listing the way to set up (a text message). Choosing it opens a bottom sheet that asks for the phone number, then another that takes the 6-digit code texted to it, with Resend. If the tenant also asks the user to save a recovery code, that follows on a tall sheet over the same list, with the code, its copy button and "I have saved this recovery code" (the words are the recovery code screen's, `messages.recoveryCodeChallenge`). The credentials reach `onAuthenticated` only after the last step, once, and `onAccountCreated` is called right after.
+
+- Closing the phone number or code sheet (the close button or dragging it down) goes back to the list; it can't be closed while a request is on its way. A wrong code stays on the sheet. A number the server refuses, too many messages, and a lost connection are shown on the sheet and can be retried.
+- The recovery code sheet can't be closed at all: the code is shown once, so it stays until it is saved. **Continue** stays off until "I have saved this recovery code" is ticked. If the connection drops before the code arrives, the sheet says so and **Try again** asks for it again; if it drops while confirming, the code stays on screen and **Continue** can be tapped again.
+- A session the server ended, or too many wrong codes, ends the sign-up with the MFA error screen and "Start over" (see `.onMfaError`).
+- A tenant that asks for something this version doesn't set up (a factor other than a text-message code) ends the sign-up on "Sign-up couldn't be completed", saying the account was created but sign-in wasn't finished and to sign in. The account exists by then, so signing up again with the same email or number can't work. Your `.onMfaError` handler is told `MfaError.noEligibleFactors`: return `.handled` to route the user yourself (for example to Universal Login), and the SDK adds no screen; return `.notHandled`, or set no handler, and the screen above shows.
+- The words are `messages.phoneEnrollment` (the number sheet and the code sheet) and `messages.authenticatorList.headers.enroll` (the list's heading). The sign-in's own multi-factor steps never set anything up.
+- **Known limitation: a set-up left half-way can't be finished at the next sign-in.** If the user leaves after the account is created (Cancel on the list, a dropped connection, or the app is closed), the account exists but the second step is not set up. At the next sign-in the step the sign-in runs has no set-up screens, so it can't finish the set-up: the sign-in ends as `MfaError.noEligibleFactors` (the "Verification method not available." screen) unless your `.onMfaError` handler takes over. Signing up again with the same email or number no longer works either, since the account exists. Giving the sign-in's step the set-up screens is a possible follow-up.
+- Needs Auth0.swift 4.0.0-beta.6, which requires iOS 17 and macOS 14.
 
 ### Say "Account created" on Your Next Screen
 
@@ -402,16 +426,23 @@ When the tenant offers a passkey, the first screen then lists **Continue with Pa
 
 Without `passkey: .offered` (the default is `.hidden`), there's no button, and the login doesn't tell the server it can use a passkey.
 
-The button shows only when all of these are true, so check them if it doesn't appear. Set up 3 to 6 before you pass `.offered`: without them every passkey fails with error 1004, so the button would fail on every tap.
+The button shows only when all of these are true, so check them if it doesn't appear. Set up 2 to 5 before you pass `.offered`: without them every passkey fails with error 1004, so the button would fail on every tap.
 
 1. **You passed `passkey: .offered`.**
-2. **The OS supports passkey sign-in:** iOS 16.6, macOS 13.5 or visionOS 1. Before that, the login doesn't advertise passkeys.
-3. **The tenant has a custom domain**, and your app uses it as the `Domain` in `Auth0.plist`. Passkeys belong to a domain (the relying party), and the server never offers one on `*.auth0.com`.
-4. **Passkeys are on** for the database connection, with the tenant's passkey policy set.
-5. **The Auth0 application** has your app's Team ID and bundle ID in **Settings → Advanced Settings → Device Settings**, and the **Passkey** grant type. Auth0 then serves `https://<custom domain>/.well-known/apple-app-site-association` listing `<TeamID>.<BundleID>` under `webcredentials` (the IDs are matched exactly, case included).
-6. **Your app's Associated Domains** entitlement has `webcredentials:<custom domain>`. In Debug builds, add `?mode=developer` so the device reads the file straight from your domain instead of Apple's cache (it needs Developer Mode on the device); leave it out of Release builds.
+2. **The tenant has a custom domain**, and your app uses it as the `Domain` in `Auth0.plist`. Passkeys belong to a domain (the relying party), and the server never offers one on `*.auth0.com`.
+3. **Passkeys are on** for the database connection, with the tenant's passkey policy set.
+4. **The Auth0 application** has your app's Team ID and bundle ID in **Settings → Advanced Settings → Device Settings**, and the **Passkey** grant type. Auth0 then serves `https://<custom domain>/.well-known/apple-app-site-association` listing `<TeamID>.<BundleID>` under `webcredentials` (the IDs are matched exactly, case included).
+5. **Your app's Associated Domains** entitlement has `webcredentials:<custom domain>`. In Debug builds, add `?mode=developer` so the device reads the file straight from your domain instead of Apple's cache (it needs Developer Mode on the device); leave it out of Release builds.
 
-If the sheet fails with `ASAuthorizationError` 1004, the app isn't associated with the domain: one of 3, 5 or 6 is missing. DEBUG builds print a hint to the console, naming the setup to check and never the challenge or the passkey. Test on a real device signed into iCloud with Keychain on. The SDK stores nothing: the passkey stays in the user's keychain, and the credentials go to `onAuthenticated`.
+If the sheet fails with `ASAuthorizationError` 1004, the app isn't associated with the domain: one of 2, 4 or 5 is missing. DEBUG builds print a hint to the console, naming the setup to check and never the challenge or the passkey. Test on a real device signed into iCloud with Keychain on. The SDK stores nothing: the passkey stays in the user's keychain, and the credentials go to `onAuthenticated`.
+
+### An Auth0 Action's Message
+
+An Auth0 Action can refuse a sign-up or a sign-in with a message for the user, set with `api.access.deny` or `api.validation.error`. The screens show that message as written, as plain text, in place of the SDK's own sentence; when the Action set none, the SDK's sentence is shown. The SDK never logs it, and your app shouldn't either: it is text written by your tenant and can say anything.
+
+- **At sign-up** (a pre-user-registration Action), `api.validation.error` keeps the sign-up open: the message shows above the button on the password or passkey screen, and the user can change what they entered and try again. `api.access.deny` ends the sign-up with the message and **Start over**.
+- **At sign-in** (a post-login Action), both end the sign-in, with the message on its error screen.
+- **During multi-factor authentication**, the message reaches the error screen, and `.onMfaError` as `MfaError.unexpected(message)`. Show it if you route the user yourself, and log the case, not its text.
 
 ### Multi-Factor Authentication
 
@@ -658,6 +689,7 @@ if credentialsManager.canRenew() {
 - **Other failures go full screen:** network or server errors. **Try again** returns to the step that failed.
 - **While a request is in flight,** Back and **Edit** are disabled and repeated submits are ignored. This stops a sign-in from finishing after the screen has been dismissed. During MFA, Back cancels it at once, and an approval already on its way is discarded.
 - **Email and phone entry keep what was typed** when the user comes back to them: Back or **Edit** from code entry, Back from push, **Try again**, or **Sign in again**. A phone number comes back with its country.
+- **An Auth0 Action's message is shown as written.** See [An Auth0 Action's Message](#an-auth0-actions-message).
 - **Push checks right away** when the app returns to the foreground, so approving on the same phone signs in without waiting for the next check.
 - **The top bar has a back arrow and a title** ("Log in", or "Sign up"), on every screen. From the entry screen it leaves the flow with the environment's `dismiss`, so it pops the screen from a `NavigationStack` and closes a sheet or full-screen cover. From sign-up opened from the login, it goes back to the login. Later screens go back a step.
 

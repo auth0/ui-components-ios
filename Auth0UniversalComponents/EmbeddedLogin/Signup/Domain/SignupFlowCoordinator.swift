@@ -6,6 +6,7 @@ import Foundation
 /// than one identifier is in `SignupFlowCoordinator+Form.swift`, the password at the end in `+Password.swift`, and the
 /// passkey that can replace it in `+Passkey.swift`.
 @MainActor
+// swiftlint:disable:next type_body_length
 final class SignupFlowCoordinator: ObservableObject {
 
     /// Set here and by the extensions (the form, the password), nowhere else. Once the sign-up has ended (the account
@@ -38,6 +39,11 @@ final class SignupFlowCoordinator: ObservableObject {
     let interactor: SignupInteracting
     /// The system passkey sheet; `nil` when the app hasn't set up passkeys. Read by `+Passkey`.
     let passkeyAuthorizer: PasskeyAuthorizing?
+    /// Runs what the tenant asks for after the account is created; `nil` ends the sign-up there. Read by
+    /// `+AdditionalStep`.
+    let additionalStepProvider: AdditionalStepProviding?
+    /// Runs while `step == .additionalStep`. Kept after it ends until the request it had in flight is over.
+    @Published var additionalStep: AdditionalStepSession?
     /// Where "Try again" returns to; `nil` opens the sign-up again.
     private var retryStep: SignupStep?
     /// The SDK allows one request at a time, and `.start` runs again whenever the screen reappears.
@@ -78,9 +84,11 @@ final class SignupFlowCoordinator: ObservableObject {
     var lastVerified: SignupIdentifierKind?
     var hasSeveralIdentifiers: Bool { roles.all.count > 1 }
 
-    init(interactor: SignupInteracting, passkeyAuthorizer: PasskeyAuthorizing? = nil) {
+    init(interactor: SignupInteracting, passkeyAuthorizer: PasskeyAuthorizing? = nil,
+         additionalStep: AdditionalStepProviding? = nil) {
         self.interactor = interactor
         self.passkeyAuthorizer = passkeyAuthorizer
+        self.additionalStepProvider = additionalStep
     }
 
     func send(_ event: SignupEvent) async {
@@ -118,6 +126,16 @@ final class SignupFlowCoordinator: ObservableObject {
         case let .collectPassword(passwordStep):
             returnFromLastStep(.collectPassword(passwordStep), account: passwordStep.account)
             return .movedBack
+        case .additionalStep:
+            // The account exists: there is nothing to go back to. The step is told it was left, and ends the
+            // sign-up when it reports the cancel. One that is over, or storing an approved sign-in, is left alone.
+            guard let additionalStep, !additionalStep.isFinished else {
+                self.additionalStep?.cancel()
+                wipe()
+                return .exitFlow
+            }
+            additionalStep.cancel()
+            return .ignored
         case let .createPasskey(passkeyStep):
             if let password = passkeyStep.afterPassword {
                 // Back to the optional password it followed, as it was left.
@@ -159,6 +177,7 @@ final class SignupFlowCoordinator: ObservableObject {
         isOpening = true
         hasStarted = true
         defer { isOpening = false }
+        await endAdditionalStep()
         inputError = nil
         wipe()
         roles = SignupRoles(required: [])
@@ -280,20 +299,23 @@ final class SignupFlowCoordinator: ObservableObject {
     // MARK: Requests
 
     /// Runs one request for the screen the user is on. A failure they can fix stays on that screen; one that ends the
-    /// sign-up, or any other, goes full screen.
-    func request(_ work: (SignupStep) async throws -> SignupStep) async {
+    /// sign-up, or any other, goes full screen. "Try again" runs the request again for the screen it failed on
+    /// (`origin`), which is no longer the one showing: that is the screen the work is given, and the one a lost
+    /// connection returns to.
+    func request(for origin: SignupStep? = nil, _ work: (SignupStep) async throws -> SignupStep) async {
         guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         inputError = nil
         let screen = step
+        let source = origin ?? screen
         do {
-            step = try await work(screen)
+            step = try await work(source)
         } catch where error is CancellationError || Task.isCancelled {
             // The screen is gone (a cancelled request can also arrive as a transport error): nothing is left to show.
             // But a code the server accepted, or an account being created, isn't undone: "Try again" goes on from
             // there, as after a lost connection.
-            if planPending || accountPending { fail(CancellationError(), returningTo: screen) }
+            if planPending || accountPending { fail(CancellationError(), returningTo: source) }
         } catch let failure as SignupFailure {
             let kind = enteredKind
             // With another identifier verified, starting the sign-up over would lose it: only "Start over" helps.
@@ -302,8 +324,10 @@ final class SignupFlowCoordinator: ObservableObject {
                 // The screen stays: its buttons send a new code.
                 step = .collectCode(code.expired())
                 inputError = failure
-            } else if failure.endsSignup {
-                // A screen that can send a new code was handled above: here only "Start over" is left.
+            } else if failure.endsSignup || (failure.isRejectedByAction && !screen.canRetryCredentials) {
+                // A screen that can send a new code was handled above: here only "Start over" is left. So is it when
+                // an Action refuses the account after the last code, with no password or passkey screen to go back to:
+                // the code is spent, and typing it again can only fail.
                 let message = failure == .codeExpired
                     ? SignupFailure.codeExpiredMessage(recovering: false) : failure.message(for: kind)
                 step = .failed(message: message, canRetry: false)
@@ -314,7 +338,7 @@ final class SignupFlowCoordinator: ObservableObject {
             // The code was used and the sign-in closed: only a new one helps.
             step = .failed(message: error.errorDescription ?? Self.somethingWentWrong, canRetry: false)
         } catch {
-            fail(error, returningTo: screen)
+            fail(error, returningTo: source)
         }
     }
 
@@ -326,9 +350,7 @@ final class SignupFlowCoordinator: ObservableObject {
     private func retry() async {
         guard !isSubmitting, case .failed(_, true) = step else { return }
         if accountPending {
-            retryStep = nil
-            step = .loading
-            await request { _ in try await self.createAccountAgain() }
+            await retryAccount()
         } else if planPending {
             retryStep = nil
             step = .loading
@@ -343,4 +365,18 @@ final class SignupFlowCoordinator: ObservableObject {
     }
 
     static let somethingWentWrong = "Something went wrong. Please try again."
+    /// After the additional step ends without a sign-in: the account exists, so signing up again with the same
+    /// identifier can't work.
+    static let accountCreatedNotSignedIn = "Your account was created, but sign in wasn't finished. Sign in to continue."
+}
+
+private extension SignupFlowCoordinator {
+    /// The account request again, for the screen it was sent from: a refusal is answered there, and a second lost
+    /// connection returns to it too, not to the loading screen the retry shows meanwhile.
+    func retryAccount() async {
+        let origin = retryStep
+        retryStep = nil
+        step = .loading
+        await request(for: origin) { screen in try await self.createAccountAgain(from: screen) }
+    }
 }

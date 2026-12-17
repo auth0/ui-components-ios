@@ -56,7 +56,7 @@ struct LoginCopyField: View {
         SecretPasteboard.copy(value)
         withAnimation(.easeOut(duration: 0.15)) { isCopiedShown = true }
         // The bubble is for the eyes: VoiceOver is told instead.
-        if #available(iOS 17, macOS 14, *) { AccessibilityNotification.Announcement(copiedTitle).post() }
+        AccessibilityNotification.Announcement(copiedTitle).post()
         hideTask?.cancel()
         hideTask = Task {
             try? await Task.sleep(for: .seconds(1.5))

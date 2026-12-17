@@ -40,17 +40,20 @@ extension SignupFlowCoordinator {
         }
     }
 
-    /// Create account, with what was typed, or "Continue without password" (`nil`). A rejected password, or one the
-    /// account turns out to need, comes back to the password screen with the server's word; any other failure goes on
-    /// as for every request.
+    /// Create account, with what was typed, or "Continue without password" (`nil`). A rejected password (also one in a
+    /// breach), one the account turns out to need, or an Action's refusal comes back to the password screen with the
+    /// server's word; any other failure goes on as for every request.
     func submitPassword(_ password: String?, from screen: SignupStep) async throws -> SignupStep {
         guard case let .collectPassword(current) = screen else { return screen }
         return try await submitPassword(password, to: current)
     }
 
-    /// "Try again" after a lost connection while the account was being created: the same request again, with the same
-    /// password, which is kept only for this.
-    func createAccountAgain() async throws -> SignupStep {
+    /// "Try again" after a lost connection while the account was being created, from the screen it was sent from: the
+    /// same request again. The passkey screen sent none (`continueWithoutPasskey`), even when a password step exists
+    /// (it was left with "Continue without password"), and its refusal shows there. Any other sends the same password,
+    /// kept only for this, or none.
+    func createAccountAgain(from screen: SignupStep) async throws -> SignupStep {
+        if case .createPasskey = screen { return try await continueWithoutPasskey(from: screen) }
         guard let passwordStep else { return try await createAccount() }
         return try await submitPassword(pendingPassword, to: passwordStep, resending: true)
     }
@@ -93,15 +96,34 @@ extension SignupFlowCoordinator {
         pendingPassword = password
         do {
             try await interactor.confirm(password: password)
-        } catch let failure as SignupFailure where !failure.endsSignup {
-            // The server answered, and wants a different password: nothing is pending any more.
-            accountPending = false
-            pendingPassword = nil
+        } catch let refusal as SignupRefusal {
+            // The server answered and keeps the sign-up open: its menu is the one to answer from now on, so a passkey
+            // offered next ("Continue without password") is the one it holds.
+            lastMenu = refusal.menu
+            forgetPendingAccount()
+            throw refusal.failure
+        } catch let failure as SignupFailure {
+            // The server answered, and ended the sign-up: nothing is sent again.
+            forgetPendingAccount()
             throw failure
+        } catch let error as CredentialsNotSavedError {
+            forgetPendingAccount()
+            throw error
+        } catch let more as SignupAdditionalStepRequired {
+            // The account exists. What is left is the tenant's to ask, not this flow's: a lost connection from here on
+            // is that step's, and the password is never needed again.
+            forgetPendingAccount()
+            return startAdditionalStep(more.context)
         }
+        forgetPendingAccount()
+        return .authenticated
+    }
+
+    /// The server answered the account request: nothing is pending any more, and nothing of the password is kept. Only
+    /// a request that got no answer (a lost connection) keeps it, for "Try again".
+    private func forgetPendingAccount() {
         accountPending = false
         pendingPassword = nil
-        return .authenticated
     }
 
     // MARK: Private
@@ -141,8 +163,10 @@ extension SignupFlowCoordinator {
             passwordStep = required
             inputError = .passwordRequired
             return .collectPassword(required)
-        } catch SignupFailure.invalidPassword {
-            inputError = .invalidPassword
+        } catch let failure as SignupFailure where failure.keepsThePasswordScreen {
+            // The server answered and keeps the sign-up open: its word, on the password screen. Also after "Try
+            // again", which comes from the loading screen.
+            inputError = failure
             return .collectPassword(current)
         }
     }

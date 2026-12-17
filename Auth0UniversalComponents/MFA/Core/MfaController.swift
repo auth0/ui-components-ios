@@ -10,6 +10,9 @@ final class MfaController: ObservableObject {
 
     let registry: MfaFactorRegistry
     private var state = MfaFlowState()
+    /// The last list of things to set up that was shown. A sheet that follows one (the recovery code after a phone)
+    /// rises over it again, so the screen behind doesn't change between the steps.
+    private var lastEnrollmentList: AuthenticatorListModel?
     private let initialOffers: [MfaFactorOffer]
     private let committer: MfaCommitter
     private let messages: MfaMessages
@@ -153,8 +156,7 @@ final class MfaController: ObservableObject {
         case .inFactor:
             guard let offer = state.current else { return .loading(LoadingModel(cancel: cancel)) }
             if let model = sessions[state.token]?.model {
-                return .factor(MfaFactorStep(factor: offer.factor, model: model, round: state.round,
-                                             sessionToken: state.token))
+                return .factor(factorStep(offer, model: model, state: state, cancel: cancel))
             }
             // The factor is still preparing. With somewhere else to go the list stays, with progress on the row.
             return state.canSwitch ? list(for: state, pending: offer.id, cancel: cancel)
@@ -166,17 +168,46 @@ final class MfaController: ObservableObject {
         }
     }
 
+    /// A factor on a sheet keeps the list behind it, and is dismissed back to it. One that fills the screen has
+    /// no list. A sheet factor with no list to go back to (`canSwitch` is false) fills the screen too, unless it is
+    /// busy: a sheet that could be swiped away to nothing would leave the user stuck, but one that is locked can't be
+    /// swiped away, so it keeps its sheet (the list behind it is the one it followed). Its lock follows the factor's
+    /// busy state.
+    private func factorStep(_ offer: MfaFactorOffer, model: any MfaFactorModel, state: MfaFlowState,
+                            cancel: MfaAction<Void>) -> MfaFactorStep {
+        let factor = registry.factor(for: offer.factor)
+        guard let factor, factor.presentation == .sheet, state.canSwitch || factor.isBusy(model),
+              case let .authenticatorList(fresh) = list(for: state, pending: nil, cancel: cancel) else {
+            return MfaFactorStep(factor: offer.factor, model: model, round: state.round, sessionToken: state.token,
+                                 isLocked: factor?.isBusy(model) ?? false)
+        }
+        let behind = fresh.header == .enroll ? fresh : (lastEnrollmentList ?? fresh)
+        // The token of this session: a late dismissal from an earlier sheet must not move the one running now.
+        let token = state.token
+        return MfaFactorStep(factor: offer.factor, model: model, round: state.round, sessionToken: token,
+                             behind: behind, isLocked: factor.isBusy(model), isTall: factor.wantsTallSheet(model),
+                             dismiss: MfaAction<Void> { [weak self] in self?.send(.switchFactor(token: token)) })
+    }
+
     private func list(for state: MfaFlowState, pending: String?, cancel: MfaAction<Void>) -> MfaStep {
         let rows: [AuthenticatorListModel.Row] = state.offers.compactMap { offer -> AuthenticatorListModel.Row? in
             guard let factor = registry.factor(for: offer.factor) else { return nil }
             let row = factor.row(for: offer, messages: messages)
             return .init(id: offer.id, factor: offer.factor, title: row.title, subtitle: row.subtitle, icon: row.icon,
-                         systemImage: row.systemImage)
+                         systemImage: row.systemImage, actionTitle: row.actionTitle)
         }
-        return .authenticatorList(AuthenticatorListModel(
-            header: state.round > 1 ? .challengeAdditional : .challenge, round: state.round, rows: rows,
+        let model = AuthenticatorListModel(
+            header: listHeader(for: state), round: state.round, rows: rows,
             pendingRowID: pending,
-            select: MfaAction<String> { [weak self] in self?.send(.select(id: $0)) }, cancel: cancel))
+            select: MfaAction<String> { [weak self] in self?.send(.select(id: $0)) }, cancel: cancel)
+        if model.header == .enroll { lastEnrollmentList = model }
+        return .authenticatorList(model)
+    }
+
+    private func listHeader(for state: MfaFlowState) -> AuthenticatorListModel.Header {
+        // A list sets things up only when every row does: a menu with even one check on it is a list of checks.
+        if !state.offers.isEmpty, state.offers.allSatisfy({ registry.isEnrollment($0) }) { return .enroll }
+        return state.round > 1 ? .challengeAdditional : .challenge
     }
 
     private func failed(_ state: MfaFlowState) -> MfaStep {
@@ -207,7 +238,7 @@ final class MfaController: ObservableObject {
         func completed() { controller?.send(.completed(token: token)) }
         func needsAnotherFactor(_ offers: [MfaFactorOffer]) { controller?.send(.menu(offers, token: token)) }
         func failed(_ error: MfaError) { controller?.send(.failed(error, token: token)) }
-        func switchFactor() { controller?.send(.switchFactor) }
+        func switchFactor() { controller?.send(.switchFactor(token: token)) }
         func cancel() { controller?.send(.cancel) }
     }
 }

@@ -99,7 +99,12 @@ struct EmbeddedMfaErrorsTests {
         ("authorization_rejected", MfaError.rejected),
         ("challenge_expired", .tokenExpired),
         ("no_eligible_factors", .noEligibleFactors),
-        ("too_many_wrong_otp_attempts", .tooManyAttempts)
+        ("too_many_wrong_otp_attempts", .tooManyAttempts),
+        // The server closes the session: no screen can stay up and try again.
+        ("too_many_resend_attempts", .unexpected("Too many attempts. Please try again later.")),
+        ("too_many_authenticators",
+         .unexpected("You've reached the limit of verification methods for this account. "
+                     + "Please sign in with one you already have."))
     ])
     func terminalReasons_mapToTheirError(description: String, expected: MfaError) {
         let error = EmbeddedAuthFixtures.terminal("access_denied", description: description)
@@ -117,6 +122,42 @@ struct EmbeddedMfaErrorsTests {
     @Test func anIPBlock_carriesItsOwnWording() {
         let error = EmbeddedAuthFixtures.terminal("too_many_requests", description: "ip_blocked", statusCode: 429)
         #expect(EmbeddedMfaErrors.map(error) == .unexpected("Sign-in is temporarily blocked. Please try again later."))
+    }
+
+    @Test func anActionsRefusal_carriesItsOwnWords_whenItHasThem() {
+        let error = EmbeddedAuthFixtures.terminal("access_denied", description: "denied",
+                                                  customMessage: "Blocked by policy.")
+        #expect(EmbeddedMfaErrors.map(error) == .unexpected("Blocked by policy."))
+    }
+
+    @Test func aRefusalWithNoWords_carriesNone_soTheScreenUsesItsOwn() {
+        let error = EmbeddedAuthFixtures.terminal("access_denied", description: "denied")
+        #expect(EmbeddedMfaErrors.map(error) == .unexpected(nil))
+    }
+}
+
+/// The one predicate every code check reads, so a sub-reason Auth0.swift adds changes one file.
+@Suite
+struct EmbeddedMfaReasonsTests {
+
+    private func reason(_ subReason: String) -> EmbeddedAuthErrorReason.InsufficientAuthorization? {
+        guard case let .insufficientAuthorization(reason, _) = EmbeddedAuthFixtures.needs([], subReason: subReason)
+            .reason else { return nil }
+        return reason
+    }
+
+    @Test(arguments: ["invalid_code", "invalid_identifier_or_code"])
+    func aWrongCode_isRecognised(_ subReason: String) {
+        #expect(reason(subReason)?.isWrongCode == true)
+    }
+
+    /// Everything else that can come with `insufficient_authorization`, including the beta.6 additions.
+    @Test(arguments: ["authorization_pending", "slow_down", "invalid_identifier_or_password", "password_required",
+                      "password_not_accepted", "invalid_password", "invalid_phone", "too_many_requests",
+                      "enrollment_expired", "validation_error", "custom_fields_max_size_exceeded", "password_leaked",
+                      "a plain continuation"])
+    func anyOtherAnswer_isNotAWrongCode(_ subReason: String) {
+        #expect(reason(subReason)?.isWrongCode == false)
     }
 }
 

@@ -101,7 +101,7 @@ import Testing
         (Fixtures.terminal("access_denied", description: "too_many_wrong_otp_attempts"), .tooManyWrongCodes),
         (Fixtures.terminal("access_denied", description: "too_many_resend_attempts"), .tooManyCodesRequested),
         (Fixtures.terminal("access_denied", description: "challenge_expired"), .codeExpired),
-        (Fixtures.terminal("access_denied", description: "denied"), .denied)
+        (Fixtures.terminal("access_denied", description: "denied"), .denied(serverText: nil))
     ] as [(EmbeddedAuthError, SignupFailure)])
     func theServersAnswer_isReadAsTheRightFailure(error: EmbeddedAuthError, expected: SignupFailure) {
         #expect(SignupFailure(error) == expected)
@@ -127,7 +127,7 @@ import Testing
         let stays: [SignupFailure] = [.invalidEmail, .invalidPhone, .invalidCode, .codeNotSent]
         let ends: [SignupFailure] = [.identifierRejected, .tooManyAttempts, .tooManyWrongCodes, .codeExpired,
                                      .tooManyCodesRequested,
-                                     .denied, .ended]
+                                     .denied(serverText: nil), .ended]
         #expect(stays.allSatisfy { !$0.endsSignup })
         #expect(ends.allSatisfy { $0.endsSignup })
     }

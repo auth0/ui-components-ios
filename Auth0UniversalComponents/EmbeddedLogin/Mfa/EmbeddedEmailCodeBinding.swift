@@ -73,18 +73,11 @@ final class EmbeddedEmailCodeTransport: EmailCodeTransport {
             guard case let .insufficientAuthorization(reason, nextActions) = error.reason else {
                 throw EmbeddedMfaErrors.map(error)
             }
-            switch reason {
             // Wrong code: the user can try again, and resend while the server still offers the address.
-            case .invalidCode, .invalidIdentifierOrCode:
-                return .rejected(canResend: stillOffers(offer, in: nextActions))
-            // Accepted, and the policy asks for another factor.
-            case .none: return .anotherFactor(menu(nextActions))
-            // Push, password and passkey answers; a code check never gets them.
-            case .authorizationPending, .slowDown, .invalidIdentifierOrPassword, .passwordRequired,
-                 .passwordNotAccepted, .invalidPassword, .invalidPasskey, .passkeyRegistrationFailed:
-                throw MfaError.unexpected(nil)
-            @unknown default: throw MfaError.unexpected(nil)
-            }
+            if reason.isWrongCode { return .rejected(canResend: stillOffers(offer, in: nextActions)) }
+            // Accepted, and the policy asks for another factor. Nothing else answers a code check.
+            guard case .none = reason else { throw MfaError.unexpected(nil) }
+            return .anotherFactor(menu(nextActions))
         }
     }
 

@@ -122,10 +122,9 @@ struct PasskeySignupAPIWireTests {
         return (first, confirm)
     }
 
-    /// `confirmSignup(passkey:)` with a fixed registration; it needs iOS 16.6 or macOS 13.5.
+    /// `confirmSignup(passkey:)` with a fixed registration.
     private func confirmWithPasskey(_ auth: EmbeddedAuth,
                                     attestation: Data? = Data("attestation".utf8)) async throws -> Credentials {
-        guard #available(iOS 16.6, macOS 13.5, visionOS 1.0, *) else { throw CancellationError() }
         return try await auth.confirmSignup(passkey: TestSignupPasskey(attestation: attestation)).start()
     }
 
@@ -302,7 +301,6 @@ struct PasskeySignupAPIWireTests {
 }
 
 /// A passkey registration as the system sheet returns it, with fixed bytes.
-@available(iOS 16.6, macOS 13.5, visionOS 1.0, *)
 struct TestSignupPasskey: SignupPasskey {
     var credentialID = Data("cred-1".utf8)
     var attachment: ASAuthorizationPublicKeyCredentialAttachment = .platform

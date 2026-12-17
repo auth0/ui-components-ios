@@ -9,12 +9,15 @@ import SwiftUI
 final class ScriptedAdditionalStepProvider: AdditionalStepProviding {
     private(set) var contexts: [AdditionalStepContext] = []
     private(set) var sessions: [ScriptedAdditionalStepSession] = []
+    /// Given to every session made from now on: it finishes with this, inside `start()`.
+    var finishOnStart: AdditionalStepResult?
 
     var last: ScriptedAdditionalStepSession { sessions[sessions.count - 1] }
 
     func makeSession(context: AdditionalStepContext, delegate: AdditionalStepDelegate) -> AdditionalStepSession {
         contexts.append(context)
         let session = ScriptedAdditionalStepSession(delegate: delegate)
+        session.finishOnStart = finishOnStart
         sessions.append(session)
         return session
     }
@@ -30,13 +33,18 @@ final class ScriptedAdditionalStepSession: AdditionalStepSession {
     var ignoresCancel = false
     /// Keeps `cancelAndWait` waiting, like a request still on the wire.
     var holdsCancel = false
+    /// Ends the step before `start()` returns, like one with nothing it can run.
+    var finishOnStart: AdditionalStepResult?
     private var gate: CheckedContinuation<Void, Never>?
 
     init(delegate: AdditionalStepDelegate) {
         self.delegate = delegate
     }
 
-    func start() { log.append("start") }
+    func start() {
+        log.append("start")
+        if let finishOnStart { finish(finishOnStart) }
+    }
 
     func cancel() {
         log.append("cancel")

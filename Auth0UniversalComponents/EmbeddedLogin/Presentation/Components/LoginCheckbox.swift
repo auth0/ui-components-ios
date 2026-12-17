@@ -7,6 +7,12 @@ struct LoginCheckbox: View {
     @Binding var isOn: Bool
 
     @Environment(\.auth0Theme) private var theme
+    private var border = SheetFieldBorderStyle()
+
+    init(title: String, isOn: Binding<Bool>) {
+        self.title = title
+        self._isOn = isOn
+    }
 
     var body: some View {
         Button { isOn.toggle() } label: {
@@ -26,7 +32,7 @@ struct LoginCheckbox: View {
 
     private var box: some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
-        let edge = isOn ? theme.colors.background.primary : theme.colors.border.regular
+        let edge = isOn ? theme.colors.background.primary : border.outline(standard: theme.colors.border.regular)
         return shape
             .fill(isOn ? theme.colors.background.primary : theme.colors.background.layerTop)
             .overlay(shape.strokeBorder(edge, lineWidth: 1))

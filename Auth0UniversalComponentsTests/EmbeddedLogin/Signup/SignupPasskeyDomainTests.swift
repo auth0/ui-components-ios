@@ -180,7 +180,7 @@ struct SignupPasskeyDomainTests {
         let (setup, _) = try await opened()
         setup.script.confirmSignupPasskeyResults = [.failure(Fixtures.terminal("access_denied", description: "denied"))]
 
-        await #expect(throws: SignupFailure.denied) {
+        await #expect(throws: SignupFailure.denied(serverText: nil)) {
             _ = try await setup.sut.confirm(passkey: Self.registration)
         }
     }

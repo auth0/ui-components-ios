@@ -102,12 +102,20 @@ struct ScriptedModel: MfaFactorModel, Equatable {
 final class ScriptedFactor: MfaFactor {
     let id: MfaFactorID
     let rank: Int
+    let isEnrollment: Bool
+    let presentation: MfaFactorPresentation
+    /// What `isBusy` answers: a request is running.
+    var busy = false
     private(set) var sessions: [ScriptedSession] = []
 
-    init(_ id: MfaFactorID, rank: Int = 10) {
+    init(_ id: MfaFactorID, rank: Int = 10, enrollment: Bool = false, presentation: MfaFactorPresentation = .screen) {
         self.id = id
         self.rank = rank
+        self.isEnrollment = enrollment
+        self.presentation = presentation
     }
+
+    func isBusy(_ model: any MfaFactorModel) -> Bool { busy }
 
     var last: ScriptedSession { sessions[sessions.count - 1] }
 

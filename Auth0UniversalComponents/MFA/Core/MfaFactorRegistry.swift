@@ -13,6 +13,9 @@ struct MfaFactorRegistry {
 
     func factor(for id: MfaFactorID) -> (any MfaFactor)? { byID[id] }
 
+    /// Whether `offer` is a factor being set up rather than checked.
+    func isEnrollment(_ offer: MfaFactorOffer) -> Bool { byID[offer.factor]?.isEnrollment ?? false }
+
     /// Supported offers only, in rank order; the server's order breaks ties.
     func eligible(_ offers: [MfaFactorOffer]) -> [MfaFactorOffer] {
         offers.enumerated()
