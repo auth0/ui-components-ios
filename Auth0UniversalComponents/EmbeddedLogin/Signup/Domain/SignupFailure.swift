@@ -51,6 +51,24 @@ enum SignupFailure: Error, Equatable {
         return false
     }
 
+    /// An answer to the account request that the password screen shows, and from which another one can be sent.
+    var keepsThePasswordScreen: Bool {
+        self == .invalidPassword || self == .passwordInBreach || isRejectedByAction
+    }
+
+    /// About the password typed: shown under its field, which reads as invalid. Anything else on the password screen
+    /// (an Action's refusal, which may be about something else) is shown above the button, with the field as it is.
+    var isAboutThePassword: Bool {
+        switch self {
+        case .invalidPassword, .passwordRequired, .passwordInBreach: return true
+        default: return false
+        }
+    }
+
+    /// The password typed can't be used at all (it is in a data breach): the screen empties its field, so it isn't
+    /// sent again by mistake. A password the policy refused stays, to be changed.
+    var discardsTypedPassword: Bool { self == .passwordInBreach }
+
     var endsSignup: Bool {
         switch self {
         case .invalidEmail, .invalidPhone, .invalidCode, .codeNotSent, .invalidPassword, .passwordRequired,

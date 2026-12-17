@@ -36,6 +36,9 @@ extension View {
     /// `.notHandled` the SDK shows its "not available" screen. Every other error already has its own screen with a
     /// way out, so the answer changes nothing for them.
     ///
+    /// ``MfaError/unexpected(_:)`` can carry the message an Auth0 Action set, which the SDK's screen shows as written.
+    /// Show it if you route the user yourself, and log the case, not its text.
+    ///
     /// ```swift
     /// EmbeddedLoginView(connection: "email") { credentials in try session.store(credentials) }
     ///     .onMfaError { error in

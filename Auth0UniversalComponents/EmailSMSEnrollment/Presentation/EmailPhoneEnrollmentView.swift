@@ -166,7 +166,7 @@ struct EmailPhoneEnrollmentView: View {
         .onDisappear {
             textFieldFocused = false
         }
-        .onChange(of: viewModel.navigationRoute) { _ in
+        .onChange(of: viewModel.navigationRoute) { _, _ in
             guard let route = viewModel.navigationRoute else { return }
             router.navigate(to: route)
         }
