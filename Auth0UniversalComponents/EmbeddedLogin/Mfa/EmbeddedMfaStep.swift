@@ -29,6 +29,13 @@ final class EmbeddedMfaStep: ObservableObject, AdditionalStepProviding {
                                      EmbeddedRecoveryCodeBinding()]
     }
 
+    /// The factors a sign-up can set up for a new user. The server decides whether and which: it offers them only
+    /// when the tenant's policy asks for a second step, and the sign-up shows none the server does not offer. The
+    /// recovery code comes with them, since a tenant that asks for a second factor can ask for one to save after it.
+    static var enrollmentBindings: [EmbeddedFactorBinding] {
+        [EmbeddedPhoneEnrollmentBinding(), EmbeddedRecoveryCodeEnrollmentBinding()]
+    }
+
     /// What to advertise to `authorize` so the server only routes to factors that are plugged in.
     var capabilities: [EmbeddedCapability] {
         var seen: [EmbeddedCapability] = []
