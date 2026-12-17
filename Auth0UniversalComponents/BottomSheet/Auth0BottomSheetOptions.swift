@@ -47,9 +47,9 @@ struct Auth0BottomSheetOptions: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+            ForEach(options) { option in
                 row(option)
-                if index < options.count - 1 {
+                if option.id != options.last?.id {
                     Divider().overlay(theme.colors.border.subtle)
                 }
             }

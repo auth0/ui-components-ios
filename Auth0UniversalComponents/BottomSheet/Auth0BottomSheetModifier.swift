@@ -71,6 +71,10 @@ private struct Auth0BottomSheetModifier<Sheet: View>: ViewModifier {
         let detents = current.detents(minimumHeight: minimumHeight)
         sheet()
             .onPreferenceChange(BottomSheetMeasureKey.self) { presentation.contentMeasured($0.total) }
+            // The sheet is in the window that is turned or resized, so it learns of the new height even when the view
+            // the modifier is attached to does not change size (a button, a row).
+            .reportsWindowHeight { presentation.containerMeasured($0) }
+            .environment(\.auth0IsInBottomSheet, true)
             .environment(\.auth0BottomSheetIsLocked, isDismissLocked)
             .environment(\.auth0BottomSheetSize, effectiveSize)
             .environment(\.auth0BottomSheetIsKeyboardUp, presentation.isKeyboardUp)

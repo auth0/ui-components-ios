@@ -106,4 +106,37 @@ struct BottomSheetBehaviorTests {
             #expect(BottomSheetBehavior.effectiveSize(size, isAccessibilityText: true) == .adaptive)
         }
     }
+
+    // MARK: A window instead of detents (macOS, visionOS)
+
+    private func windowed(_ content: CGFloat, in container: CGFloat) -> CGFloat? {
+        BottomSheetBehavior.windowedHeight(contentHeight: content, containerHeight: container, minimumHeight: minimum)
+    }
+
+    @Test func aWindowedSheet_isAsTallAsItsContent_untilTheCeiling() {
+        #expect(windowed(0, in: 900) == nil)
+        #expect(windowed(400, in: 900) == 400)
+        #expect(windowed(80, in: 900) == minimum)
+        #expect(windowed(5000, in: 0) == 5000, "without a screen height there is no ceiling")
+    }
+
+    @Test func aWindowedSheetTallerThanTheCeiling_isCappedAndItsContentScrolls() {
+        let ceiling = (900 * BottomSheetBehavior.maxHeightFraction).rounded(.down)
+        #expect(windowed(1500, in: 900) == ceiling)
+        #expect(windowed(ceiling, in: 900) == ceiling)
+        #expect(windowed(ceiling - 2, in: 900) == ceiling - 2, "shorter than the ceiling is not capped")
+        #expect(windowed(1500, in: 100) == minimum, "never below the minimum, whatever the screen")
+    }
+
+    // MARK: Escape
+
+    @Test func theEscapeGesture_closesASheetWithNeitherATitleNorACloseButton() {
+        #expect(BottomSheetBehavior.escape(hasClose: false, isLocked: false) == .dismiss)
+        #expect(BottomSheetBehavior.escape(hasClose: true, isLocked: false) == .callClose)
+    }
+
+    @Test func theEscapeGesture_doesNothingWhileTheSheetIsLocked() {
+        #expect(BottomSheetBehavior.escape(hasClose: false, isLocked: true) == .stay)
+        #expect(BottomSheetBehavior.escape(hasClose: true, isLocked: true) == .stay)
+    }
 }

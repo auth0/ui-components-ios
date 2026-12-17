@@ -1,6 +1,8 @@
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
 #endif
 
 // Two small reads of the platform the sheet needs and SwiftUI doesn't give: how tall the window is, and whether the
@@ -8,9 +10,10 @@ import UIKit
 
 extension View {
     /// Reports the height of the window this view is in, not this view's own: a sheet is sized against the screen it
-    /// comes up over, wherever it is attached.
+    /// comes up over, wherever it is attached. On macOS a window can be taller than the screen, so it reports the
+    /// height of the screen the window is on, without the menu bar and the Dock.
     func reportsWindowHeight(_ report: @escaping (CGFloat) -> Void) -> some View {
-        #if canImport(UIKit)
+        #if canImport(UIKit) || canImport(AppKit)
         background(WindowHeightProbe(report: report).allowsHitTesting(false).accessibilityHidden(true))
         #else
         self
@@ -61,6 +64,43 @@ private struct WindowHeightProbe: UIViewRepresentable {
     }
 }
 
+#elseif canImport(AppKit)
+private struct WindowHeightProbe: NSViewRepresentable {
+    let report: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> ProbeView { ProbeView() }
+
+    func updateNSView(_ view: ProbeView, context: Context) { view.report = report }
+
+    final class ProbeView: NSView {
+        var report: ((CGFloat) -> Void)?
+        /// What was last sent: a layout that changed nothing writes no state.
+        private var lastHeight: CGFloat?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            send()
+        }
+
+        /// A new size, a window moved to another screen: the probe lays out again with the view it sits behind.
+        override func layout() {
+            super.layout()
+            send()
+        }
+
+        private func send() {
+            guard let height = (window?.screen ?? NSScreen.main)?.visibleFrame.height, height != lastHeight else {
+                return
+            }
+            lastHeight = height
+            // Never during layout: it writes state.
+            DispatchQueue.main.async { [weak self] in self?.report?(height) }
+        }
+    }
+}
+#endif
+
+#if canImport(UIKit)
 @MainActor
 private enum FirstResponderBox {
     weak static var responder: UIResponder?

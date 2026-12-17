@@ -70,6 +70,33 @@ enum BottomSheetBehavior {
         return wanted >= containerHeight * maxHeightFraction ? .full : .fitted(wanted)
     }
 
+    /// The height of a sheet that is a window (macOS, visionOS), where there are no detents: the content's, never more
+    /// than the ceiling a sheet may take of the screen (the content then scrolls) and never less than the minimum.
+    /// `nil` until the content is measured. Without a screen height there is no ceiling to hold it to.
+    static func windowedHeight(contentHeight: CGFloat, containerHeight: CGFloat, minimumHeight: CGFloat) -> CGFloat? {
+        switch layout(contentHeight: contentHeight, containerHeight: containerHeight, minimumHeight: minimumHeight) {
+        case .unmeasured: return nil
+        case let .fitted(height): return height
+        case .full: return max(minimumHeight, (containerHeight * maxHeightFraction).rounded(.down))
+        }
+    }
+
+    /// What the sheet does when the user asks to leave it (the escape gesture, or Esc).
+    enum Escape: Equatable {
+        /// Nothing: a request is running.
+        case stay
+        /// The close button's action, so the caller hears about it as from a tap.
+        case callClose
+        /// The sheet closes itself: it has no close button.
+        case dismiss
+    }
+
+    /// The answer to the escape gesture. Every sheet has one, even with no title and no close button, so VoiceOver and
+    /// Switch Control users always have a way out; only a lock stops it.
+    static func escape(hasClose: Bool, isLocked: Bool) -> Escape {
+        isLocked ? .stay : (hasClose ? .callClose : .dismiss)
+    }
+
     /// Whether the footer leaves the bottom of the sheet and sits right under the content.
     ///
     /// A half or tall sheet keeps its height, so the system lifts the whole sheet when the keyboard comes up, and not

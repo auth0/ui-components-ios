@@ -32,6 +32,10 @@ private struct BottomSheetKeyboardKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct BottomSheetPresenceKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct BottomSheetSizeKey: EnvironmentKey {
     static let defaultValue = BottomSheetSize.adaptive
 }
@@ -41,6 +45,13 @@ extension EnvironmentValues {
     var auth0BottomSheetDismiss: Auth0BottomSheetDismiss {
         get { self[BottomSheetDismissKey.self] }
         set { self[BottomSheetDismissKey.self] = newValue }
+    }
+
+    /// True inside a sheet the modifier presents. The inputs read it to draw the outline that shows on the sheet's
+    /// surface (see `SheetFieldBorder`); outside a sheet they look as they always have.
+    var auth0IsInBottomSheet: Bool {
+        get { self[BottomSheetPresenceKey.self] }
+        set { self[BottomSheetPresenceKey.self] = newValue }
     }
 
     /// The size the modifier asked for, so the sheet's own layout can follow its rules.

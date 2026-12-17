@@ -195,7 +195,27 @@ struct BottomSheetPresentationTests {
     @Test func aHalfSheet_isNotFitted_soAWindowDoesNotResizeIt() {
         #expect(sheet(size: .half, content: 400).fittedHeight(minimumHeight: minimum) == nil)
         #expect(sheet(content: 400).fittedHeight(minimumHeight: minimum) == 400)
-        #expect(sheet(content: 900).fittedHeight(minimumHeight: minimum) == nil)
+    }
+
+    @Test func aWindowedSheet_isCappedAtTheCeiling_notAsTallAsItsContent() {
+        let ceiling = (852 * BottomSheetBehavior.maxHeightFraction).rounded(.down)
+        #expect(sheet(content: 1500).fittedHeight(minimumHeight: minimum) == ceiling)
+        #expect(sheet(content: 900).fittedHeight(minimumHeight: minimum) == ceiling)
+        #expect(sheet(content: 700).fittedHeight(minimumHeight: minimum) == 700)
+    }
+
+    @Test func aNewWindowHeight_evaluatesTheLayoutAgain() {
+        var sheet = sheet(content: 700, window: 852)
+        #expect(sheet.layout(minimumHeight: minimum) == .fitted(700))
+
+        sheet.containerMeasured(600)
+        #expect(sheet.layout(minimumHeight: minimum) == .full)
+        let ceiling = (600 * BottomSheetBehavior.maxHeightFraction).rounded(.down)
+        #expect(sheet.fittedHeight(minimumHeight: minimum) == ceiling)
+
+        sheet.containerMeasured(1024)
+        #expect(sheet.layout(minimumHeight: minimum) == .fitted(700))
+        #expect(selected(sheet) == .fitted(700))
     }
 
     // MARK: Reset

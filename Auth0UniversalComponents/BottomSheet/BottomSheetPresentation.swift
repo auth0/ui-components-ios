@@ -140,10 +140,11 @@ struct BottomSheetPresentation: Equatable {
     }
 
     /// The height a window gives a sheet where there are no heights to pick from (macOS and visionOS): the content's
-    /// own, once measured.
+    /// own, once measured, and never more than a sheet may take of the screen (the content then scrolls).
     func fittedHeight(minimumHeight: CGFloat) -> CGFloat? {
-        if case let .fitted(height) = layout(minimumHeight: minimumHeight), size == .adaptive { return height }
-        return nil
+        guard size == .adaptive else { return nil }
+        return BottomSheetBehavior.windowedHeight(contentHeight: contentHeight, containerHeight: containerHeight,
+                                                  minimumHeight: minimumHeight)
     }
 
     private mutating func settle() {

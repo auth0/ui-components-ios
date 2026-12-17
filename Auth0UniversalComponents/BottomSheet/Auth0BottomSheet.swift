@@ -69,6 +69,10 @@ struct Auth0BottomSheetClose {
 /// While `isDismissLocked` is set on the modifier the close button is dimmed and ignores taps, along with the rows of
 /// an ``Auth0BottomSheetOptions``. Esc and the escape gesture do what the close button does (or close a sheet without
 /// one), and nothing while it is locked.
+///
+/// Give a sheet a title or a close button. The title is the heading VoiceOver goes to and the close button is a
+/// control Switch Control and Voice Control can name; a sheet with neither, such as one that is only a list of choices
+/// with no title, has no heading to land on and can only be left with the escape gesture, Esc or a swipe down.
 struct Auth0BottomSheet<Content: View, Footer: View>: View {
     let title: Text?
     let subtitle: Text?
@@ -188,8 +192,11 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
     /// The user asked to leave the sheet (the escape gesture, or Esc): the close button's action when there is one, so
     /// the caller hears about it as from a tap, else the sheet closes. A locked sheet stays.
     private func escape() {
-        guard !isLocked else { return }
-        if let close { close.action() } else { dismiss() }
+        switch BottomSheetBehavior.escape(hasClose: close != nil, isLocked: isLocked) {
+        case .stay: break
+        case .callClose: close?.action()
+        case .dismiss: dismiss()
+        }
     }
 
     private var isAccessibilityText: Bool { dynamicTypeSize.isAccessibilitySize }

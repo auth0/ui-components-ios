@@ -73,6 +73,21 @@ import UIKit
                 "a brand's own top layer is its sheet, until it sets one")
     }
 
+    private struct OlderBorder: Auth0BorderColorTokens {
+        var bold: SwiftUI.Color { SwiftUI.Color.pink }
+        var regular: SwiftUI.Color { SwiftUI.Color.gray }
+        var subtle: SwiftUI.Color { SwiftUI.Color.gray }
+        var shadow: SwiftUI.Color { SwiftUI.Color.gray }
+    }
+
+    @Test func aBorderThemeWrittenBeforeTheSheetField_getsItsBoldBorder() {
+        #expect(OlderBorder().fieldOnSheet == SwiftUI.Color.pink)
+    }
+
+    @Test func theSheetFieldBorder_canBeSetOnTheDefaultTokens() {
+        #expect(DefaultAuth0BorderColorTokens(fieldOnSheet: SwiftUI.Color.orange).fieldOnSheet == SwiftUI.Color.orange)
+    }
+
     @Test func theSheetSurface_canBeSetOnTheDefaultTokens() {
         #expect(DefaultAuth0BackgroundColorTokens(sheet: SwiftUI.Color.orange).sheet == SwiftUI.Color.orange)
     }
@@ -122,5 +137,60 @@ import UIKit
             }
         }
     }
+
+    /// The idle outline of a field on the sheet needs 3:1 (WCAG 1.4.11, non-text contrast) against the sheet's
+    /// surface. The old ones did not: `border.subtle` is transparent in dark mode and `border.shadow` and
+    /// `border.regular` are the colour of the old sheet.
+    @Test func inDarkMode_theFieldOutlineOnTheSheet_hasEnoughContrast() {
+        let colors = DefaultAuth0ColorTokens()
+        let outline = hex(colors.border.fieldOnSheet, dark: true)
+        let sheet = hex(colors.background.sheet, dark: true)
+        #expect(outline == "#FAFAFA")
+        #expect(outline == hex(colors.background.inverse, dark: true), "the design system's inverse colour")
+        #expect(contrast(outline, sheet) >= 3, "\(contrast(outline, sheet)):1 on the sheet")
+        for old in [colors.border.regular, colors.border.shadow] {
+            #expect(contrast(hex(old, dark: true), sheet) < 3, "the outline this replaces was too faint")
+        }
+    }
+
+    /// The light value is the idle outline of the text and phone fields, `border.subtle`. The SDK doesn't read it in
+    /// light mode (a field keeps its own outline there), so the sheet looks as before.
+    @Test func inLightMode_theFieldOutlineIsTheOldIdleOutline() {
+        let border = DefaultAuth0ColorTokens().border
+        #expect(hex(border.fieldOnSheet, dark: false) == hex(border.subtle, dark: false))
+        #expect(hex(border.fieldOnSheet, dark: false) == "#E4E4E7")
+    }
     #endif
+}
+
+/// Which outline an input draws: the error one wins, a sheet in dark mode gets the visible one, and anything else
+/// keeps what it had.
+@Suite struct SheetFieldBorderTests {
+
+    @Test func outsideASheet_theUsualOutlineStays_inBothAppearances() {
+        for dark in [false, true] {
+            #expect(SheetFieldBorder.choice(isError: false, isInSheet: false, isDark: dark) == .standard)
+        }
+    }
+
+    @Test func inASheet_inLightMode_theUsualOutlineStays() {
+        #expect(SheetFieldBorder.choice(isError: false, isInSheet: true, isDark: false) == .standard)
+    }
+
+    @Test func inASheet_inDarkMode_theSheetOutlineIsUsed() {
+        #expect(SheetFieldBorder.choice(isError: false, isInSheet: true, isDark: true) == .onSheet)
+    }
+
+    @Test func aRejectedInput_keepsItsErrorOutline_everywhere() {
+        for sheet in [false, true] {
+            for dark in [false, true] {
+                #expect(SheetFieldBorder.choice(isError: true, isInSheet: sheet, isDark: dark) == .error)
+            }
+        }
+    }
+
+    @Test func aReadOnlyValue_keepsItsSofterOutline_butAnErrorStillWins() {
+        #expect(SheetFieldBorder.choice(isError: false, isReadOnly: true, isInSheet: true, isDark: true) == .standard)
+        #expect(SheetFieldBorder.choice(isError: true, isReadOnly: true, isInSheet: true, isDark: true) == .error)
+    }
 }

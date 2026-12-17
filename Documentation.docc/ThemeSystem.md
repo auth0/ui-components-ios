@@ -283,6 +283,12 @@ The colour system is **two-layer**: a raw palette (stored in `Colors.xcassets`) 
 |---|---|---|---|
 | `Border/Shadow` | `#CECECE · 50%` | `#3F3F46` | Depth / elevation shadow border |
 
+**Border — Sheet**
+
+| Asset | Light (hex) | Dark (hex) | Description |
+|---|---|---|---|
+| `Border/FieldOnSheet` | `#E4E4E7` | `#FAFAFA` | Idle outline of an input (code boxes, text and phone fields, checkbox) in a bottom sheet in dark mode; 3:1 or more on the sheet. Not read in light mode |
+
 **Text — Content**
 
 | Asset | Light (hex) | Dark (hex) | Description |
@@ -341,6 +347,12 @@ The colour system is **two-layer**: a raw palette (stored in `Colors.xcassets`) 
 | Semantic token | Default palette entry | Usage |
 |---|---|---|
 | `borderShadow` | `Border/Shadow` | Depth and elevation shadow |
+
+**Border — Sheet**
+
+| Semantic token | Default palette entry | Usage |
+|---|---|---|
+| `borderFieldOnSheet` | `Border/FieldOnSheet` | Idle outline of an input inside a bottom sheet, in dark mode |
 
 **Text — Content**
 
@@ -472,7 +484,7 @@ Colours for content that isn't body text, drawn over a surface.
 
 `Auth0ColorTokens.foreground` has a default, so a theme written before this group existed keeps compiling. Supply your own with `DefaultAuth0ColorTokens(foreground: DefaultAuth0ForegroundColorTokens(linkPrimary: ...))`.
 
-Two more colours were added to existing groups the same way: `border.elevation` (the drop shadow under a raised card) and `background.sheet` (the surface of a bottom sheet; a type written before it gets its own `layerTop`).
+Two more colours were added to existing groups the same way: `border.elevation` (the drop shadow under a raised card) and `background.sheet` (the surface of a bottom sheet; a type written before it gets its own `layerTop`). `border.fieldOnSheet` is the outline of an input inside a bottom sheet in dark mode, where the usual borders fade into the sheet; a type written before it gets `border.bold`.
 
 ---
 
