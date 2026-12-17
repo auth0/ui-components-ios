@@ -209,6 +209,10 @@ Embedded Login (email or SMS code, or a password) and MFA are separate layers. `
 - **Adding a factor never edits the engine or the login:** an id, a model, a session, a transport protocol, words (`MfaFactorMessages` + an extension on `MfaMessages`), a screen, and a binding listed in `EmbeddedMfaStep`. `AddingAFactorTests` shows the shape.
 - **Credentials are staged, then handed to the app once by the engine** (`EmbeddedMfaStager`). The SDK stores nothing: neither a factor nor the login touches the Keychain or `CredentialsManager`, and `ArchitectureTests` fails the build if one does. The app's `onAuthenticated(credentials)` closure decides where they go; if it throws, the sign-in ends as `credentialsNotSaved`.
 - **Public API is the app's contract:** `MfaConfiguration`, `MfaStep`, `MfaError`, the standard screens and `.onMfaError`. The factor contract is internal.
+- **A factor that sets something up** (`isEnrollment`) is listed even when the menu has one row, under the list's
+  `enroll` header, so the user sees what is being set up before anything is asked. It can ask to be shown on a sheet
+  (`presentation == .sheet`): the Core keeps the list behind it, locks the sheet while the factor `isBusy`, and
+  dismissing goes back to the list. The Core knows neither what is being set up nor what a sheet holds.
 - Use "additional step" for what the login hands over, and "eligible factors" for what the user can choose from. Don't call MFA the "second" step or factor.
 
 ### Loading Indicators

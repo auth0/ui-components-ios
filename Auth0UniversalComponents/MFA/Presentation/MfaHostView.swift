@@ -44,10 +44,28 @@ struct MfaHostView: View {
         case let .authenticatorList(model):
             screens.authenticatorList.view(for: model) { MfaAuthenticatorListScreen(model: model, messages: messages) }
         case let .factor(step):
-            factorScreen(for: step)
+            if let behind = step.behind {
+                sheet(for: step, over: behind)
+            } else {
+                factorScreen(for: step)
+            }
         case let .error(model):
             screens.error.view(for: model) { MfaErrorScreen(model: model, messages: messages) }
         }
+    }
+
+    /// A factor that is set up on a sheet: the list stays where it is, and the factor's screen rises over it. The sheet
+    /// is half the screen for the number and the code, and two thirds for the recovery code, which has more to read;
+    /// what doesn't fit scrolls inside it. Dragging it down goes back to the list, unless a request is running.
+    @ViewBuilder
+    private func sheet(for step: MfaFactorStep, over behind: AuthenticatorListModel) -> some View {
+        let screens = configuration.screens
+        let messages = configuration.messages
+        screens.authenticatorList.view(for: behind) { MfaAuthenticatorListScreen(model: behind, messages: messages) }
+            .auth0BottomSheet(isPresented: Binding(get: { true }, set: { if !$0 { step.dismiss() } }),
+                              isDismissLocked: step.isLocked, size: step.isTall ? .tall : .half) {
+                factorScreen(for: step)
+            }
     }
 
     /// The app's replacement if it gave one, else the factor's own standard screen. The host knows no factor.
@@ -74,7 +92,8 @@ extension MfaStep {
         switch self {
         case .loading: return "loading"
         case let .authenticatorList(model): return "authenticatorList.\(model.header)"
-        case let .factor(step): return "factor.\(step.factor)"
+        // A sheet rises over its list, so the list is the same screen before and after it opens.
+        case let .factor(step): return step.behind.map { "authenticatorList.\($0.header)" } ?? "factor.\(step.factor)"
         case .error: return "error"
         }
     }

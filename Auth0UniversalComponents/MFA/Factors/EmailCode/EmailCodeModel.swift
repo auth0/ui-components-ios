@@ -30,7 +30,7 @@ public struct EmailCodeChallengeModel: MfaFactorModel, Equatable {
     /// before it reaches 0 does nothing. The model is published again each second while it counts down. Show it with
     /// `messages.emailCodeChallenge.resend.cooldown(model.resendAvailableIn)`.
     public let resendAvailableIn: Int
-    /// Whether there is another factor to switch to.
+    /// Whether there is a list of factors to go back to.
     public let canSwitch: Bool
     /// Checks a code. Pass all ``codeLength`` digits; anything else is ignored.
     public let submit: MfaAction<String>
@@ -52,7 +52,7 @@ public struct EmailCodeChallengeModel: MfaFactorModel, Equatable {
     ///   - requestError: Why the last request failed, when the screen stays up.
     ///   - canResend: Whether the server allows a new code to be sent.
     ///   - resendAvailableIn: Seconds until resend is allowed; 0 when it can be used now.
-    ///   - canSwitch: Whether there is another factor to switch to.
+    ///   - canSwitch: Whether there is a list of factors to go back to.
     ///   - submit: Checks a code.
     ///   - resend: Sends a new code.
     ///   - switchFactor: Goes back to the factor list.
