@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 // The one file that says setting up a phone ends in the phone code step as it is: once a code is on the phone,
 // entering it, resending it and its countdown are the sign-in's own `PhoneCodeSession`. Everything else in this
@@ -66,6 +66,11 @@ final class PhoneEnrollmentCodeStage {
     static func isBusy(_ model: any MfaFactorModel) -> Bool {
         guard let code = model as? PhoneCodeChallengeModel else { return false }
         return code.isVerifying || code.isResending
+    }
+
+    /// The code step's sheet, or `nil` when `model` isn't this step's.
+    static func view(for model: any MfaFactorModel, messages: MfaMessages) -> AnyView? {
+        (model as? PhoneCodeChallengeModel).map { AnyView(PhoneEnrollmentCodeSheet(model: $0, messages: messages)) }
     }
 
     /// The phone code step's transport over the enrollment's: the code is already on the phone, so a "send" is a resend

@@ -138,15 +138,16 @@ struct ArchitectureTests {
         #expect(seam.count == 1, "the rule would pass vacuously if the seam were renamed")
     }
 
-    /// Setting up a phone ends in the phone code step as it is. One file says so; the rest of the folder speaks only of
-    /// enrollment, so changing the engine later touches that file alone.
+    /// Setting up a phone ends in the phone code step as it is. Two files say so, the engine and the sheet that shows
+    /// its model; the rest of the folder speaks only of enrollment, so changing the engine later touches those two.
     @Test func phoneEnrollment_namesThePhoneCodeEngine_onlyInItsSeam() throws {
-        let rest = try code(in: "MFA/Factors/PhoneEnrollment", except: ["PhoneEnrollmentEngine.swift"])
+        let seamFiles: Set<String> = ["PhoneEnrollmentEngine.swift", "PhoneEnrollmentCodeSheet.swift"]
+        let rest = try code(in: "MFA/Factors/PhoneEnrollment", except: seamFiles)
         #expect(rest.count >= 5, "the rule would pass vacuously if the folder were renamed")
         let found = try violations(in: rest, matching: #"\bPhoneCode\w*"#)
         #expect(found.isEmpty, "\(found)")
-        let seam = try code(in: "MFA/Factors/PhoneEnrollment").filter { $0.file == "PhoneEnrollmentEngine.swift" }
-        #expect(seam.count == 1, "the rule would pass vacuously if the seam were renamed")
+        let seam = try code(in: "MFA/Factors/PhoneEnrollment").filter { seamFiles.contains($0.file) }
+        #expect(seam.count == 2, "the rule would pass vacuously if the seam were renamed")
     }
 
     /// The sheet is a piece of the design system: it takes any content and knows no flow, no factor and no Auth0, and
