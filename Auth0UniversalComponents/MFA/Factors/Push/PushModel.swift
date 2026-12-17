@@ -14,7 +14,7 @@ public struct PushChallengeModel: MfaFactorModel, Equatable {
     /// it reaches 0 does nothing. The model is published again each second while it counts down. Show it with
     /// `messages.pushChallenge.resend.cooldown(model.resendAvailableIn)`.
     public let resendAvailableIn: Int
-    /// Whether there is another factor to switch to.
+    /// Whether there is a list of factors to go back to.
     public let canSwitch: Bool
     /// Sends the request again.
     public let resend: MfaAction<Void>
@@ -29,7 +29,7 @@ public struct PushChallengeModel: MfaFactorModel, Equatable {
     ///   - deviceName: The name of the device the request was sent to.
     ///   - canResend: Whether the server allows the request to be sent again.
     ///   - resendAvailableIn: Seconds until resend is allowed; 0 when it can be used now.
-    ///   - canSwitch: Whether there is another factor to switch to.
+    ///   - canSwitch: Whether there is a list of factors to go back to.
     ///   - resend: Sends the request again.
     ///   - switchFactor: Goes back to the factor list.
     ///   - cancel: Ends the flow.

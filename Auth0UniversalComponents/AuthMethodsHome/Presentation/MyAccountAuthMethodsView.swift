@@ -184,13 +184,11 @@ public struct MyAccountAuthMethodsView: View {
     private func authMethodView(_ component: MyAccountAuthViewComponentData) -> some View {
         switch component {
         case .createPasskey(let model):
-            if #available(iOS 16.6, macOS 13.5, visionOS 1.0, *) {
-                if let viewModel = model as? PasskeysEnrollmentViewModel,
-                    collapsePasskeyBanner == false {
-                    EnrollPasskeyView(collapsePasskeyBanner: $collapsePasskeyBanner,
-                                      viewModel: viewModel)
-                        .padding(.bottom, theme.spacing.xl)
-                }
+            if let viewModel = model as? PasskeysEnrollmentViewModel,
+                collapsePasskeyBanner == false {
+                EnrollPasskeyView(collapsePasskeyBanner: $collapsePasskeyBanner,
+                                  viewModel: viewModel)
+                    .padding(.bottom, theme.spacing.xl)
             }
         case .signinMethods(let viewModel):
             MyAccountAuthMethodView(viewModel: viewModel)

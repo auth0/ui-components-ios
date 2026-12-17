@@ -73,16 +73,20 @@ struct ArchitectureTests {
     /// The passkey sign-in logic decides what to do with an offer and an answer; only the sheet (`Presentation/Passkey`)
     /// and the Auth0 client touch the system's passkey types. So the logic is tested without the system UI.
     @Test func passkeyLogic_knowsNothingOfTheSystemSheet() throws {
+        // Sign-in's and sign-up's decisions alike: the sheet is behind `PasskeyAuthorizing`.
         let logic = try code(in: "EmbeddedLogin/Domain/Auth/Passkey") + code(in: "EmbeddedLogin/Domain/Coordination")
+            + code(in: "EmbeddedLogin/Signup/Domain")
         #expect(logic.count >= 8, "the rule would pass vacuously if no files were read")
-        let found = try violations(in: logic, matching: #"import AuthenticationServices|\bASAuthorization\w*|\bLoginPasskey\b"#)
+        let found = try violations(in: logic, matching:
+            #"import AuthenticationServices|\bASAuthorization\w*|\bLoginPasskey\b|\bSignupPasskey\b"#)
         #expect(found.isEmpty, "\(found)")
     }
 
     @Test func login_knowsNothingAboutMfa() throws {
-        // EmbeddedLoginView is where the two are put together; everything else in the login is blind to MFA.
-        let login = try code(in: "EmbeddedLogin/Domain") + code(in: "EmbeddedLogin/Presentation",
-                                                                except: ["EmbeddedLoginView.swift"])
+        // EmbeddedLoginView and EmbeddedSignupView are where the two are put together; everything else in the login is
+        // blind to MFA.
+        let login = try code(in: "EmbeddedLogin/Domain")
+            + code(in: "EmbeddedLogin/Presentation", except: ["EmbeddedLoginView.swift", "EmbeddedSignupView.swift"])
         let found = try violations(in: login, matching: #"\bMfa\w*|\bMFA\b|\bPush[A-Z]\w*|Guardian"#)
         #expect(found.isEmpty, "\(found)")
     }
@@ -120,7 +124,7 @@ struct ArchitectureTests {
 
     @Test func everyFactor_reachesTheServerOnlyThroughItsOwnTransportProtocol() throws {
         for folder in Self.factorFolders {
-            let found = try violations(in: code(in: folder), matching: #"URLSession|URLRequest|\.authorize\(|challengePush\(|verifyOob\(|challengePhone\(|challengeEmail\(|verifyOtp\(|verifyRecoveryCode\(|confirmRecoveryCode\("#)
+            let found = try violations(in: code(in: folder), matching: #"URLSession|URLRequest|\.authorize\(|challengePush\(|verifyOob\(|challengePhone\(|challengeEmail\(|verifyOtp\(|verifyRecoveryCode\(|confirmRecoveryCode\(|enrollPhone\(|enrollRecoveryCode\("#)
             #expect(found.isEmpty, "\(folder): \(found)")
         }
     }
@@ -133,6 +137,30 @@ struct ArchitectureTests {
         #expect(found.isEmpty, "\(found)")
         let seam = try code(in: "MFA/Factors/EmailCode").filter { $0.file == "EmailCodeEngine.swift" }
         #expect(seam.count == 1, "the rule would pass vacuously if the seam were renamed")
+    }
+
+    /// Setting up a phone ends in the phone code step as it is. Two files say so, the engine and the sheet that shows
+    /// its model; the rest of the folder speaks only of enrollment, so changing the engine later touches those two.
+    @Test func phoneEnrollment_namesThePhoneCodeEngine_onlyInItsSeam() throws {
+        let seamFiles: Set<String> = ["PhoneEnrollmentEngine.swift", "PhoneEnrollmentCodeSheet.swift"]
+        let rest = try code(in: "MFA/Factors/PhoneEnrollment", except: seamFiles)
+        #expect(rest.count >= 5, "the rule would pass vacuously if the folder were renamed")
+        let found = try violations(in: rest, matching: #"\bPhoneCode\w*"#)
+        #expect(found.isEmpty, "\(found)")
+        let seam = try code(in: "MFA/Factors/PhoneEnrollment").filter { seamFiles.contains($0.file) }
+        #expect(seam.count == 2, "the rule would pass vacuously if the seam were renamed")
+    }
+
+    /// The sheet is a piece of the design system: it takes any content and knows no flow, no factor and no Auth0, and
+    /// holds no words (its caller passes them).
+    @Test func bottomSheet_knowsNoFlowNoFactorNoAuth0_andHoldsNoWords() throws {
+        // The previews' sample copy is the one place words appear, and it is compiled for previews only.
+        let files = try code(in: "BottomSheet", except: ["Auth0BottomSheetPreviews.swift"])
+        #expect(files.count >= 3, "the rule would pass vacuously if the folder were renamed")
+        let found = try violations(in: files, matching: #"import Auth0\b|\bLogin[A-Z]\w*|\bEmbedded[A-Z]\w*|\bMfa[A-Z]\w*|\bSignup[A-Z]\w*|NextAction|AdditionalStep"#)
+        #expect(found.isEmpty, "\(found)")
+        let words = try violations(in: files, matching: #"\b(Text|Button|Label|TextField|SecureField|Toggle|Link|Section)\(\s*\""|\.accessibility(Label|Hint|Value)\(\s*\""|\.navigationTitle\(\s*\""|String\(localized|NSLocalizedString|LocalizedStringKey\(\s*\""#)
+        #expect(words.isEmpty, "\(words)")
     }
 
     @Test func screenKit_isTheOnlyCorePresentationFileThatNamesSharedComponents() throws {

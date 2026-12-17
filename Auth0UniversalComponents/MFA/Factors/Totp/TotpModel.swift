@@ -11,7 +11,7 @@ public struct TotpChallengeModel: MfaFactorModel, Equatable {
     /// `.network` when the connection dropped while the code was being checked: the screen stays and the code can be
     /// typed again. `nil` otherwise; cleared when the next check starts. Show `messages.totpChallenge.noConnection`.
     public let requestError: MfaError?
-    /// Whether there is another factor to switch to.
+    /// Whether there is a list of factors to go back to.
     public let canSwitch: Bool
     /// Checks a code. Pass all ``codeLength`` digits; anything else is ignored.
     public let submit: MfaAction<String>
@@ -27,7 +27,7 @@ public struct TotpChallengeModel: MfaFactorModel, Equatable {
     ///   - isVerifying: Whether a submitted code is being checked.
     ///   - isCodeRejected: Whether the last code was wrong.
     ///   - requestError: Why the last check failed, when the screen stays up.
-    ///   - canSwitch: Whether there is another factor to switch to.
+    ///   - canSwitch: Whether there is a list of factors to go back to.
     ///   - submit: Checks a code.
     ///   - switchFactor: Goes back to the factor list.
     ///   - cancel: Ends the flow.

@@ -89,7 +89,7 @@ struct LoginOptionsView: View {
         } message: {
             Text("Something went wrong!")
         }
-        .onChange(of: viewModel.error) { _ in
+        .onChange(of: viewModel.error) { _, _ in
             if viewModel.error.isNotNil {
                 showAlert = true
             }

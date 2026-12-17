@@ -149,13 +149,13 @@ import Testing
 
     @Test func theOffer_saysWhetherAPasswordFollows() {
         let identifiers = [SignupIdentifier(type: .email, isRequired: true)]
-        func password(_ requirement: CredentialRequirement) -> SignupPasswordRequirement? {
+        func password(_ requirement: CredentialRequirement) -> SignupCredentialRequirement? {
             SignupOffer(in: [.signup(identifiers: identifiers, passwordRequirement: requirement,
                                      passkeyRequirement: .none)])?.roles.password
         }
         #expect(password(.required) == .required)
         #expect(password(.optional) == .optional)
-        #expect(password(.none) == SignupPasswordRequirement.none)
+        #expect(password(.none) == SignupCredentialRequirement.none)
     }
 
     @Test func theConfirmation_carriesTheRules() {
@@ -178,5 +178,18 @@ import Testing
                 == .passwordNotAccepted)
         #expect(SignupFailure(EmbeddedAuthFixtures.terminal("access_denied", description: "password_leaked"))
                 == .passwordLeaked)
+    }
+
+    /// The reasons Auth0.swift 4.0.0-beta.6 added for a sign-up that stays open, and the one this flow can't answer.
+    @Test func theBetaSixSignupReasons_areReadByTheirOwnFailure() {
+        #expect(!SignupFailure.passwordInBreach.endsSignup)
+        #expect(!SignupFailure.rejectedByAction(serverText: nil).endsSignup)
+        #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "password_leaked")) == .passwordInBreach)
+        #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "validation_error"))
+                == .rejectedByAction(serverText: nil))
+        #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "invalid_phone")) == .invalidPhone)
+        // No custom fields are sent, so there is nothing fewer to send: it ends.
+        #expect(SignupFailure(EmbeddedAuthFixtures.needs([], subReason: "custom_fields_max_size_exceeded"))
+                == .ended)
     }
 }

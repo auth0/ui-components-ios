@@ -108,7 +108,7 @@ struct LoginAccountLinkRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!isEnabled)
-            .opacity(isEnabled ? 1 : 0.5)
+            .opacity(isEnabled ? 1 : Auth0ControlOpacity.disabled)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)

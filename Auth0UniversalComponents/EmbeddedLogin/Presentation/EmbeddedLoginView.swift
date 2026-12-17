@@ -10,16 +10,16 @@ public enum EmbeddedLoginSignup: Sendable, Equatable {
     case hidden
 }
 
-/// Whether the login's first screen offers to sign in with a passkey. Off unless the app turns it on: a passkey only
-/// works once the app is set up for it, which the SDK can't check.
+/// Whether the login offers to sign in with a passkey, and sign-up to create one. Off unless the app turns it on: a
+/// passkey only works once the app is set up for it, which the SDK can't check.
 public enum EmbeddedLoginPasskey: Sendable, Equatable {
-    /// "Continue with passkey" on the first screen, when the tenant offers it and the OS supports passkeys (iOS 16.6,
-    /// macOS 13.5, visionOS 1). Pass it once the app is set up: the tenant's custom domain as the app's `Domain`, the
-    /// app's Team ID and bundle ID in the Auth0 application's Device Settings, and an Associated Domains
-    /// `webcredentials:` entry for the domain. Without them every passkey fails: see "Sign in with a Passkey" in
-    /// EXAMPLES.md.
+    /// "Continue with Passkey" on the login's first screen, and "Create a passkey" at the end of a sign-up, when the
+    /// tenant offers them. Pass it once the app is set up: the tenant's custom domain as the app's `Domain`, the app's
+    /// Team ID and bundle ID in the Auth0 application's Device Settings, and an Associated Domains `webcredentials:`
+    /// entry for the domain. Without them every passkey fails: see "Sign in with a Passkey" and "Sign up with a
+    /// Passkey" in EXAMPLES.md.
     case offered
-    /// No passkey button, and the server isn't told the login can use one. The default.
+    /// No passkey button, and a passkey the server offers is never shown. The default.
     case hidden
 }
 
@@ -57,6 +57,9 @@ public struct EmbeddedLoginView: View {
     private let onAuthenticated: @MainActor (Credentials) throws -> Void
     private let mfa: MfaConfiguration
     @StateObject private var additionalStep: EmbeddedMfaStep
+    /// Runs what the tenant asks for after a sign-up opened from here. The sign-in's own step above never sets anything
+    /// up; this one does, when the tenant's policy asks a new user for a second step.
+    @StateObject private var signupStep: EmbeddedMfaStep
     @StateObject private var handOver: CredentialsHandOver
     @Environment(\.mfaErrorHandler) private var mfaErrorHandler
 
@@ -66,9 +69,12 @@ public struct EmbeddedLoginView: View {
     ///     default follows the order the tenant lists them in.
     ///   - signup: Whether the first screen links to sign-up when the tenant offers it. The default does; pass
     ///     `.hidden` to keep the login to signing in. How the first screen looks is set with `embeddedEntry(_:)`.
-    ///   - passkey: Whether the first screen offers "Continue with passkey" when the tenant does. The default
-    ///     doesn't; pass `.offered` once the app is set up for passkeys (see `EmbeddedLoginPasskey.offered`).
-    ///   - mfa: Copy, screens and presentation for the MFA steps. The defaults need no configuration.
+    ///   - passkey: Whether the first screen offers "Continue with Passkey", and the sign-up it opens "Create a
+    ///     passkey", when the tenant does. The default doesn't; pass `.offered` once the app is set up for passkeys
+    ///     (see `EmbeddedLoginPasskey.offered`).
+    ///   - mfa: Copy, screens and presentation for the MFA steps. The defaults need no configuration. They also dress
+    ///     the factor set-up at the end of an account created from the "Sign up" link (see `EmbeddedSignupView`); the
+    ///     sign-in's own steps never set anything up.
     ///   - onAccountCreated: Called on the main actor, once, right after `onAuthenticated` took the credentials of an
     ///     account the user just created from the "Sign up" link, so the app can say so on its next screen, for
     ///     example with an "Account created" toast (`auth0Toast(_:edge:)`). Not called when the user signs in, or
@@ -90,6 +96,8 @@ public struct EmbeddedLoginView: View {
         self.onAuthenticated = onAuthenticated
         self.mfa = mfa
         _additionalStep = StateObject(wrappedValue: EmbeddedMfaStep(configuration: mfa))
+        _signupStep = StateObject(wrappedValue: EmbeddedMfaStep(
+            configuration: mfa, bindings: EmbeddedMfaStep.enrollmentBindings))
         _handOver = StateObject(wrappedValue: CredentialsHandOver(onAuthenticated))
     }
 
@@ -99,6 +107,8 @@ public struct EmbeddedLoginView: View {
         // the first appearance. Plain properties, so setting them doesn't redraw anything.
         additionalStep.errorHandler = mfaErrorHandler?.perform
         additionalStep.configuration = mfa
+        signupStep.errorHandler = mfaErrorHandler?.perform
+        signupStep.configuration = mfa
         handOver.handler = { [onAuthenticated] credentials in try onAuthenticated(credentials) }
         handOver.onAccountCreated = onAccountCreated
         return LoginRenderingHostView(
@@ -112,7 +122,10 @@ public struct EmbeddedLoginView: View {
             makeSignup: signup == .offered ? { backToLogin in
                 AnyView(SignupRenderingHostView(
                     interactor: Auth0SignupInteractor(credentialsDelivery: handOver.forSignup(),
-                                                      connection: connection),
+                                                      connection: connection, createsPasskeys: passkey.isAdvertised,
+                                                      additionalStepCapabilities: signupStep.capabilities),
+                    passkeyAuthorizer: passkey.makeAuthorizer(),
+                    additionalStep: signupStep,
                     backToLogin: backToLogin))
             } : nil)
     }

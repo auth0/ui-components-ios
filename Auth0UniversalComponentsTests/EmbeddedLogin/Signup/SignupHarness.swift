@@ -36,16 +36,19 @@ struct SignupHarness {
 
     /// `kind` is what the connection signs up with: the script answers with that kind's menus. `pair` is a connection
     /// with two identifiers instead: the script answers with the lists of that sign-up, up to the account.
-    init(connection: String? = "db", kind: SignupIdentifierKind = .email, pair: Pair? = nil) {
+    /// `passkeys` is the system sheet of an app that set up passkeys; `nil` is one that hasn't.
+    init(connection: String? = "db", kind: SignupIdentifierKind = .email, pair: Pair? = nil,
+         passkeys: ScriptedPasskeyAuthorizer? = nil, additionalStep: AdditionalStepProviding? = nil) {
         let delivered = delivered
         let handOver = CredentialsHandOver { credentials in
             if delivered.failsToSave { throw CredentialsNotSavedError() }
             delivered.credentials.append(credentials)
         }
         handOver.onAccountCreated = { delivered.credentialsAtAccountCreated.append(delivered.credentials.count) }
-        let interactor = Auth0SignupInteractor(client: client, credentialsDelivery: handOver, connection: connection)
+        let interactor = Auth0SignupInteractor(client: client, credentialsDelivery: handOver, connection: connection,
+                                               createsPasskeys: passkeys != nil, handsOver: additionalStep != nil)
         gate = SuspendableSignupInteractor(interactor)
-        sut = SignupFlowCoordinator(interactor: gate)
+        sut = SignupFlowCoordinator(interactor: gate, passkeyAuthorizer: passkeys, additionalStep: additionalStep)
         // Signup, then identify, challenge, verify, confirm.
         let script = client.scripted
         if let pair {
@@ -178,5 +181,10 @@ final class SuspendableSignupInteractor: SignupInteracting {
     func confirm(password: String?) async throws {
         await hold(.confirm)
         try await base.confirm(password: password)
+    }
+
+    func confirm(passkey: PasskeyRegistration) async throws -> SignupMenu? {
+        await hold(.confirm)
+        return try await base.confirm(passkey: passkey)
     }
 }

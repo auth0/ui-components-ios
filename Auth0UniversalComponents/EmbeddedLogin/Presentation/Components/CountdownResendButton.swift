@@ -16,6 +16,9 @@ struct CountdownResendButton: View {
     let remaining: Int
     /// Turns the button off while a code is being checked or sent.
     let isBusy: Bool
+    /// This button's own request is running (a new code is being sent): a spinner takes the place of the title, and the
+    /// button keeps its size. The button is off meanwhile, but its spinner isn't dimmed.
+    let isLoading: Bool
     let title: String
     let cooldownTitle: (Int) -> String
     let look: Look
@@ -25,11 +28,12 @@ struct CountdownResendButton: View {
 
     static let defaultTitle = "Resend Code"
 
-    init(remaining: Int, isBusy: Bool = false, title: String = defaultTitle,
+    init(remaining: Int, isBusy: Bool = false, isLoading: Bool = false, title: String = defaultTitle,
          cooldownTitle: @escaping (Int) -> String = { "Resend in \($0) sec…" }, look: Look = .filled,
          onResend: @escaping () -> Void) {
         self.remaining = remaining
         self.isBusy = isBusy
+        self.isLoading = isLoading
         self.title = title
         self.cooldownTitle = cooldownTitle
         self.look = look
@@ -45,17 +49,26 @@ struct CountdownResendButton: View {
             button
                 .buttonStyle(.plain)
                 .auth0TextStyle(theme.typography.body)
-                .foregroundStyle(theme.colors.text.regular.opacity(isOff ? 0.7 : 1))
+                .foregroundStyle(theme.colors.text.regular.opacity(isOff && !isLoading ? 0.7 : 1))
                 .frame(maxWidth: .infinity)
         }
     }
 
-    private var isOff: Bool { remaining > 0 || isBusy }
+    private var isOff: Bool { remaining > 0 || isBusy || isLoading }
 
     private var button: some View {
-        Button(remaining > 0 ? cooldownTitle(remaining) : title, action: onResend)
-            .disabled(isOff)
-            .accessibilityLabel(remaining > 0 ? "\(title), available in \(remaining) seconds" : title)
+        Button(action: onResend) {
+            Text(remaining > 0 ? cooldownTitle(remaining) : title)
+                .opacity(isLoading ? 0 : 1)
+                .overlay {
+                    if isLoading {
+                        Auth0Loader(tintColor: look == .text ? theme.colors.text.regular : theme.colors.text.onPrimary)
+                    }
+                }
+        }
+        .disabled(isOff)
+        .accessibilityLabel(remaining > 0 ? "\(title), available in \(remaining) seconds" : title)
+        .accessibilityValue(isLoading ? "Loading" : "")
     }
 }
 
@@ -98,6 +111,7 @@ private struct FactorFilledButtonStyle: ButtonStyle {
         CountdownResendButton(remaining: 0, look: .text) {}
         CountdownResendButton(remaining: 42, look: .text) {}
         CountdownResendButton(remaining: 0, isBusy: true, look: .text) {}
+        CountdownResendButton(remaining: 0, isBusy: true, isLoading: true, look: .text) {}
     }
     .padding()
 }

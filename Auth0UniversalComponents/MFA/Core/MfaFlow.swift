@@ -17,8 +17,11 @@ struct MfaFlowState: Equatable {
     /// The last token of the previous round. Sessions with a higher token were started in this round.
     var roundStartToken = 0
     var failure: MfaError?
+    /// The menu is shown as a list: it has several rows, or it sets a factor up (even a single row is listed then).
+    /// "Back to the list" is only meaningful when there is one.
+    var showsList = false
 
-    var canSwitch: Bool { offers.count > 1 }
+    var canSwitch: Bool { showsList }
     var isTerminal: Bool { phase == .finished || phase == .failed }
 }
 
@@ -26,7 +29,9 @@ enum MfaFlowEvent: Equatable {
     /// A menu of factors: the first round (`token` 0) or an additional one reported by a session of this round.
     case menu([MfaFactorOffer], token: Int)
     case select(id: String)
-    case switchFactor
+    /// Back to the list. Carries the token of the session the user is leaving (the one whose sheet or button asked), so
+    /// a late dismissal of an earlier session can't send the one now running back to the list.
+    case switchFactor(token: Int)
     case cancel
     /// A session verified the user. Accepted from any session while the flow is live.
     case completed(token: Int)
@@ -69,8 +74,8 @@ extension MfaFlowState {
         case let .select(id):
             guard phase == .choosing, let offer = offers.first(where: { $0.id == id }) else { return [] }
             return begin(offer)
-        case .switchFactor:
-            guard canSwitch, phase == .inFactor else { return [] }
+        case let .switchFactor(token):
+            guard canSwitch, phase == .inFactor, token == self.token else { return [] }
             let old = token
             phase = .choosing
             current = nil
@@ -111,11 +116,12 @@ extension MfaFlowState {
         round += 1
         offers = registry.eligible(raw)
         current = nil
+        showsList = offers.count > 1 || (offers.count == 1 && registry.isEnrollment(offers[0]))
         switch offers.count {
         case 0:
             return finished + failing(.noEligibleFactors)
-        case 1:
-            return finished + begin(offers[0])                      // one factor: skip the list
+        case 1 where !showsList:
+            return finished + begin(offers[0])                      // one factor to check: skip the list
         default:
             phase = .choosing
             return finished

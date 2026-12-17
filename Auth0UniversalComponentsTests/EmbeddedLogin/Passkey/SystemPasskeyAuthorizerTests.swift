@@ -137,6 +137,24 @@ struct SystemPasskeyAuthorizerTests {
         return (sut, controllers)
     }
 
+    /// What the sheet returns for `PasskeyFixtures.assertion`.
+    static let picked = PasskeyCredentialReadingTests.FakePasskey(
+        credentialID: Data([1, 2, 3]), userID: Data([4, 5]), rawClientDataJSON: Data("{}".utf8),
+        rawAuthenticatorData: Data([6]), signature: Data([7]))
+
+    /// What the sheet returns for `PasskeyFixtures.registration`.
+    struct CreatedPasskey: SystemPasskeyRegistrationCredential {
+        var credentialID = Data([9, 8, 7])
+        var rawClientDataJSON = Data("{}".utf8)
+        var rawAttestationObject: Data? = Data([6, 5])
+        var isCrossPlatform = false
+    }
+
+    static let signupChallenge = SignupPasskeyChallenge(relyingPartyID: "login.example.com",
+                                                        challenge: Data("challenge-1".utf8),
+                                                        userID: Data("user-1".utf8),
+                                                        userName: "sarah.doe@example.com")
+
     private func untilShown(_ controllers: Controllers, count: Int = 1) async {
         while controllers.made.count < count || controllers.made[count - 1].performed == 0 { await Task.yield() }
     }
@@ -196,8 +214,8 @@ struct SystemPasskeyAuthorizerTests {
         let request = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
         await untilShown(controllers)
 
-        sut.receive(.assertion(PasskeyFixtures.assertion), from: controllers.made[0])
-        sut.receive(.failed, from: controllers.made[0])
+        sut.receive(.credential(Self.picked), from: controllers.made[0])
+        sut.receive(.error(ASAuthorizationError(.failed)), from: controllers.made[0])
         sut.authorizationController(controller: controllers.made[0],
                                     didCompleteWithError: ASAuthorizationError(.canceled))
 
@@ -215,7 +233,7 @@ struct SystemPasskeyAuthorizerTests {
         await untilShown(controllers, count: 2)
         sut.authorizationController(controller: controllers.made[0],
                                     didCompleteWithError: ASAuthorizationError(.canceled))
-        sut.receive(.assertion(PasskeyFixtures.assertion), from: controllers.made[1])
+        sut.receive(.credential(Self.picked), from: controllers.made[1])
 
         #expect(await second.value == .assertion(PasskeyFixtures.assertion))
     }
@@ -226,6 +244,104 @@ struct SystemPasskeyAuthorizerTests {
             authorizationRequests: [PasskeyAssertionRequestBuilder.request(for: PasskeyFixtures.challenge)])
         // `makeSUT` gives the authorizer an anchor that finds no window: the sheet still gets one, and nothing crashes.
         _ = sut.presentationAnchor(for: controller)
+    }
+
+    // MARK: Creating a passkey
+
+    @Test func aCreatedPasskey_isTheAnswer_andASecondCallbackChangesNothing() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers)
+
+        sut.receive(.credential(CreatedPasskey()), from: controllers.made[0])
+        sut.receive(.error(ASAuthorizationError(.failed)), from: controllers.made[0])
+
+        #expect(await request.value == .registration(PasskeyFixtures.registration))
+    }
+
+    @Test func registration_aCancelledSheet_isACancel_andAnyOtherErrorAFailure() async {
+        let (sut, controllers) = makeSUT()
+        let closed = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers)
+        sut.authorizationController(controller: controllers.made[0],
+                                    didCompleteWithError: ASAuthorizationError(.canceled))
+        #expect(await closed.value == .cancelled)
+
+        let failed = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers, count: 2)
+        sut.authorizationController(controller: controllers.made[1],
+                                    didCompleteWithError: ASAuthorizationError(.failed))
+        #expect(await failed.value == .failed)
+    }
+
+    @Test func aCancelledSignInTask_leavesTheSheetUp_asBefore() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers)
+
+        request.cancel()
+        for _ in 0..<5 { await Task.yield() }
+
+        #expect(controllers.made[0].cancelled == 0, "only cancel() closes the sign-in sheet")
+        sut.receive(.credential(Self.picked), from: controllers.made[0])
+        #expect(await request.value == .assertion(PasskeyFixtures.assertion))
+    }
+
+    @Test func aCancelledRequest_closesTheSheet_andAnswersCancelled() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers)
+
+        request.cancel()
+
+        #expect(await request.value == .cancelled)
+        #expect(controllers.made[0].cancelled == 1)
+    }
+
+    @Test func registration_cancel_closesTheSheet() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers)
+
+        sut.cancel()
+
+        #expect(await request.value == .cancelled)
+        #expect(controllers.made[0].cancelled == 1)
+    }
+
+    @Test func aSignInAfterASignUpSheet_theOldSheetsLateAnswer_isDropped() async {
+        let (sut, controllers) = makeSUT()
+        let signup = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers)
+        let signIn = Task { await sut.assertion(for: PasskeyFixtures.challenge) }
+        await untilShown(controllers, count: 2)
+
+        #expect(await signup.value == .cancelled)
+        sut.receive(.credential(CreatedPasskey()), from: controllers.made[0])
+        sut.receive(.credential(Self.picked), from: controllers.made[1])
+        #expect(await signIn.value == .assertion(PasskeyFixtures.assertion))
+    }
+
+    @Test func aSignInCredential_isNotAPasskeyCreated() async {
+        let (sut, controllers) = makeSUT()
+        let request = Task { await sut.registration(for: Self.signupChallenge) }
+        await untilShown(controllers)
+
+        sut.receive(.credential(Self.picked), from: controllers.made[0])
+
+        #expect(await request.value == .failed)
+    }
+
+    @Test func theRegistrationRequest_carriesTheOfferAsSent() {
+        let request = PasskeyRegistrationRequestBuilder.request(for: SignupPasskeyChallenge(
+            relyingPartyID: "login.example.com", challenge: Data("challenge-1".utf8), userID: Data("user-1".utf8),
+            userName: "sarah.doe@example.com", userDisplayName: "Sarah", userVerification: .required))
+        #expect(request.relyingPartyIdentifier == "login.example.com")
+        #expect(request.challenge == Data("challenge-1".utf8))
+        #expect(request.userID == Data("user-1".utf8))
+        #expect(request.name == "sarah.doe@example.com")
+        #expect(request.displayName == "Sarah")
+        #expect(request.userVerificationPreference == .required)
     }
 
     @Test func cancel_withNothingUp_isHarmless() {

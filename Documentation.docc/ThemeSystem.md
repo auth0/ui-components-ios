@@ -258,6 +258,7 @@ The colour system is **two-layer**: a raw palette (stored in `Colors.xcassets`) 
 | `Background/LayerTop` | `#FFFFFF` | `#3F3F46` | Top-most layer — overlays, modals, popovers |
 | `Background/LayerMedium` | `#FCFCFC` | `#27272A` | Mid-level layer — cards, raised containers |
 | `Background/LayerBase` | `#F4F4F5` | `#09090B` | Foundational layer — main app background |
+| `Background/Sheet` | `#FFFFFF` | `#18181B` | The surface of a bottom sheet — darker than `LayerTop` in dark mode, so its text reads at 4.5:1 |
 
 **Background — Feedback**
 
@@ -281,6 +282,12 @@ The colour system is **two-layer**: a raw palette (stored in `Colors.xcassets`) 
 | Asset | Light (hex) | Dark (hex) | Description |
 |---|---|---|---|
 | `Border/Shadow` | `#CECECE · 50%` | `#3F3F46` | Depth / elevation shadow border |
+
+**Border — Sheet**
+
+| Asset | Light (hex) | Dark (hex) | Description |
+|---|---|---|---|
+| `Border/FieldOnSheet` | `#E4E4E7` | `#FAFAFA` | Idle outline of an input (code boxes, text and phone fields, checkbox) in a bottom sheet in dark mode; 3:1 or more on the sheet. Not read in light mode |
 
 **Text — Content**
 
@@ -316,6 +323,7 @@ The colour system is **two-layer**: a raw palette (stored in `Colors.xcassets`) 
 | `backgroundLayerTop` | `Background/LayerTop` | Overlay and modal backgrounds |
 | `backgroundLayerMedium` | `Background/LayerMedium` | Card and container backgrounds |
 | `backgroundLayerBase` | `Background/LayerBase` | Main app background |
+| `backgroundSheet` | `Background/Sheet` | Bottom sheet surface |
 
 **Background — Feedback**
 
@@ -339,6 +347,12 @@ The colour system is **two-layer**: a raw palette (stored in `Colors.xcassets`) 
 | Semantic token | Default palette entry | Usage |
 |---|---|---|
 | `borderShadow` | `Border/Shadow` | Depth and elevation shadow |
+
+**Border — Sheet**
+
+| Semantic token | Default palette entry | Usage |
+|---|---|---|
+| `borderFieldOnSheet` | `Border/FieldOnSheet` | Idle outline of an input inside a bottom sheet, in dark mode |
 
 **Text — Content**
 
@@ -420,6 +434,9 @@ Corner radii create visual hierarchy: tighter curves on small cells, softer curv
 | `inputField` | 14 pt | Text inputs, code display containers |
 | `button` | 16 pt | CTA buttons, auth-method cards |
 | `pill` | 24 pt | Pill-shaped outline buttons |
+| `bottomSheet` | 20 pt | The top corners of a bottom sheet |
+
+`bottomSheet` was added after the first release. A custom ``Auth0RadiusTokens`` written before it keeps compiling and gets this default.
 
 ---
 
@@ -447,8 +464,11 @@ Fixed component dimensions that define the height, width, and icon scale of SDK 
 | `borderWidthStrong` | 2 pt | An emphasised outline: the choice the user has made among several |
 | `focusRingWidth` | 3 pt | The ring around a focused field |
 | `errorRingWidth` | 4 pt | The ring around an invalid field |
+| `bottomSheetCloseCircle` | 40 pt | The circle behind a bottom sheet's close button (its touch target is `tapTarget`) |
+| `bottomSheetMinHeight` | 220 pt | The shortest a bottom sheet gets |
+| `bottomSheetMinWidth` | 380 pt | The narrowest a bottom sheet gets where it is a window (macOS) |
 
-The last eight were added after the first release. A custom ``Auth0SizeTokens`` written before them keeps compiling and gets these defaults.
+The last eleven were added after the first release. A custom ``Auth0SizeTokens`` written before them keeps compiling and gets these defaults.
 
 ---
 
@@ -464,7 +484,7 @@ Colours for content that isn't body text, drawn over a surface.
 
 `Auth0ColorTokens.foreground` has a default, so a theme written before this group existed keeps compiling. Supply your own with `DefaultAuth0ColorTokens(foreground: DefaultAuth0ForegroundColorTokens(linkPrimary: ...))`.
 
-One more colour was added to an existing group the same way: `border.elevation` (the drop shadow under a raised card).
+Two more colours were added to existing groups the same way: `border.elevation` (the drop shadow under a raised card) and `background.sheet` (the surface of a bottom sheet; a type written before it gets its own `layerTop`). `border.fieldOnSheet` is the outline of an input inside a bottom sheet in dark mode, where the usual borders fade into the sheet; a type written before it gets `border.bold`.
 
 ---
 

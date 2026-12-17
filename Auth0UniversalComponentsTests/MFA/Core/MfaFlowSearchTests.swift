@@ -59,12 +59,13 @@ struct MfaFlowSearchTests {
             ("one", [offerA0]), ("two", [offerA0, offerB0]), ("unsupported", [unknown]), ("none", [])
         ]
         var out: [(String, MfaFlowEvent)] = [
-            ("cancel", .cancel), ("switch", .switchFactor), ("committed", .committed),
+            ("cancel", .cancel), ("committed", .committed),
             ("commitFailed", .commitFailed(.credentialsNotSaved)),
             ("select", .select(id: "alpha:0")), ("select", .select(id: "beta:0")), ("select", .select(id: "nope"))
         ]
         for token in Set([0, state.token, state.token - 1, state.token + 1, state.roundStartToken]) {
             let stale = token == state.token ? "" : "stale "
+            out.append((stale + "switch", .switchFactor(token: token)))
             out.append((stale + "completed", .completed(token: token)))
             out.append((stale + "failed", .failed(.rejected, token: token)))
             for (name, offers) in menus { out.append((stale + "menu " + name, .menu(offers, token: token))) }

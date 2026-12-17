@@ -1,7 +1,7 @@
 import Foundation
 
 struct RecoveryCodeState: Equatable {
-    enum Phase: Equatable { case entering, verifying, saving, confirming, finished }
+    enum Phase: Equatable { case entering, fetching, verifying, saving, confirming, finished }
 
     var phase = Phase.entering
     /// The code the server issued in place of the one just used. Kept only until the flow ends.
@@ -9,11 +9,18 @@ struct RecoveryCodeState: Equatable {
     var isCodeRejected = false
     /// The last request never reached the server: nothing was lost, and the same step can be tried again.
     var requestError: MfaError?
+    /// Asking for the code to save failed on a lost connection, so the sheet is up to say so and asks again. Stays set
+    /// for the rest of the flow: the sheet remains while the next ask is in flight.
+    var fetchFailed = false
     /// False once the user moved to another factor: no new requests.
     var isActive = true
 }
 
 enum RecoveryCodeEvent: Equatable {
+    /// Setting a code up: ask the server for the one to save, before anything is typed. Also "Try again" after a lost
+    /// connection: the same request is sent again.
+    case begin
+    case fetched(newCode: String)
     case submit(String)
     case verified(RecoveryCodeVerification)
     case confirm
@@ -29,6 +36,7 @@ enum RecoveryCodeReport: Equatable {
 }
 
 enum RecoveryCodeEffect: Equatable {
+    case fetch
     case verify(String)
     case confirm
     case report(RecoveryCodeReport)
@@ -53,14 +61,24 @@ enum RecoveryCodeMachine {
     }
 }
 
-// swiftlint:disable cyclomatic_complexity
+// swiftlint:disable cyclomatic_complexity function_body_length
 
 extension RecoveryCodeState {
     fileprivate mutating func apply(_ event: RecoveryCodeEvent) -> [RecoveryCodeEffect] {
         switch event {
+        case .begin:
+            guard phase == .entering, isActive else { return [] }
+            phase = .fetching
+            requestError = nil
+            return [.fetch]
+        case let .fetched(code):
+            guard phase == .fetching else { return [] }
+            phase = .saving
+            newCode = code
+            return []
         case let .submit(typed):
             let code = typed.cleanedRecoveryCode
-            guard phase == .entering, isActive, !code.isEmpty else { return [] }
+            guard phase == .entering, isActive, !fetchFailed, !code.isEmpty else { return [] }
             phase = .verifying
             isCodeRejected = false
             requestError = nil
@@ -89,13 +107,25 @@ extension RecoveryCodeState {
             case let .anotherFactor(offers): return [.report(.anotherFactor(offers))]
             }
         case let .failed(error):
-            guard phase == .verifying || phase == .confirming else { return [] }
-            // Back where the request started, so the same step can be tried again.
+            guard phase == .verifying || phase == .confirming || phase == .fetching else { return [] }
+            // Back where the request started, so the same step can be tried again. Only a lost connection is
+            // retryable: anything else ends the flow.
             guard error == .network else {
                 finish()
                 return [.report(.failed(error))]
             }
-            phase = phase == .verifying ? .entering : .saving
+            switch phase {
+            case .verifying:
+                phase = .entering
+            case .fetching:
+                // No code was shown yet, so nothing was lost on this side; asking again is `.begin`. A reply that was
+                // lost may still have been processed by the server: the answer to the second ask is whatever it says
+                // now, and an answer that ends the sign-in ends the flow, as it would have before.
+                phase = .entering
+                fetchFailed = true
+            default:
+                phase = .saving
+            }
             requestError = error
             return []
         case .deactivate:
@@ -110,4 +140,4 @@ extension RecoveryCodeState {
     }
 }
 
-// swiftlint:enable cyclomatic_complexity
+// swiftlint:enable cyclomatic_complexity function_body_length

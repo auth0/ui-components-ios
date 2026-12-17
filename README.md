@@ -24,8 +24,9 @@ This library provides ready-to-use UI components for multi-factor authentication
 - 💬 **SMS OTP** - Phone number verification via one-time codes
 - 📧 **Email OTP** - Email-based verification, and its code as a step when signing in with Embedded Login
 - 🔑 **Recovery Codes** - Backup authentication codes for account recovery, enrolled in My Account and usable as a step when signing in with Embedded Login
-- 🔓 **Embedded Login (beta)** - Native email or SMS one-time-code sign-in, or a password, with `EmbeddedLoginView`, and sign-up with an email, a phone number, or both, and a password when the connection collects one, with `EmbeddedSignupView`; the logo, layout and words of the entry screen follow your theme and can be replaced. When the tenant asks for more, multi-factor steps run in place: Guardian push, the code from an authenticator app, SMS, voice and email codes, and recovery codes. See [Examples](EXAMPLES.md#embedded-login)
-- 🔐 **Passkeys** - Passwordless authentication using FIDO2/WebAuthn standards (Requires iOS 16.6+, macOS 13.5+, visionOS 1.0+)
+- 🔓 **Embedded Login (beta)** - Native email or SMS one-time-code sign-in, or a password, or a passkey (opt-in, `passkey: .offered`), with `EmbeddedLoginView`, and sign-up with an email, a phone number, or both, and a password or a passkey (opt-in) when the connection collects one, with `EmbeddedSignupView`; the logo, layout and words of the entry screen follow your theme and can be replaced. Every embedded sign-in and sign-up uses PKCE, with nothing to configure. When the tenant asks for more, multi-factor steps run in place: Guardian push, the code from an authenticator app, SMS, voice and email codes, and recovery codes. See [Examples](EXAMPLES.md#embedded-login)
+- 📱 **Set up a second step at sign-up** - When the tenant asks a new user for one, a text-message code is set up in place, on bottom sheets, with nothing to configure. See [Examples](EXAMPLES.md#set-up-a-text-message-code-at-the-end-of-sign-up)
+- 🔐 **Passkeys** - Passwordless authentication using FIDO2/WebAuthn standards: enroll a passkey in My Account, create one at Embedded sign-up, and sign in with it in Embedded Login (Requires iOS 17.0+, macOS 14.0+, visionOS 1.0+)
 - ✨ **Skeleton shimmer loading** - Card screens show animated, theme-aware skeleton placeholders while data loads (light/dark mode, Reduce Motion aware)
 
 All components are built on top of the [Auth0 Swift SDK](https://github.com/auth0/Auth0.swift) and integrate with Auth0's My Account APIs.
@@ -38,7 +39,7 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 ### Requirements
 
-- iOS 16.0+
+- iOS 17.0+
 - macOS 14.0+
 - visionOS 1.0+
 - Swift 6.0+
@@ -48,6 +49,10 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 | Universal Components | Auth0.swift | Notes |
 |---|---|---|
+| Unreleased | 4.0.0-beta.6 (exact) | Breaking: needs **iOS 17 / macOS 14** (was iOS 16 / macOS 13), because Auth0.swift 4.0.0-beta.6 and its SimpleKeychain and JWTDecode.swift dependencies do. This applies to the whole package, My Account screens included. Carthage users rebuild every platform (see the [CHANGELOG](CHANGELOG.md)). Also breaking in behaviour, with no API change: a breached password and an Action's refusal stay on the sign-up's password screen, an Action's own message is shown, and too many resends is inline at sign-in |
+| 1.0.0-beta.8 | 4.0.0-beta.5 (exact) | Adds sign-up with a passkey to Embedded Login (opt-in: `EmbeddedSignupView(passkey: .offered)`), and renames the first screen's username button to "Continue with Username". No breaking changes |
+| 1.0.0-beta.7 | 4.0.0-beta.5 (exact) | Adds password sign-up and passkey sign-in (opt-in: `EmbeddedLoginView(passkey: .offered)`) to Embedded Login; embedded sign-in and sign-up use PKCE. Breaking: needs exactly Auth0.swift 4.0.0-beta.5 (see the [CHANGELOG](CHANGELOG.md)) |
+| 1.0.0-beta.6 | 4.0.0-beta.3 (exact) | Adds sign-up with an email and a phone number, voice codes at sign-in, `onAccountCreated` and a restylable toast. Breaking: pins Auth0.swift 4.0.0-beta.3 exactly |
 | 1.0.0-beta.5 | 4.0.0-beta.3+ (< 5.0.0) | Adds sign-up with an email or a phone number to Embedded Login, and a composable entry screen with a brand logo. No breaking changes |
 | 1.0.0-beta.4 | 4.0.0-beta.3+ (< 5.0.0) | Adds password sign-in to Embedded Login, and email codes, the authenticator app's code and recovery codes as multi-factor steps. Breaking: needs Auth0.swift 4.0.0-beta.3 or later. A user whose only factor is an authenticator app now gets its code screen instead of `MfaError.noEligibleFactors` (see the [CHANGELOG](CHANGELOG.md)) |
 | 1.0.0-beta.3 | 4.0.0-beta.1+ (< 5.0.0) | Adds sign-in with a phone number (SMS OTP) to Embedded Login, and SMS and voice codes as multi-factor steps. No breaking changes |
@@ -55,7 +60,9 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 | 1.0.0-beta.1 | 4.0.0-beta.0+ (< 5.0.0) | Adds Embedded Login. Breaking: needs the Auth0.swift 4 beta |
 | 1.0.0-beta.0 | 2.21.0+ (< 3.0.0) | First beta |
 
-> ⚠️ **Auth0.swift is pinned.** Swift Package Manager uses exactly Auth0.swift `4.0.0-beta.5`, the version the Cartfile pins and this SDK is tested against, so a newer Auth0.swift pre-release can't change what it builds against. If your app also depends on Auth0.swift directly, use `4.0.0-beta.5` too. `1.0.0-beta.6` pins `4.0.0-beta.3`, and `1.0.0-beta.5` and earlier accepted any version from `4.0.0-beta.3` but don't build against `4.0.0-beta.4` or later.
+> ⚠️ **Auth0.swift is pinned.** Swift Package Manager uses exactly Auth0.swift `4.0.0-beta.6`, the version the Cartfile pins and this SDK is tested against, so a newer Auth0.swift pre-release can't change what it builds against. If your app also depends on Auth0.swift directly, use `4.0.0-beta.6` too. `1.0.0-beta.8` and `1.0.0-beta.7` pin `4.0.0-beta.5`, `1.0.0-beta.6` pins `4.0.0-beta.3`, and `1.0.0-beta.5` and earlier accepted any version from `4.0.0-beta.3` but don't build against `4.0.0-beta.4` or later.
+>
+> ⚠️ **iOS 17 / macOS 14 minimum.** Auth0.swift `4.0.0-beta.6` requires iOS 17 and macOS 14, so the SDK does too, from the first release that pins it. An app that targets iOS 16 or macOS 13 can stay on `1.0.0-beta.8` with Auth0.swift `4.0.0-beta.5`, or raise its deployment target; Swift Package Manager reports "requires minimum platform version 17.0" otherwise. Carthage reports no resolution error: an app that targets iOS 16 gets only a linker warning that the frameworks were built for a newer iOS, and must raise its target or stay on `1.0.0-beta.8`.
 
 > ⚠️ **Breaking change in 1.0.0-beta.1:** This SDK now depends on the **pre-release Auth0.swift `4.0.0-beta.0`**, up from Auth0.swift 2.x. If your app also depends on Auth0.swift directly, move it to `4.0.0-beta.0` or later. If you aren't ready to move, pin this SDK with `exact: "1.0.0-beta.0"`. See the [CHANGELOG](CHANGELOG.md) for the migration notes.
 
@@ -65,11 +72,11 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 Add the following to your `Package.swift`:
 
-```swift
-.package(url: "https://github.com/auth0/ui-components-ios.git", from: "1.0.0-beta.5")
-```
+> **Note:** The range below also accepts later `1.0.0` betas, and the betas after `1.0.0-beta.8` need iOS 17 or later (Auth0.swift 4.0.0-beta.6 does). An app that still supports iOS 16 should stay on one beta, with `exact: "1.0.0-beta.8"`.
 
-> **Note:** This range also accepts later `1.0.0` betas. To stay on one beta, use `exact: "1.0.0-beta.5"`.
+```swift
+.package(url: "https://github.com/auth0/ui-components-ios.git", from: "1.0.0-beta.8")
+```
 
 Or use Xcode: File → Add Packages → Enter the repository URL.
 
@@ -78,7 +85,7 @@ Or use Xcode: File → Add Packages → Enter the repository URL.
 Add the following to your `Cartfile`:
 
 ```
-github "auth0/ui-components-ios" "1.0.0-beta.5"
+github "auth0/ui-components-ios" "1.0.0-beta.8"
 ```
 
 ### Configure the SDK

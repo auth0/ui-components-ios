@@ -10,6 +10,7 @@ public struct LoginInputField<Content: View, Trailing: View>: View {
     let trailing: () -> Trailing
 
     @Environment(\.auth0Theme) private var theme
+    private var border = SheetFieldBorderStyle()
 
     public init(isInvalid: Bool = false,
                 isReadOnly: Bool = false,
@@ -35,8 +36,10 @@ public struct LoginInputField<Content: View, Trailing: View>: View {
         // Grows with large text instead of clipping it.
         .frame(minHeight: theme.sizes.size3xlDimen)
         .background(surfaceColor, in: shape)
-        .overlay(shape.strokeBorder(isInvalid ? theme.colors.errorBorder : theme.colors.border.subtle,
-                                       lineWidth: theme.sizes.borderWidth))
+        .overlay(shape.strokeBorder(border.outline(isError: isInvalid, isReadOnly: isReadOnly,
+                                                   error: theme.colors.errorBorder,
+                                                   standard: theme.colors.border.subtle),
+                                    lineWidth: theme.sizes.borderWidth))
         .softRing(isInvalid, cornerRadius: theme.radius.inputField, color: theme.colors.errorRing,
                    width: theme.sizes.errorRingWidth, overhang: theme.sizes.errorRingWidth - theme.sizes.borderWidth)
         .shadow(color: .black.opacity(isInvalid || isReadOnly ? 0 : 0.05), radius: 6, x: 0, y: 2)

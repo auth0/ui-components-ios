@@ -63,6 +63,14 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
         try await run { try await scripted.confirmRecoveryCode() }
     }
 
+    func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws {
+        try await run { try await scripted.enrollPhone(phone, deliveryMethod: deliveryMethod) }
+    }
+
+    func enrollRecoveryCode() async throws {
+        try await run { try await scripted.enrollRecoveryCode() }
+    }
+
     func signup() async throws {
         try await run { try await scripted.signup() }
     }
@@ -73,6 +81,10 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
 
     func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials {
         try await run { try await scripted.verifyPasskey(assertion) }
+    }
+
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials {
+        try await run { try await scripted.confirmSignup(passkey: passkey) }
     }
 
     /// A call needs a session; a failure that isn't a continuation or a network error ends it. A call refused for want

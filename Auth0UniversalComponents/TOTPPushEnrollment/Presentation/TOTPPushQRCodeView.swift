@@ -191,7 +191,7 @@ struct TOTPPushQRCodeView: View {
                 await viewModel.fetchEnrollmentChallenge()
             }
         }
-        .onChange(of: viewModel.navigationRoute) { _ in
+        .onChange(of: viewModel.navigationRoute) { _, _ in
             guard let route = viewModel.navigationRoute else { return }
             router.navigate(to: route)
         }

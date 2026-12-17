@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Screen title with an optional subtitle and "Edit" action. A masked subtitle (`From (4**)***-*900`) draws its `*`
-/// smaller and top-aligned. The subtitle keeps to one line unless `subtitleLineLimit` says otherwise (`nil` wraps).
+/// smaller and top-aligned. The subtitle keeps to one line unless `subtitleLineLimit` says otherwise (`nil` wraps);
+/// with Edit, which sits inline at its end, it always wraps, so a long address never pushes Edit off the line.
 public struct LoginScreenHeader: View {
     let title: String
     let subtitle: String?
@@ -33,25 +34,51 @@ public struct LoginScreenHeader: View {
                 .screenHeadingFocus()
 
             if let subtitle {
-                HStack(spacing: theme.spacing.sm) {
+                if let onEdit {
+                    editableSubtitle(subtitle, onEdit: onEdit)
+                } else {
                     MaskedText(subtitle)
                         .auth0TextStyle(theme.typography.body)
                         .foregroundStyle(theme.colors.text.regular)
                         .lineLimit(subtitleLineLimit)
                         .truncationMode(.middle)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let onEdit {
-                        Button("Edit", action: onEdit)
-                            .buttonStyle(.plain)
-                            .auth0TextStyle(theme.typography.title)
-                            .foregroundStyle(editColor ?? theme.colors.text.bold)
-                            .disabled(!isEditEnabled)
-                            .opacity(isEditEnabled ? 1 : 0.4)
-                    }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, subtitle == nil ? 36 : theme.spacing.xxxl)
     }
+
+    /// "Sent to sarah.doe@example.com Edit": Edit is an inline link at the end of the subtitle, so it always follows
+    /// the address, and the line wraps (Edit with it) instead of truncating when the address is long. VoiceOver reads
+    /// the subtitle, then Edit as its own button, as before.
+    private func editableSubtitle(_ subtitle: String, onEdit: @escaping () -> Void) -> some View {
+        let color = (editColor ?? theme.colors.text.bold).opacity(isEditEnabled ? 1 : 0.4)
+        var edit = AttributedString("Edit")
+        if isEditEnabled { edit.link = Self.editURL }
+        // A link takes the tint, not the foreground colour, so the Text gets both.
+        let editText = Text(edit).font(theme.typography.title.font).foregroundColor(color)
+
+        return MaskedText(subtitle, trailing: Text(verbatim: " ") + editText)
+            .auth0TextStyle(theme.typography.body)
+            .foregroundStyle(theme.colors.text.regular)
+            .tint(color)
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(\.openURL, OpenURLAction { url in
+                guard url == Self.editURL else { return .systemAction }
+                onEdit()
+                return .handled
+            })
+            .accessibilityRepresentation {
+                VStack(alignment: .leading) {
+                    Text(verbatim: subtitle)
+                    Button("Edit", action: onEdit)
+                        .disabled(!isEditEnabled)
+                }
+            }
+    }
+
+    /// The inline Edit's link, handled here and never opened.
+    private static let editURL = URL(string: "auth0-login-header:edit")!
 }

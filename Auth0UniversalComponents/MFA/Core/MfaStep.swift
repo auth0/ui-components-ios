@@ -33,7 +33,7 @@ extension MfaAction where Input == Void {
     public static var none: Self { MfaAction { _ in } }
 }
 
-/// The factor list. Shown with two or more eligible factors.
+/// The factor list. Shown with two or more eligible factors, or with even one when it sets something up.
 public struct AuthenticatorListModel: Equatable {
     /// Which heading the list shows.
     public enum Header: Equatable, Sendable {
@@ -41,6 +41,8 @@ public struct AuthenticatorListModel: Equatable {
         case challenge
         /// The server asked for another factor after a successful one: "One more step".
         case challengeAdditional
+        /// The user is setting up a factor, as when a new account is asked for a second step.
+        case enroll
     }
 
     /// One factor on offer, already worded by the factor itself.
@@ -57,6 +59,8 @@ public struct AuthenticatorListModel: Equatable {
         public let icon: String?
         /// An SF Symbol name, for a factor whose icon is a system symbol. Used when ``icon`` is `nil`.
         public let systemImage: String?
+        /// A word shown at the end of the row in place of the chevron, such as "Set up". `nil` shows the chevron.
+        public let actionTitle: String?
 
         /// Creates a row.
         ///
@@ -67,14 +71,16 @@ public struct AuthenticatorListModel: Equatable {
         ///   - subtitle: A second line under the title.
         ///   - icon: An image name in the SDK's resource bundle.
         ///   - systemImage: An SF Symbol name, used when `icon` is `nil`.
+        ///   - actionTitle: A word shown at the end of the row in place of the chevron.
         public init(id: String, factor: MfaFactorID, title: String, subtitle: String? = nil, icon: String? = nil,
-                    systemImage: String? = nil) {
+                    systemImage: String? = nil, actionTitle: String? = nil) {
             self.id = id
             self.factor = factor
             self.title = title
             self.subtitle = subtitle
             self.icon = icon
             self.systemImage = systemImage
+            self.actionTitle = actionTitle
         }
     }
 
@@ -167,6 +173,14 @@ public struct MfaFactorStep: Equatable {
     /// (two devices with the same name) while their actions belong to different sessions. This keeps such steps
     /// apart, so a step is never mistaken for one that is unchanged.
     let sessionToken: Int
+    /// The list this factor rises over when it is shown on a sheet; `nil` when it fills the screen.
+    let behind: AuthenticatorListModel?
+    /// A request is running, so the sheet can't be dismissed.
+    let isLocked: Bool
+    /// The sheet is two thirds of the screen instead of half.
+    let isTall: Bool
+    /// Closes the sheet and goes back to the list.
+    let dismiss: MfaAction<Void>
 
     /// Creates a step.
     ///
@@ -178,17 +192,24 @@ public struct MfaFactorStep: Equatable {
         self.init(factor: factor, model: model, round: round, sessionToken: 0)
     }
 
-    init(factor: MfaFactorID, model: any MfaFactorModel, round: Int, sessionToken: Int) {
+    init(factor: MfaFactorID, model: any MfaFactorModel, round: Int, sessionToken: Int,
+         behind: AuthenticatorListModel? = nil, isLocked: Bool = false, isTall: Bool = false,
+         dismiss: MfaAction<Void> = .none) {
         self.factor = factor
         self.model = model
         self.round = round
         self.sessionToken = sessionToken
+        self.behind = behind
+        self.isLocked = isLocked
+        self.isTall = isTall
+        self.dismiss = dismiss
     }
 
     /// Two steps are equal when they are the same factor's screen, in the same round, from the same session, with
     /// equal models.
     public static func == (lhs: MfaFactorStep, rhs: MfaFactorStep) -> Bool {
         lhs.factor == rhs.factor && lhs.round == rhs.round && lhs.sessionToken == rhs.sessionToken
+            && lhs.isLocked == rhs.isLocked && lhs.isTall == rhs.isTall && lhs.behind == rhs.behind
             && lhs.model.isEqual(to: rhs.model)
     }
 }

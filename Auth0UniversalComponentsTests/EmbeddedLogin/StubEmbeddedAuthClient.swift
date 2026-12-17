@@ -18,9 +18,12 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         case verifyOob
         case verifyRecoveryCode(code: String)
         case confirmRecoveryCode
+        case enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod)
+        case enrollRecoveryCode
         case signup
         case confirmSignup
         case verifyPasskey
+        case confirmSignupWithPasskey
     }
 
     private(set) var calls: [Call] = []
@@ -35,9 +38,14 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
     var verifyOobResults: [Result<Credentials, Error>] = []
     var verifyRecoveryCodeResults: [Error?] = []
     var confirmRecoveryCodeResults: [Result<Credentials, Error>] = []
+    var enrollPhoneResults: [Error?] = []
+    var enrollRecoveryCodeResults: [Error?] = []
     var signupResults: [Error?] = []
     var confirmSignupResults: [Result<Credentials, Error>] = []
     var verifyPasskeyResults: [Result<Credentials, Error>] = []
+    var confirmSignupPasskeyResults: [Result<Credentials, Error>] = []
+    /// What each `confirmSignup(passkey:)` sent, in order.
+    private(set) var confirmedPasskeys: [PasskeyRegistration] = []
     /// What each `confirmSignup(password:)` sent, in order; `nil` for none.
     private(set) var confirmedPasswords: [String?] = []
 
@@ -91,6 +99,16 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         return try (confirmRecoveryCodeResults.popFirst() ?? .success(Credentials())).get()
     }
 
+    func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws {
+        calls.append(.enrollPhone(phone, deliveryMethod: deliveryMethod))
+        if let error = enrollPhoneResults.popFirst() ?? nil { throw error }
+    }
+
+    func enrollRecoveryCode() async throws {
+        calls.append(.enrollRecoveryCode)
+        if let error = enrollRecoveryCodeResults.popFirst() ?? nil { throw error }
+    }
+
     func signup() async throws {
         calls.append(.signup)
         if let error = signupResults.popFirst() ?? nil { throw error }
@@ -106,16 +124,26 @@ final class StubEmbeddedAuthClient: EmbeddedAuthClient {
         calls.append(.verifyPasskey)
         return try (verifyPasskeyResults.popFirst() ?? .success(Credentials())).get()
     }
+
+    func confirmSignup(passkey: PasskeyRegistration) async throws -> Credentials {
+        calls.append(.confirmSignupWithPasskey)
+        confirmedPasskeys.append(passkey)
+        return try (confirmSignupPasskeyResults.popFirst() ?? .success(Credentials())).get()
+    }
 }
 
 final class StubCredentialsDelivery: CredentialsDelivering {
     var error: Error?
     private(set) var delivered: [Credentials] = []
+    /// How many times the app was told an account was created.
+    private(set) var accountsCreated = 0
 
     func deliver(credentials: Credentials) throws {
         if let error { throw error }
         delivered.append(credentials)
     }
+
+    func accountCreated() { accountsCreated += 1 }
 }
 
 // MARK: - Server responses, in the SDK's wire format
@@ -167,14 +195,19 @@ enum EmbeddedAuthFixtures {
     }
 
     /// `insufficient_authorization` advertising `next`, optionally with a sub-reason.
-    static func needs(_ next: [[String: Any]], subReason: String? = nil) -> EmbeddedAuthError {
+    static func needs(_ next: [[String: Any]], subReason: String? = nil, customMessage: String? = nil)
+        -> EmbeddedAuthError {
         var info: [String: Any] = ["error": "insufficient_authorization", "next": next]
         if let subReason { info["error_description"] = subReason }
+        if let customMessage { info["custom_error_message"] = customMessage }
         return EmbeddedAuthError(info: info, statusCode: 403)
     }
 
-    static func terminal(_ code: String, description: String, statusCode: Int = 403) -> EmbeddedAuthError {
-        EmbeddedAuthError(info: ["error": code, "error_description": description], statusCode: statusCode)
+    static func terminal(_ code: String, description: String, statusCode: Int = 403, customMessage: String? = nil)
+        -> EmbeddedAuthError {
+        var info: [String: Any] = ["error": code, "error_description": description]
+        if let customMessage { info["custom_error_message"] = customMessage }
+        return EmbeddedAuthError(info: info, statusCode: statusCode)
     }
 
     /// The request never reached the server.

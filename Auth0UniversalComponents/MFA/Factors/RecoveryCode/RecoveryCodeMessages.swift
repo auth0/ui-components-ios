@@ -38,6 +38,8 @@ public struct RecoveryCodeChallengeMessages: MfaFactorMessages {
     /// The checkbox above Continue, which has to be ticked first.
     public var savedConfirmation = localized("mfa.recoveryCodeChallenge.savedConfirmation",
                                              "I have saved this recovery code")
+    /// The button on the sheet that asks for the new code again, when the connection dropped before it arrived.
+    public var tryAgain = localized("mfa.recoveryCodeChallenge.tryAgain", "Try again")
     /// What the bubble over the copy button says.
     public var copied = localized("mfa.recoveryCodeChallenge.copied", "Copied")
     /// What VoiceOver calls the copy button.
