@@ -118,17 +118,13 @@ private extension BottomSheetDetent {
     }
 }
 
-/// The sheet's own look, where the OS lets an app set it (iOS 16.4 and macOS 13.3 added both).
+/// The sheet's own look: its corner radius and its surface.
 private struct SheetAppearance: ViewModifier {
     let radius: CGFloat
     let background: Color
 
     func body(content: Content) -> some View {
-        if #available(iOS 16.4, macOS 13.3, visionOS 1.0, *) {
-            content.presentationCornerRadius(radius).presentationBackground(background)
-        } else {
-            content
-        }
+        content.presentationCornerRadius(radius).presentationBackground(background)
     }
 }
 
