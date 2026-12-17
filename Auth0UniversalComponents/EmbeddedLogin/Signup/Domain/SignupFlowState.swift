@@ -18,6 +18,9 @@ enum SignupStep: Equatable {
     /// Every identifier is verified and the connection offers a passkey, with no password or after an optional one was
     /// left out: the last step before the account.
     case createPasskey(SignupPasskeyStep)
+    /// The account exists, and the tenant asks for more before it signs the user in (a second factor to set up). What
+    /// runs it draws its own screens.
+    case additionalStep
     case authenticated
     /// The connection offers no sign-up this flow can finish.
     case unavailable

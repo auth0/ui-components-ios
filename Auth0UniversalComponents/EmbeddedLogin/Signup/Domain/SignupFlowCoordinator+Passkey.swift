@@ -68,6 +68,9 @@ extension SignupFlowCoordinator {
             default:
                 throw refusal.failure
             }
+        } catch let more as SignupAdditionalStepRequired {
+            // The account exists with its passkey; the tenant asks for more before it signs the user in.
+            return startAdditionalStep(more.context)
         }
     }
 
