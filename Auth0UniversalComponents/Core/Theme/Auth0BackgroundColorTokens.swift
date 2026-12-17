@@ -10,7 +10,7 @@ import SwiftUI
 /// ```
 /// Background
 ///   ├── Primary   primary · primarySubtle · inverse · accent
-///   ├── Layers    layerTop · layerMedium · layerBase
+///   ├── Layers    layerTop · layerMedium · layerBase · sheet
 ///   └── Feedback  error · errorSubtle · success · successSubtle
 /// ```
 ///
@@ -73,6 +73,16 @@ public protocol Auth0BackgroundColorTokens: Sendable {
 
     /// Muted success background for subtle positive feedback.
     var successSubtle: Color { get }
+
+    // MARK: - Sheet
+
+    /// The surface of a bottom sheet. In dark mode it is darker than `layerTop`, so body text and error text on it
+    /// keep a 4.5:1 contrast. Added after the first release: a type written before it gets its own `layerTop`.
+    var sheet: Color { get }
+}
+
+public extension Auth0BackgroundColorTokens {
+    var sheet: Color { layerTop }
 }
 
 // MARK: - Default Implementation
@@ -114,6 +124,10 @@ public struct DefaultAuth0BackgroundColorTokens: Auth0BackgroundColorTokens {
     public var success: Color
     public var successSubtle: Color
 
+    // MARK: - Sheet
+
+    public var sheet: Color
+
     // MARK: - Init
 
     public init(
@@ -130,7 +144,9 @@ public struct DefaultAuth0BackgroundColorTokens: Auth0BackgroundColorTokens {
         error: Color = Color("Background/Error", bundle: ResourceBundle.default),
         errorSubtle: Color = Color("Background/ErrorSubtle", bundle: ResourceBundle.default),
         success: Color = Color("Background/Success", bundle: ResourceBundle.default),
-        successSubtle: Color = Color("Background/SuccessSubtle", bundle: ResourceBundle.default)
+        successSubtle: Color = Color("Background/SuccessSubtle", bundle: ResourceBundle.default),
+        // Sheet
+        sheet: Color = Color("Background/Sheet", bundle: ResourceBundle.default)
     ) {
         // Primary
         self.primary       = primary
@@ -146,5 +162,7 @@ public struct DefaultAuth0BackgroundColorTokens: Auth0BackgroundColorTokens {
         self.errorSubtle   = errorSubtle
         self.success       = success
         self.successSubtle = successSubtle
+        // Sheet
+        self.sheet         = sheet
     }
 }

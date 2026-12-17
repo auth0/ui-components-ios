@@ -36,7 +36,7 @@ struct LoginChoiceButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.5)
+        .opacity(isEnabled ? 1 : Auth0ControlOpacity.disabled)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
