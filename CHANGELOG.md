@@ -17,6 +17,11 @@
 - **The push approval reads the new `verifyOob(pollInMs:uri:)` shape.** No change for apps.
 - **Docs:** the iOS 16.6 / macOS 13.5 passkey notes in the README and EXAMPLES no longer apply, since the SDK's minimum is above them, and the list of what to check when the passkey button doesn't show is one shorter. The Compatibility table has a row for this release, and the "Auth0.swift is pinned" note names beta.6 and the new minimum.
 
+**Fixed**
+
+- **"Try again" on the passkey screen of a sign-up with no password.** After a lost connection while "Continue without passkey" was creating the account, "Try again" ended the sign-up if an Action then refused the account. It now returns to the passkey screen with the Action's message and the new offer, as the first attempt does. With an optional password left out ("Continue without password"), it returns to the passkey screen, not the password screen.
+- **Embedded Login and sign-up requests now identify this library** in the `Auth0-Client` header (name and version, with Auth0.swift's), as the My Account requests already do. No API change.
+
 **Internal**
 
 - The code checks (phone, email, authenticator app) read the answers that don't belong to them from one place (`isWrongCode`), so the next Auth0.swift sub-reason is one edit, not three. The push check reads its own, smaller set.

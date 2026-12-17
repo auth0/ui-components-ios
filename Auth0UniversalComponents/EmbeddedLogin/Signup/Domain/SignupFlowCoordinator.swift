@@ -280,20 +280,23 @@ final class SignupFlowCoordinator: ObservableObject {
     // MARK: Requests
 
     /// Runs one request for the screen the user is on. A failure they can fix stays on that screen; one that ends the
-    /// sign-up, or any other, goes full screen.
-    func request(_ work: (SignupStep) async throws -> SignupStep) async {
+    /// sign-up, or any other, goes full screen. "Try again" runs the request again for the screen it failed on
+    /// (`origin`), which is no longer the one showing: that is the screen the work is given, and the one a lost
+    /// connection returns to.
+    func request(for origin: SignupStep? = nil, _ work: (SignupStep) async throws -> SignupStep) async {
         guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         inputError = nil
         let screen = step
+        let source = origin ?? screen
         do {
-            step = try await work(screen)
+            step = try await work(source)
         } catch where error is CancellationError || Task.isCancelled {
             // The screen is gone (a cancelled request can also arrive as a transport error): nothing is left to show.
             // But a code the server accepted, or an account being created, isn't undone: "Try again" goes on from
             // there, as after a lost connection.
-            if planPending || accountPending { fail(CancellationError(), returningTo: screen) }
+            if planPending || accountPending { fail(CancellationError(), returningTo: source) }
         } catch let failure as SignupFailure {
             let kind = enteredKind
             // With another identifier verified, starting the sign-up over would lose it: only "Start over" helps.
@@ -316,7 +319,7 @@ final class SignupFlowCoordinator: ObservableObject {
             // The code was used and the sign-in closed: only a new one helps.
             step = .failed(message: error.errorDescription ?? Self.somethingWentWrong, canRetry: false)
         } catch {
-            fail(error, returningTo: screen)
+            fail(error, returningTo: source)
         }
     }
 
@@ -328,9 +331,7 @@ final class SignupFlowCoordinator: ObservableObject {
     private func retry() async {
         guard !isSubmitting, case .failed(_, true) = step else { return }
         if accountPending {
-            retryStep = nil
-            step = .loading
-            await request { _ in try await self.createAccountAgain() }
+            await retryAccount()
         } else if planPending {
             retryStep = nil
             step = .loading
@@ -345,4 +346,15 @@ final class SignupFlowCoordinator: ObservableObject {
     }
 
     static let somethingWentWrong = "Something went wrong. Please try again."
+}
+
+private extension SignupFlowCoordinator {
+    /// The account request again, for the screen it was sent from: a refusal is answered there, and a second lost
+    /// connection returns to it too, not to the loading screen the retry shows meanwhile.
+    func retryAccount() async {
+        let origin = retryStep
+        retryStep = nil
+        step = .loading
+        await request(for: origin) { screen in try await self.createAccountAgain(from: screen) }
+    }
 }

@@ -123,6 +123,17 @@ struct EmbeddedMfaErrorsTests {
         let error = EmbeddedAuthFixtures.terminal("too_many_requests", description: "ip_blocked", statusCode: 429)
         #expect(EmbeddedMfaErrors.map(error) == .unexpected("Sign-in is temporarily blocked. Please try again later."))
     }
+
+    @Test func anActionsRefusal_carriesItsOwnWords_whenItHasThem() {
+        let error = EmbeddedAuthFixtures.terminal("access_denied", description: "denied",
+                                                  customMessage: "Blocked by policy.")
+        #expect(EmbeddedMfaErrors.map(error) == .unexpected("Blocked by policy."))
+    }
+
+    @Test func aRefusalWithNoWords_carriesNone_soTheScreenUsesItsOwn() {
+        let error = EmbeddedAuthFixtures.terminal("access_denied", description: "denied")
+        #expect(EmbeddedMfaErrors.map(error) == .unexpected(nil))
+    }
 }
 
 /// The one predicate every code check reads, so a sub-reason Auth0.swift adds changes one file.

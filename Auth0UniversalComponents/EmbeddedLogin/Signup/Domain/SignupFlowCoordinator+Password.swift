@@ -48,9 +48,12 @@ extension SignupFlowCoordinator {
         return try await submitPassword(password, to: current)
     }
 
-    /// "Try again" after a lost connection while the account was being created: the same request again, with the same
-    /// password, which is kept only for this.
-    func createAccountAgain() async throws -> SignupStep {
+    /// "Try again" after a lost connection while the account was being created, from the screen it was sent from: the
+    /// same request again. The passkey screen sent none (`continueWithoutPasskey`), even when a password step exists
+    /// (it was left with "Continue without password"), and its refusal shows there. Any other sends the same password,
+    /// kept only for this, or none.
+    func createAccountAgain(from screen: SignupStep) async throws -> SignupStep {
+        if case .createPasskey = screen { return try await continueWithoutPasskey(from: screen) }
         guard let passwordStep else { return try await createAccount() }
         return try await submitPassword(pendingPassword, to: passwordStep, resending: true)
     }

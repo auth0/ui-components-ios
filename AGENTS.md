@@ -169,6 +169,8 @@ let version = "1.0.0"
 let libraryName = "universal-components-ios"
 ```
 
+Embedded Login and sign-up clients come from `EmbeddedAuthFactory.create(...)` (`Core/Telemetry`), never from `Auth0.embeddedAuth(...)` directly, for the same header.
+
 ### Correct Usage
 
 ```swift

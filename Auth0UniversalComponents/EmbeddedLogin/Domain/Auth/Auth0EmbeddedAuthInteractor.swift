@@ -54,7 +54,7 @@ final class Auth0EmbeddedAuthInteractor: AuthInteracting {
         let extra = additionalStepCapabilities + (offersSignup ? LiveEmbeddedAuthClient.signupCapabilities : [])
         self.init(
             client: LiveEmbeddedAuthClient(
-                auth: Auth0.embeddedAuth(session: session, bundle: bundle),
+                auth: EmbeddedAuthFactory.create(session: session, bundle: bundle),
                 capabilities: LiveEmbeddedAuthClient.capabilities(adding: extra, passkey: offersPasskey)),
             credentialsDelivery: credentialsDelivery,
             connection: connection,

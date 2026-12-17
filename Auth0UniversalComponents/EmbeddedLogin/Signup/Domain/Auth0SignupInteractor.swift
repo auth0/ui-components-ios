@@ -25,7 +25,7 @@ final class Auth0SignupInteractor: SignupInteracting {
     /// Reads `clientId`/`domain` from `Auth0.plist`.
     convenience init(credentialsDelivery: CredentialsDelivering, session: URLSession = .shared, bundle: Bundle = .main,
                      connection: String? = nil, createsPasskeys: Bool = false) {
-        let auth = Auth0.embeddedAuth(session: session, bundle: bundle)
+        let auth = EmbeddedAuthFactory.create(session: session, bundle: bundle)
         self.init(client: LiveEmbeddedAuthClient(auth: auth, capabilities: Self.capabilities),
                   credentialsDelivery: credentialsDelivery, connection: connection, createsPasskeys: createsPasskeys)
     }

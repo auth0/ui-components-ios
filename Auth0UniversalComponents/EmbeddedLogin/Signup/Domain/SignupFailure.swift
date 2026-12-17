@@ -139,8 +139,8 @@ extension SignupFailure {
         recovering ? "The code expired. Send a new one to continue." : "This code has expired. Please start again."
     }
 
-    /// Reads the server's answer, and nil when the sign-up goes on. Since Auth0.swift 4.0.0-beta.6 the phone the server
-    /// refuses, a password found in a breach, an Action's refusal and the limit of codes sent are reasons of their own.
+    /// Reads the server's answer, and nil when the sign-up goes on. The phone the server refuses, a password found in a
+    /// breach, an Action's refusal and the limit of codes sent are reasons of their own.
     /// `invalid_email` still comes as a plain continuation, or in words such as "Invalid email format.", so
     /// `error_description` is what tells that one apart, and it is read here and nowhere else.
     init?(_ error: EmbeddedAuthError) {

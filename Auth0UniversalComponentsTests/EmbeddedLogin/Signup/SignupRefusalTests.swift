@@ -73,6 +73,62 @@ extension SignupPasskeyFlowTests {
         #expect(setup.sheet.registrationsRequested.map(\.challenge) == [Data("challenge-2".utf8)])
     }
 
+    // MARK: Try again after a lost connection
+
+    @Test func afterALostConnection_tryAgainReturnsToThePasskeyScreen_whenAnActionRefusesTheAccount() async throws {
+        let setup = await toTheLastStep(password: nil)
+        setup.script.confirmSignupResults = [.failure(Fixtures.network), .failure(Self.refused("validation_error"))]
+
+        await setup.sut.send(.continueWithoutPasskey)
+        guard case .failed(_, canRetry: true) = setup.sut.step else { Issue.record("\(setup.sut.step)"); return }
+        await setup.sut.send(.retry)
+
+        #expect(setup.sut.inputError == .rejectedByAction(serverText: Self.actionText))
+        #expect(try #require(passkeyStep(setup.sut.step)).passkey?.challenge == Data("challenge-2".utf8),
+                "the refusal's offer, to try again with")
+        await setup.sut.send(.createPasskey)
+        #expect(setup.sut.step == .authenticated)
+    }
+
+    @Test func afterTwoLostConnections_tryAgainStillReturnsToThePasskeyScreen() async throws {
+        let setup = await toTheLastStep(password: nil)
+        setup.script.confirmSignupResults = [.failure(Fixtures.network), .failure(Fixtures.network),
+                                             .failure(Self.refused("validation_error"))]
+
+        await setup.sut.send(.continueWithoutPasskey)
+        await setup.sut.send(.retry)
+        guard case .failed(_, canRetry: true) = setup.sut.step else { Issue.record("\(setup.sut.step)"); return }
+        await setup.sut.send(.retry)
+
+        #expect(setup.sut.inputError == .rejectedByAction(serverText: Self.actionText))
+        #expect(passkeyStep(setup.sut.step) != nil)
+    }
+
+    @Test func afterALostConnection_tryAgainCreatesTheAccountWithNoPasskey() async throws {
+        let setup = await toTheLastStep(password: nil)
+        setup.script.confirmSignupResults = [.failure(Fixtures.network)]
+
+        await setup.sut.send(.continueWithoutPasskey)
+        await setup.sut.send(.retry)
+
+        #expect(setup.sut.step == .authenticated)
+        #expect(setup.sheet.registrationsRequested.isEmpty)
+    }
+
+    @Test func afterALostConnection_tryAgainReturnsToThePasskeyScreen_notThePasswordScreenItCameFrom() async throws {
+        let setup = await toTheLastStep(password: false, passkey: false)
+        setup.script.confirmSignupResults = [.failure(Fixtures.network), .failure(Self.refused("validation_error"))]
+
+        await setup.sut.send(.continueWithoutPassword)
+        #expect(passkeyStep(setup.sut.step) != nil)
+        await setup.sut.send(.continueWithoutPasskey)
+        await setup.sut.send(.retry)
+
+        #expect(passwordStep(setup.sut.step) == nil)
+        #expect(setup.sut.inputError == .rejectedByAction(serverText: Self.actionText))
+        #expect(try #require(passkeyStep(setup.sut.step)).passkey?.challenge == Data("challenge-2".utf8))
+    }
+
     // MARK: The password screen
 
     @Test(arguments: ["validation_error", "password_leaked"])
