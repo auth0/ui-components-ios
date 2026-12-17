@@ -14,8 +14,8 @@ extension View {
     ///
     /// - Parameters:
     ///   - isPresented: Whether the sheet is up. Dragging it down sets this to `false`.
-    ///   - isDismissLocked: True while a request runs: dragging down, tapping outside, the close button and the rows
-    ///     of choices all do nothing. This is the sheet's one lock.
+    ///   - isDismissLocked: True while a request runs: dragging down, tapping outside, the close button, Esc, the rows
+    ///     of choices and the content's `auth0BottomSheetDismiss` all do nothing. This is the sheet's one lock.
     ///   - size: ``BottomSheetSize/adaptive`` (the default) is as tall as its content, up to nearly the whole screen,
     ///     and grows while the keyboard is up. ``BottomSheetSize/half`` is half the screen and ``BottomSheetSize/tall``
     ///     about two thirds, and they stay there. At an accessibility text size they take the height of their content
@@ -75,9 +75,10 @@ private struct Auth0BottomSheetModifier<Sheet: View>: ViewModifier {
             .environment(\.auth0BottomSheetSize, effectiveSize)
             .environment(\.auth0BottomSheetIsKeyboardUp, presentation.isKeyboardUp)
             .environment(\.auth0BottomSheetDismiss, Auth0BottomSheetDismiss { then in
-                // A sheet that is already going away has taken its follow-up: a second call must not replace it, or
-                // leave one behind for the next sheet.
-                guard isPresented else { return }
+                // A locked sheet stays up mid-request. One that is already going away has taken its follow-up: a
+                // second call must not replace it, or leave one behind for the next sheet.
+                guard BottomSheetBehavior.acceptsDismiss(isPresented: isPresented,
+                                                         isDismissLocked: isDismissLocked) else { return }
                 followUp.schedule(then)
                 isPresented = false
             })
@@ -92,7 +93,7 @@ private struct Auth0BottomSheetModifier<Sheet: View>: ViewModifier {
             .presentationDetents(Set(detents.map(\.presentationDetent)), selection: selection)
             .presentationDragIndicator(.visible)
             .interactiveDismissDisabled(isDismissLocked)
-            .modifier(SheetAppearance(radius: theme.radius.bottomSheet, background: theme.colors.background.layerTop))
+            .modifier(SheetAppearance(radius: theme.radius.bottomSheet, background: theme.colors.background.sheet))
             .modifier(WindowedSheetSize(height: current.fittedHeight(minimumHeight: minimumHeight),
                                         minimumHeight: minimumHeight, minimumWidth: theme.sizes.bottomSheetMinWidth))
     }

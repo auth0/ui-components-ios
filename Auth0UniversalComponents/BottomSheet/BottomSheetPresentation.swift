@@ -15,11 +15,11 @@ enum BottomSheetDetent: Equatable {
 /// What the parts of a sheet measure, in points. One value is reported by every part, and the parts are merged by
 /// taking the tallest of each: two sheets alive at once (a host swapping screens) never add up to one that is too tall.
 struct BottomSheetMeasure: Equatable {
-    /// The close button and heading, which stay above the scrolling content.
+    /// What stays pinned above the scrolling content: the close button, and the heading unless it scrolls.
     var header: CGFloat = 0
-    /// The scrolling content, at its natural height.
+    /// Everything that scrolls, at its natural height: the content, and the heading and footer when they scroll too.
     var content: CGFloat = 0
-    /// What is pinned below the content. Zero when the sheet has no footer.
+    /// What is pinned below the content. Zero when the sheet has no footer, or its footer scrolls.
     var footer: CGFloat = 0
     /// The bottom safe area, without the keyboard.
     var bottomInset: CGFloat = 0

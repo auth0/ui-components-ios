@@ -75,8 +75,25 @@ enum BottomSheetBehavior {
     /// A half or tall sheet keeps its height, so the system lifts the whole sheet when the keyboard comes up, and not
     /// always by enough: a footer pinned to the sheet's bottom can stay behind the keyboard. Under the content it is
     /// always above it. An adaptive sheet grows to make room, so its footer stays pinned.
-    static func footerFollowsContent(size: BottomSheetSize, hasFooter: Bool, isKeyboardUp: Bool) -> Bool {
-        hasFooter && size.isFixed && isKeyboardUp
+    ///
+    /// At an accessibility text size the footer always follows the content: pinned, a footer of large text can leave
+    /// the content no height at all.
+    static func footerFollowsContent(size: BottomSheetSize, hasFooter: Bool, isKeyboardUp: Bool,
+                                     isAccessibilityText: Bool) -> Bool {
+        hasFooter && (isAccessibilityText || (size.isFixed && isKeyboardUp))
+    }
+
+    /// Whether the title and subtitle scroll with the content instead of staying pinned above it. Pinned, they keep
+    /// the heading in reach; at an accessibility text size they can take the whole sheet, so they scroll and only the
+    /// close button stays.
+    static func headingScrollsWithContent(isAccessibilityText: Bool) -> Bool {
+        isAccessibilityText
+    }
+
+    /// Whether the content's request to close the sheet (`auth0BottomSheetDismiss`) is honoured: not while a request
+    /// runs (the sheet's one lock), and not for a sheet that is already going away, which has taken its follow-up.
+    static func acceptsDismiss(isPresented: Bool, isDismissLocked: Bool) -> Bool {
+        isPresented && !isDismissLocked
     }
 
     /// Whether the sheet reacts to the keyboard: an adaptive sheet grows to make room, a half sheet stays put.

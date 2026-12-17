@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Closes the sheet it is read in, and runs an action once the sheet is gone.
+/// Closes the sheet it is read in, and runs an action once the sheet is gone. While the sheet is locked
+/// (`isDismissLocked`) it does nothing, and the action doesn't run.
 ///
 /// Presenting another sheet while this one is still going away can be dropped by the system, so what follows a
 /// choice goes in `then`: the modifier runs it from the sheet's own dismissal, never in the same tick.

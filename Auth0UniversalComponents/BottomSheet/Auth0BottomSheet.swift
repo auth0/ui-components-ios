@@ -17,6 +17,17 @@ private extension View {
     }
 }
 
+extension View {
+    /// On visionOS, highlights the control in this shape while the user looks at it. Elsewhere it changes nothing.
+    func bottomSheetHoverEffect(_ shape: some Shape) -> some View {
+        #if os(visionOS)
+        contentShape(.hoverEffect, shape).hoverEffect()
+        #else
+        self
+        #endif
+    }
+}
+
 private extension BottomSheetMeasure {
     /// A measure with one part set and the rest zero.
     init(_ part: WritableKeyPath<BottomSheetMeasure, CGFloat>, _ height: CGFloat) {
@@ -34,8 +45,9 @@ struct Auth0BottomSheetClose {
 
 /// The inside of a bottom sheet: an optional close button and a title and subtitle pinned at the top, the caller's
 /// content in the middle (it scrolls when it is taller than the sheet), and an optional footer pinned below (a half or
-/// tall sheet moves its footer up under the content while the keyboard is up, see ``footer``). Present it with the
-/// `auth0BottomSheet` modifier.
+/// tall sheet moves its footer up under the content while the keyboard is up, see ``footer``). At an accessibility
+/// text size only the close button stays pinned: the heading and the footer scroll with the content, so the content
+/// keeps room. Present it with the `auth0BottomSheet` modifier.
 ///
 /// It knows no flow, no factor and no Auth0, and holds no words: the caller passes every piece of text, so each one
 /// comes from the caller's own catalog. Pick the initializer that has the parts the sheet needs:
@@ -55,7 +67,8 @@ struct Auth0BottomSheetClose {
 /// ```
 ///
 /// While `isDismissLocked` is set on the modifier the close button is dimmed and ignores taps, along with the rows of
-/// an ``Auth0BottomSheetOptions``.
+/// an ``Auth0BottomSheetOptions``. Esc and the escape gesture do what the close button does (or close a sheet without
+/// one), and nothing while it is locked.
 struct Auth0BottomSheet<Content: View, Footer: View>: View {
     let title: Text?
     let subtitle: Text?
@@ -68,6 +81,7 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
     @Environment(\.auth0BottomSheetIsLocked) private var isLocked
     @Environment(\.auth0BottomSheetDismiss) private var dismiss
     @Environment(\.auth0BottomSheetSize) private var size
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// A field in this sheet has the keyboard (read once by the modifier).
     @Environment(\.auth0BottomSheetIsKeyboardUp) private var isKeyboardUp
 
@@ -90,7 +104,8 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
     ///   - onClose: The user tapped the close button.
     ///   - content: What the sheet is about. It scrolls when it is taller than the sheet.
     ///   - footer: Pinned at the bottom. On a half or tall sheet, while the keyboard is up, it sits right under the
-    ///     content instead, as a pinned footer can stay behind the keyboard there. Its view is replaced when it moves,
+    ///     content instead, as a pinned footer can stay behind the keyboard there, and so it does at an accessibility
+    ///     text size, where a pinned footer can leave the content no room. Its view is replaced when it moves,
     ///     so it must hold no text field and nothing that keeps its own state: a button that shows a spinner from the
     ///     caller's model is fine.
     init(title: Text, subtitle: Text? = nil, closeLabel: Text, onClose: @escaping () -> Void,
@@ -113,21 +128,27 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if hasTop { top }
+            if hasPinnedTop { pinnedTop }
             ScrollView {
                 VStack(spacing: 0) {
+                    if headingScrolls && hasHeading {
+                        header
+                            .padding(.horizontal, theme.spacing.lg)
+                            .padding(.top, theme.spacing.lg)
+                    }
                     content
                         .padding(.horizontal, theme.spacing.lg)
                         .padding(.top, hasTop ? theme.spacing.lg : theme.spacing.md)
                         .padding(.bottom, hasFooter ? 0 : theme.spacing.lg)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .reportsBottomSheetHeight(as: \.content)
                     if footerFollowsContent {
                         footer
                             .padding(.horizontal, theme.spacing.lg)
                             .padding(.vertical, theme.spacing.lg)
                     }
                 }
+                // Everything that scrolls, measured as one: the heading and the footer when they scroll too.
+                .reportsBottomSheetHeight(as: \.content)
             }
             .scrollDismissesKeyboardInteractively()
             .scrollBounceBasedOnSize()
@@ -140,7 +161,7 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(theme.colors.background.layerTop.ignoresSafeArea())
+        .background(theme.colors.background.sheet.ignoresSafeArea())
         .background(GeometryReader { proxy in
             // The bottom safe area belongs to the sheet's height too: a fitted height includes it. The keyboard is not
             // part of it: it comes and goes, and the sheet's height must not.
@@ -149,22 +170,51 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
         }
         // On the reader, not on what it draws: the insets it reads are its own.
         .ignoresSafeArea(.keyboard))
-        // The escape gesture (two-finger scrub) closes a sheet that has no button of its own, and a locked one stays.
-        .accessibilityAction(.escape) { if !isLocked { dismiss() } }
+        // The escape gesture (two-finger scrub) does what the close button does, or closes a sheet without one.
+        .accessibilityAction(.escape, escape)
+        #if os(macOS)
+        // Esc on a sheet without a close button; a close button answers Esc itself (`.cancelAction`).
+        .onExitCommand(perform: exitCommand)
+        #endif
     }
+
+    #if os(macOS)
+    /// What Esc does on macOS: close a sheet without a close button. With one, the button's shortcut answers it.
+    private var exitCommand: (() -> Void)? {
+        close == nil ? { escape() } : nil
+    }
+    #endif
+
+    /// The user asked to leave the sheet (the escape gesture, or Esc): the close button's action when there is one, so
+    /// the caller hears about it as from a tap, else the sheet closes. A locked sheet stays.
+    private func escape() {
+        guard !isLocked else { return }
+        if let close { close.action() } else { dismiss() }
+    }
+
+    private var isAccessibilityText: Bool { dynamicTypeSize.isAccessibilitySize }
 
     private var footerFollowsContent: Bool {
-        BottomSheetBehavior.footerFollowsContent(size: size, hasFooter: hasFooter, isKeyboardUp: isKeyboardUp)
+        BottomSheetBehavior.footerFollowsContent(size: size, hasFooter: hasFooter, isKeyboardUp: isKeyboardUp,
+                                                 isAccessibilityText: isAccessibilityText)
     }
 
-    private var hasTop: Bool { close != nil || title != nil || subtitle != nil }
+    private var headingScrolls: Bool {
+        BottomSheetBehavior.headingScrollsWithContent(isAccessibilityText: isAccessibilityText)
+    }
 
-    /// The close button and the heading, pinned above the content: at large text sizes or with tall content they
-    /// stay in reach instead of scrolling away.
-    private var top: some View {
+    private var hasHeading: Bool { title != nil || subtitle != nil }
+
+    private var hasTop: Bool { close != nil || hasHeading }
+
+    private var hasPinnedTop: Bool { close != nil || (hasHeading && !headingScrolls) }
+
+    /// The close button, and the heading unless it scrolls (see ``BottomSheetBehavior/headingScrollsWithContent``),
+    /// pinned above the content: with tall content they stay in reach instead of scrolling away.
+    private var pinnedTop: some View {
         VStack(alignment: .leading, spacing: theme.spacing.lg) {
             if let close { closeButton(close) }
-            header
+            if !headingScrolls { header }
         }
         .padding(.horizontal, theme.spacing.lg)
         // Without a close button the heading is the first thing under the handle, so it gets room to breathe.
@@ -178,15 +228,22 @@ struct Auth0BottomSheet<Content: View, Footer: View>: View {
             Image(systemName: "xmark")
                 .imageScale(.small)
                 .fontWeight(.semibold)
+                // The circle doesn't grow, so the glyph stops growing before it fills it; the large content viewer
+                // shows it bigger.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(theme.colors.text.regular)
                 .frame(width: theme.sizes.bottomSheetCloseCircle, height: theme.sizes.bottomSheetCloseCircle)
                 .background(theme.colors.background.layerBase, in: Circle())
                 .frame(width: theme.sizes.tapTarget, height: theme.sizes.tapTarget)
                 .contentShape(Rectangle())
+                .bottomSheetHoverEffect(Circle())
         }
         .buttonStyle(.plain)
+        // Esc, or ⌘. on a hardware keyboard. A disabled button ignores it, so a locked sheet stays.
+        .keyboardShortcut(.cancelAction)
         .disabled(isLocked)
         .accessibilityLabel(close.label)
+        .accessibilityShowsLargeContentViewer()
         // A locked button is dimmed to say so, and VoiceOver reads it as dimmed.
         .opacity(isLocked ? Auth0ControlOpacity.disabled : 1)
     }

@@ -1,6 +1,8 @@
+#if DEBUG
 import SwiftUI
 
-// Previews only. The sheet itself holds no words; these are sample copy for looking at it.
+// Previews only, and compiled into debug builds only. The sheet itself holds no words; these are sample copy for
+// looking at it.
 
 private struct SheetPreviewHost: View {
     var lines = 0
@@ -63,3 +65,4 @@ private struct OptionsPreviewHost: View {
 #Preview("A request is running") { SheetPreviewHost(isLocked: true) }
 #Preview("A list of choices, no close button") { OptionsPreviewHost() }
 #Preview("A list of choices, dark") { OptionsPreviewHost().preferredColorScheme(.dark) }
+#endif

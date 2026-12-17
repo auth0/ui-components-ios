@@ -59,6 +59,7 @@ public struct DefaultAuth0RadiusTokens: Auth0RadiusTokens {
     public var button: CGFloat
     public var large: CGFloat
     public var pill: CGFloat
+    public var bottomSheet: CGFloat
 
     /// Creates the default Auth0 corner-radius scale with optional per-token overrides.
     ///
@@ -69,13 +70,15 @@ public struct DefaultAuth0RadiusTokens: Auth0RadiusTokens {
     ///   - button: Default `16` — used for CTA buttons and auth-method cards.
     ///   - large: Default `20` — used for floating dialog / modal cards.
     ///   - pill: Default `24` — used for pill-shaped outline buttons.
+    ///   - bottomSheet: Default `20` — used for the top corners of a bottom sheet.
     public init(
         small: CGFloat = 8,
         medium: CGFloat = 12,
         inputField: CGFloat = 14,
         button: CGFloat = 16,
         large: CGFloat = 20,
-        pill: CGFloat = 24
+        pill: CGFloat = 24,
+        bottomSheet: CGFloat = 20
     ) {
         self.small = small
         self.medium = medium
@@ -83,5 +86,6 @@ public struct DefaultAuth0RadiusTokens: Auth0RadiusTokens {
         self.button = button
         self.large = large
         self.pill = pill
+        self.bottomSheet = bottomSheet
     }
 }

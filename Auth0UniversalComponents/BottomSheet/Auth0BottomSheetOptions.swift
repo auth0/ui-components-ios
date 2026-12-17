@@ -38,6 +38,8 @@ struct Auth0BottomSheetOptions: View {
     @Environment(\.auth0Theme) private var theme
     @Environment(\.auth0BottomSheetIsLocked) private var isLocked
     @Environment(\.auth0BottomSheetDismiss) private var dismiss
+    /// The icon's column grows with the text, as the symbol does.
+    @ScaledMetric(relativeTo: .body) private var iconScale: CGFloat = 1
 
     init(_ options: [Auth0BottomSheetOption]) {
         self.options = options
@@ -65,7 +67,7 @@ struct Auth0BottomSheetOptions: View {
                 Image(systemName: option.systemImage)
                     .imageScale(.large)
                     .foregroundStyle(theme.colors.text.bold)
-                    .frame(width: theme.sizes.iconMedium)
+                    .frame(width: theme.sizes.iconMedium * iconScale)
                     .accessibilityHidden(true)
                     .opacity(isUsable ? 1 : Auth0ControlOpacity.disabled)
                 VStack(alignment: .leading, spacing: theme.spacing.xxs) {
@@ -84,6 +86,7 @@ struct Auth0BottomSheetOptions: View {
             .padding(.vertical, theme.spacing.sm)
             .frame(minHeight: theme.sizes.tapTarget)
             .contentShape(Rectangle())
+            .bottomSheetHoverEffect(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!isUsable)

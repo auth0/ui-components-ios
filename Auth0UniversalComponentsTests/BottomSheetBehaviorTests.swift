@@ -51,14 +51,45 @@ struct BottomSheetBehaviorTests {
         #expect(!BottomSheetBehavior.growsWithKeyboard(.tall))
     }
 
+    private func footerFollows(_ size: BottomSheetSize, hasFooter: Bool = true, keyboard: Bool,
+                               largeText: Bool = false) -> Bool {
+        BottomSheetBehavior.footerFollowsContent(size: size, hasFooter: hasFooter, isKeyboardUp: keyboard,
+                                                 isAccessibilityText: largeText)
+    }
+
     @Test func theFooterSitsUnderTheContent_onAFixedSheetWhileTheKeyboardIsUp() {
         for size in [BottomSheetSize.half, .tall] {
-            #expect(BottomSheetBehavior.footerFollowsContent(size: size, hasFooter: true, isKeyboardUp: true))
-            #expect(!BottomSheetBehavior.footerFollowsContent(size: size, hasFooter: true, isKeyboardUp: false))
-            #expect(!BottomSheetBehavior.footerFollowsContent(size: size, hasFooter: false, isKeyboardUp: true))
+            #expect(footerFollows(size, keyboard: true))
+            #expect(!footerFollows(size, keyboard: false))
+            #expect(!footerFollows(size, hasFooter: false, keyboard: true))
         }
-        #expect(!BottomSheetBehavior.footerFollowsContent(size: .adaptive, hasFooter: true, isKeyboardUp: true),
+        #expect(!footerFollows(.adaptive, keyboard: true),
                 "an adaptive sheet grows with the keyboard, so its footer stays pinned")
+    }
+
+    @Test func atAnAccessibilityTextSize_theFooterScrollsWithTheContent_whateverTheSizeOrTheKeyboard() {
+        for size in [BottomSheetSize.adaptive, .half, .tall] {
+            for keyboard in [false, true] {
+                #expect(footerFollows(size, keyboard: keyboard, largeText: true), "\(size), keyboard \(keyboard)")
+                #expect(!footerFollows(size, hasFooter: false, keyboard: keyboard, largeText: true),
+                        "a sheet without a footer has none to move")
+            }
+        }
+        #expect(!footerFollows(.adaptive, keyboard: false, largeText: false), "at other sizes it stays pinned")
+    }
+
+    @Test func atAnAccessibilityTextSize_theHeadingScrolls_andAtOtherSizesItIsPinned() {
+        #expect(BottomSheetBehavior.headingScrollsWithContent(isAccessibilityText: true))
+        #expect(!BottomSheetBehavior.headingScrollsWithContent(isAccessibilityText: false))
+    }
+
+    @Test func theContentClosesTheSheet_onlyWhileItIsUpAndNotLocked() {
+        #expect(BottomSheetBehavior.acceptsDismiss(isPresented: true, isDismissLocked: false))
+        #expect(!BottomSheetBehavior.acceptsDismiss(isPresented: true, isDismissLocked: true),
+                "a request is running: the sheet stays up")
+        #expect(!BottomSheetBehavior.acceptsDismiss(isPresented: false, isDismissLocked: false),
+                "a sheet already going away has taken its follow-up")
+        #expect(!BottomSheetBehavior.acceptsDismiss(isPresented: false, isDismissLocked: true))
     }
 
     @Test func aShortcutBar_isNotAKeyboardThatCoversTheSheet() {
