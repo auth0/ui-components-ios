@@ -31,6 +31,15 @@ struct PhoneEnrollmentFactorTests {
         #expect(!sut.isBusy(PhoneEnrollmentModel(isSending: false)))
         #expect(sut.isBusy(PhoneCodeChallengeModel(destination: "+1", isVerifying: true)))
         #expect(!sut.isBusy(PhoneCodeChallengeModel(destination: "+1", isVerifying: false)))
+        #expect(sut.isBusy(PhoneCodeChallengeModel(destination: "+1", isResending: true)), "a resend locks it too")
+        #expect(!sut.isBusy(PhoneCodeChallengeModel(destination: "+1", isResending: false)))
+    }
+
+    @Test func itHasAScreenForEachStep_andNoneForAnotherFactorsModel() {
+        #expect(sut.standardView(for: PhoneEnrollmentModel(), messages: .default) != nil)
+        #expect(sut.standardView(for: PhoneCodeChallengeModel(destination: "+1"), messages: .default) != nil)
+        #expect(sut.standardView(for: ScriptedModel(name: "x", switchFactor: .none, cancel: .none),
+                                 messages: .default) == nil)
     }
 
     @Test func theCoreCanRunItLikeAnyFactor() {

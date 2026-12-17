@@ -27,6 +27,34 @@ typealias MfaCheckbox = LoginCheckbox
 /// Red helper text under a field.
 typealias MfaInlineError = LoginInlineError
 
+/// A label, a country button, the number field and the error under it.
+typealias MfaPhoneField = LoginPhoneField
+typealias MfaCountry = Country
+/// A form's own check, and the server's error that goes when the user edits.
+typealias MfaFieldErrors = LoginFieldErrors
+
+/// What a phone number entry needs from the shared phone form, without naming it.
+enum MfaPhoneInput {
+    /// The device's country and nothing typed.
+    static func start() -> (country: MfaCountry?, number: String) { LoginPhoneForm.startingEntry(for: "") }
+
+    /// `typed` laid out in the country's mask.
+    static func format(_ typed: String, for country: MfaCountry?) -> String {
+        PhoneNumberFormatter.format(typed, mask: country?.format)
+    }
+
+    /// `number` laid out for a country just picked.
+    static func reformatted(_ number: String, for country: MfaCountry?) -> String {
+        LoginPhoneForm.reformatted(number, for: country)
+    }
+
+    /// The whole number in international format, or `nil` when it can't be one.
+    static func e164(number: String, country: MfaCountry?) -> String? {
+        guard let country else { return nil }
+        return PhoneNumberValidator.e164(dialCode: country.code, number: number, mask: country.format)
+    }
+}
+
 extension View {
     /// Padding and background for an MFA screen.
     func mfaScreenChrome(theme: Auth0Theme, horizontalPadding: CGFloat? = nil,
