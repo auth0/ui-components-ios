@@ -25,7 +25,7 @@ struct SignupVerifiedNotice: Equatable {
         case let .chooseDelivery(choice): return choice.identifier.kind == kind ? nil : SignupVerifiedNotice(kind: kind)
         case let .collectCode(code): return code.identifier.kind == kind ? nil : SignupVerifiedNotice(kind: kind)
         case .collectPassword, .createPasskey: return SignupVerifiedNotice(kind: kind)
-        case .loading, .collectForm, .authenticated, .unavailable, .failed: return nil
+        case .loading, .collectForm, .additionalStep, .authenticated, .unavailable, .failed: return nil
         }
     }
 }

@@ -38,7 +38,7 @@ struct SignupHarness {
     /// with two identifiers instead: the script answers with the lists of that sign-up, up to the account.
     /// `passkeys` is the system sheet of an app that set up passkeys; `nil` is one that hasn't.
     init(connection: String? = "db", kind: SignupIdentifierKind = .email, pair: Pair? = nil,
-         passkeys: ScriptedPasskeyAuthorizer? = nil) {
+         passkeys: ScriptedPasskeyAuthorizer? = nil, additionalStep: AdditionalStepProviding? = nil) {
         let delivered = delivered
         let handOver = CredentialsHandOver { credentials in
             if delivered.failsToSave { throw CredentialsNotSavedError() }
@@ -46,9 +46,9 @@ struct SignupHarness {
         }
         handOver.onAccountCreated = { delivered.credentialsAtAccountCreated.append(delivered.credentials.count) }
         let interactor = Auth0SignupInteractor(client: client, credentialsDelivery: handOver, connection: connection,
-                                               createsPasskeys: passkeys != nil)
+                                               createsPasskeys: passkeys != nil, handsOver: additionalStep != nil)
         gate = SuspendableSignupInteractor(interactor)
-        sut = SignupFlowCoordinator(interactor: gate, passkeyAuthorizer: passkeys)
+        sut = SignupFlowCoordinator(interactor: gate, passkeyAuthorizer: passkeys, additionalStep: additionalStep)
         // Signup, then identify, challenge, verify, confirm.
         let script = client.scripted
         if let pair {
