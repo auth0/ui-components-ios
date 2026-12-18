@@ -49,7 +49,7 @@ All components are built on top of the [Auth0 Swift SDK](https://github.com/auth
 
 | Universal Components | Auth0.swift | Notes |
 |---|---|---|
-| Unreleased | 4.0.0-beta.6 (exact) | Breaking: needs **iOS 17 / macOS 14** (was iOS 16 / macOS 13), because Auth0.swift 4.0.0-beta.6 and its SimpleKeychain and JWTDecode.swift dependencies do. This applies to the whole package, My Account screens included. Carthage users rebuild every platform (see the [CHANGELOG](CHANGELOG.md)). Also breaking in behaviour, with no API change: a breached password and an Action's refusal stay on the sign-up's password screen, an Action's own message is shown, and too many resends is inline at sign-in |
+| 1.0.0-beta.9 | 4.0.0-beta.6 (exact) | Breaking: needs **iOS 17 / macOS 14** (was iOS 16 / macOS 13), because Auth0.swift 4.0.0-beta.6 and its SimpleKeychain and JWTDecode.swift dependencies do. This applies to the whole package, My Account screens included. Carthage users rebuild every platform (see the [CHANGELOG](CHANGELOG.md)). Also breaking in behaviour, with no API change: a breached password and an Action's refusal stay on the sign-up's password screen, an Action's own message is shown, and too many resends is inline at sign-in |
 | 1.0.0-beta.8 | 4.0.0-beta.5 (exact) | Adds sign-up with a passkey to Embedded Login (opt-in: `EmbeddedSignupView(passkey: .offered)`), and renames the first screen's username button to "Continue with Username". No breaking changes |
 | 1.0.0-beta.7 | 4.0.0-beta.5 (exact) | Adds password sign-up and passkey sign-in (opt-in: `EmbeddedLoginView(passkey: .offered)`) to Embedded Login; embedded sign-in and sign-up use PKCE. Breaking: needs exactly Auth0.swift 4.0.0-beta.5 (see the [CHANGELOG](CHANGELOG.md)) |
 | 1.0.0-beta.6 | 4.0.0-beta.3 (exact) | Adds sign-up with an email and a phone number, voice codes at sign-in, `onAccountCreated` and a restylable toast. Breaking: pins Auth0.swift 4.0.0-beta.3 exactly |
@@ -75,7 +75,7 @@ Add the following to your `Package.swift`:
 > **Note:** The range below also accepts later `1.0.0` betas, and the betas after `1.0.0-beta.8` need iOS 17 or later (Auth0.swift 4.0.0-beta.6 does). An app that still supports iOS 16 should stay on one beta, with `exact: "1.0.0-beta.8"`.
 
 ```swift
-.package(url: "https://github.com/auth0/ui-components-ios.git", from: "1.0.0-beta.8")
+.package(url: "https://github.com/auth0/ui-components-ios.git", from: "1.0.0-beta.9")
 ```
 
 Or use Xcode: File → Add Packages → Enter the repository URL.
@@ -85,7 +85,7 @@ Or use Xcode: File → Add Packages → Enter the repository URL.
 Add the following to your `Cartfile`:
 
 ```
-github "auth0/ui-components-ios" "1.0.0-beta.8"
+github "auth0/ui-components-ios" "1.0.0-beta.9"
 ```
 
 ### Configure the SDK
