@@ -53,7 +53,8 @@ public struct LoginCodeField: View {
         .frame(height: theme.sizes.size3xlDimen)
         .accessibilityLabel("Digit \(index + 1) of \(digitCount)")
         .accessibilityValue(digit(at: index))
-        .background(isError ? theme.colors.background.errorSubtle : theme.colors.background.layerTop, in: shape)
+        .background(isError ? theme.colors.background.errorSubtle
+                            : border.fill(standard: theme.colors.background.layerTop), in: shape)
         .overlay(shape.strokeBorder(border.outline(isError: isError, error: theme.colors.errorBorder,
                                                       standard: theme.colors.border.shadow),
                                        lineWidth: theme.sizes.borderWidth))

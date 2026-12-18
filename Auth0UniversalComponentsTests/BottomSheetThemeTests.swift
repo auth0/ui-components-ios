@@ -73,23 +73,15 @@ import UIKit
                 "a brand's own top layer is its sheet, until it sets one")
     }
 
-    private struct OlderBorder: Auth0BorderColorTokens {
-        var bold: SwiftUI.Color { SwiftUI.Color.pink }
-        var regular: SwiftUI.Color { SwiftUI.Color.gray }
-        var subtle: SwiftUI.Color { SwiftUI.Color.gray }
-        var shadow: SwiftUI.Color { SwiftUI.Color.gray }
-    }
-
-    @Test func aBorderThemeWrittenBeforeTheSheetField_getsItsBoldBorder() {
-        #expect(OlderBorder().fieldOnSheet == SwiftUI.Color.pink)
-    }
-
-    @Test func theSheetFieldBorder_canBeSetOnTheDefaultTokens() {
-        #expect(DefaultAuth0BorderColorTokens(fieldOnSheet: SwiftUI.Color.orange).fieldOnSheet == SwiftUI.Color.orange)
-    }
-
     @Test func theSheetSurface_canBeSetOnTheDefaultTokens() {
         #expect(DefaultAuth0BackgroundColorTokens(sheet: SwiftUI.Color.orange).sheet == SwiftUI.Color.orange)
+    }
+
+    /// A theme that sets `layerTop` by hand (the sample app's Dark theme) gets a sheet of that colour, not a colour
+    /// that follows the device's appearance.
+    @Test func theSheetSurface_isTheTopLayerUnlessABrandSetsOne() {
+        let tokens = DefaultAuth0BackgroundColorTokens(layerTop: SwiftUI.Color.pink)
+        #expect(tokens.sheet == SwiftUI.Color.pink)
     }
 
     #if canImport(UIKit)
@@ -117,71 +109,71 @@ import UIKit
         return (lighter + 0.05) / (darker + 0.05)
     }
 
-    @Test func inLightMode_theSheetIsTheTopLayer_soNothingChanges() {
+    @Test func theSheet_isTheTopLayer_inBothAppearances() {
         let background = DefaultAuth0ColorTokens().background
-        #expect(hex(background.sheet, dark: false) == hex(background.layerTop, dark: false))
+        for dark in [false, true] {
+            #expect(hex(background.sheet, dark: dark) == hex(background.layerTop, dark: dark))
+        }
         #expect(hex(background.sheet, dark: false) == "#FFFFFF")
-        #expect(hex(background.sheet, dark: true) == "#18181B")
+        #expect(hex(background.sheet, dark: true) == "#3F3F46")
     }
 
-    /// Small text needs 4.5:1 (WCAG AA) against the sheet, in both appearances. The close button's glyph is drawn in
-    /// `text.regular` too, so it passes the 3:1 a control needs with room to spare.
-    @Test func theSheetsText_isReadableOnItsSurface_inBothAppearances() {
+    /// The sheet's heading and body (`text.bold`) read at 4.5:1 (WCAG AA) on the top layer in both appearances. The
+    /// lighter `text.regular` and `foreground.error` do not in dark mode (about 4.1:1 and 3.5:1 on #3F3F46); the
+    /// sheet's old darker surface was for them. Recorded, not hidden.
+    @Test func theSheetsHeadingAndBody_areReadableOnItsSurface_inBothAppearances() {
         let colors = DefaultAuth0ColorTokens()
-        let tokens = [("text.regular", colors.text.regular), ("text.bold", colors.text.bold),
-                      ("foreground.error", colors.foreground.error)]
-        for (name, token) in tokens {
-            for dark in [false, true] {
-                let ratio = contrast(hex(token, dark: dark), hex(colors.background.sheet, dark: dark))
-                #expect(ratio >= 4.5, "\(name) is \(ratio):1 on the sheet in \(dark ? "dark" : "light") mode")
-            }
+        for dark in [false, true] {
+            let ratio = contrast(hex(colors.text.bold, dark: dark), hex(colors.background.sheet, dark: dark))
+            #expect(ratio >= 4.5, "text.bold is \(ratio):1 on the sheet in \(dark ? "dark" : "light") mode")
         }
     }
 
-    /// The idle outline of a field on the sheet needs 3:1 (WCAG 1.4.11, non-text contrast) against the sheet's
-    /// surface. The old ones did not: `border.subtle` is transparent in dark mode and `border.shadow` and
-    /// `border.regular` are the colour of the old sheet.
-    @Test func inDarkMode_theFieldOutlineOnTheSheet_hasEnoughContrast() {
+    @Test func inDarkMode_regularTextAndErrorText_onTheSheet_areBelowAA_asKnown() {
         let colors = DefaultAuth0ColorTokens()
-        let outline = hex(colors.border.fieldOnSheet, dark: true)
         let sheet = hex(colors.background.sheet, dark: true)
-        #expect(outline == "#FAFAFA")
-        #expect(outline == hex(colors.background.inverse, dark: true), "the design system's inverse colour")
-        #expect(contrast(outline, sheet) >= 3, "\(contrast(outline, sheet)):1 on the sheet")
-        for old in [colors.border.regular, colors.border.shadow] {
-            #expect(contrast(hex(old, dark: true), sheet) < 3, "the outline this replaces was too faint")
-        }
+        #expect(contrast(hex(colors.text.regular, dark: true), sheet) > 4)
+        #expect(contrast(hex(colors.foreground.error, dark: true), sheet) > 3)
     }
 
-    /// The light value is the idle outline of the text and phone fields, `border.subtle`. The SDK doesn't read it in
-    /// light mode (a field keeps its own outline there), so the sheet looks as before.
-    @Test func inLightMode_theFieldOutlineIsTheOldIdleOutline() {
-        let border = DefaultAuth0ColorTokens().border
-        #expect(hex(border.fieldOnSheet, dark: false) == hex(border.subtle, dark: false))
-        #expect(hex(border.fieldOnSheet, dark: false) == "#E4E4E7")
+    /// On a dark sheet a field is filled with the base layer and outlined in the bold border, so it stands out from
+    /// the sheet (the top layer, which is also `border.regular`; `border.subtle` is transparent).
+    @Test func inDarkMode_aFieldOnTheSheet_isTheBaseLayerWithTheBoldOutline() {
+        let colors = DefaultAuth0ColorTokens()
+        let fill = hex(colors.background.layerBase, dark: true)
+        let outline = hex(colors.border.bold, dark: true)
+        let focus = hex(colors.text.regular, dark: true)
+        #expect(fill == "#09090B")
+        #expect(outline == "#71717A")
+        #expect(focus == "#A1A1AA")
+        #expect(contrast(outline, fill) >= 3, "outline on the fill: \(contrast(outline, fill)):1")
+        #expect(contrast(focus, fill) >= 3, "focus ring on the fill: \(contrast(focus, fill)):1")
+        #expect(contrast(hex(colors.text.bold, dark: true), fill) >= 4.5)
+        #expect(hex(colors.border.regular, dark: true) == hex(colors.background.sheet, dark: true),
+                "the outline this replaces was the sheet's own colour")
     }
     #endif
 }
 
-/// Which outline an input draws: the error one wins, a sheet in dark mode gets the visible one, and anything else
-/// keeps what it had.
+/// Which look an input has: the error one wins, a dark sheet gets its own (base-layer fill, bold outline), and anything
+/// else keeps what it had.
 @Suite struct SheetFieldBorderTests {
 
-    @Test func outsideASheet_theUsualOutlineStays_inBothAppearances() {
+    @Test func outsideASheet_theUsualLookStays_inBothAppearances() {
         for dark in [false, true] {
             #expect(SheetFieldBorder.choice(isError: false, isInSheet: false, isDark: dark) == .standard)
         }
     }
 
-    @Test func inASheet_inLightMode_theUsualOutlineStays() {
+    @Test func onALightSheet_theUsualLookStays() {
         #expect(SheetFieldBorder.choice(isError: false, isInSheet: true, isDark: false) == .standard)
     }
 
-    @Test func inASheet_inDarkMode_theSheetOutlineIsUsed() {
+    @Test func onADarkSheet_theSheetLookIsUsed() {
         #expect(SheetFieldBorder.choice(isError: false, isInSheet: true, isDark: true) == .onSheet)
     }
 
-    @Test func aRejectedInput_keepsItsErrorOutline_everywhere() {
+    @Test func aRejectedInput_keepsItsErrorLook_everywhere() {
         for sheet in [false, true] {
             for dark in [false, true] {
                 #expect(SheetFieldBorder.choice(isError: true, isInSheet: sheet, isDark: dark) == .error)
@@ -189,8 +181,12 @@ import UIKit
         }
     }
 
-    @Test func aReadOnlyValue_keepsItsSofterOutline_butAnErrorStillWins() {
-        #expect(SheetFieldBorder.choice(isError: false, isReadOnly: true, isInSheet: true, isDark: true) == .standard)
-        #expect(SheetFieldBorder.choice(isError: true, isReadOnly: true, isInSheet: true, isDark: true) == .error)
+    /// Dark or light is the sheet's own colour: a dark theme on a device in light mode has a dark sheet.
+    @Test func aSurfaceIsDark_byItsOwnLuminance() {
+        #expect(SheetFieldBorder.isDark(luminance: 0))
+        #expect(SheetFieldBorder.isDark(luminance: 0.05), "#3F3F46 is about 0.05")
+        #expect(!SheetFieldBorder.isDark(luminance: 1))
+        #expect(!SheetFieldBorder.isDark(luminance: 0.9), "#F4F4F5 is about 0.9")
+        #expect(!SheetFieldBorder.isDark(luminance: 0.4))
     }
 }

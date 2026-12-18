@@ -34,7 +34,7 @@ struct LoginCheckbox: View {
         let shape = RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
         let edge = isOn ? theme.colors.background.primary : border.outline(standard: theme.colors.border.regular)
         return shape
-            .fill(isOn ? theme.colors.background.primary : theme.colors.background.layerTop)
+            .fill(isOn ? theme.colors.background.primary : border.fill(standard: theme.colors.background.layerTop))
             .overlay(shape.strokeBorder(edge, lineWidth: 1))
             .overlay {
                 if isOn {

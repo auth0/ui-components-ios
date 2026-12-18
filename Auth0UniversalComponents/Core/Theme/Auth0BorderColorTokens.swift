@@ -10,8 +10,7 @@ import SwiftUI
 /// ```
 /// Border
 ///   ├── Emphasis   bold · regular · subtle
-///   ├── Elevation  shadow · elevation
-///   └── Sheet      fieldOnSheet
+///   └── Elevation  shadow · elevation
 /// ```
 ///
 /// > **Note on naming:** Mobile Design System uses `color.border.default` for the standard border
@@ -51,19 +50,10 @@ public protocol Auth0BorderColorTokens: Sendable {
     /// The drop shadow under a raised control, such as the press of a factor row. Added after the first release: a
     /// type written before it gets a translucent black.
     var elevation: Color { get }
-
-    // MARK: - Sheet
-
-    /// The idle outline of an input (a code box, a text or phone field, a checkbox) inside a bottom sheet in dark
-    /// mode, where the usual borders fade into the sheet's surface. The SDK reads it only in a sheet and only in dark
-    /// mode, so light mode keeps the usual borders. Added after the first release: a type written before it gets
-    /// `bold`.
-    var fieldOnSheet: Color { get }
 }
 
 public extension Auth0BorderColorTokens {
     var elevation: Color { Color.black.opacity(0.18) }
-    var fieldOnSheet: Color { bold }
 }
 
 // MARK: - Default Implementation
@@ -93,10 +83,6 @@ public struct DefaultAuth0BorderColorTokens: Auth0BorderColorTokens {
     public var shadow: Color
     public var elevation: Color
 
-    // MARK: - Sheet
-
-    public var fieldOnSheet: Color
-
     // MARK: - Init
 
     public init(
@@ -106,9 +92,7 @@ public struct DefaultAuth0BorderColorTokens: Auth0BorderColorTokens {
         subtle: Color = Color("Border/Subtle", bundle: ResourceBundle.default),
         // Elevation
         shadow: Color = Color("Border/Shadow", bundle: ResourceBundle.default),
-        elevation: Color = Color.black.opacity(0.18),
-        // Sheet
-        fieldOnSheet: Color = Color("Border/FieldOnSheet", bundle: ResourceBundle.default)
+        elevation: Color = Color.black.opacity(0.18)
     ) {
         // Emphasis
         self.bold    = bold
@@ -117,7 +101,5 @@ public struct DefaultAuth0BorderColorTokens: Auth0BorderColorTokens {
         // Elevation
         self.shadow  = shadow
         self.elevation = elevation
-        // Sheet
-        self.fieldOnSheet = fieldOnSheet
     }
 }
