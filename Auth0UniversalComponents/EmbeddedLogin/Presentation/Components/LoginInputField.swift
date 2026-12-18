@@ -36,7 +36,7 @@ public struct LoginInputField<Content: View, Trailing: View>: View {
         // Grows with large text instead of clipping it.
         .frame(minHeight: theme.sizes.size3xlDimen)
         .background(surfaceColor, in: shape)
-        .overlay(shape.strokeBorder(border.outline(isError: isInvalid, isReadOnly: isReadOnly,
+        .overlay(shape.strokeBorder(border.outline(isError: isInvalid,
                                                    error: theme.colors.errorBorder,
                                                    standard: theme.colors.border.subtle),
                                     lineWidth: theme.sizes.borderWidth))
@@ -53,9 +53,11 @@ public struct LoginInputField<Content: View, Trailing: View>: View {
         return isReadOnly ? theme.colors.text.regular : theme.colors.text.bold
     }
 
-    /// A read-only field sits one layer back from the editable ones, which use the top layer.
+    /// A read-only field sits one layer back from the editable ones, which use the top layer. On a dark sheet every
+    /// field, read-only or not, gets the sheet's fill and outline, so it stands out from the sheet.
     private var surfaceColor: Color {
         if isInvalid { return theme.colors.background.errorSubtle }
-        return isReadOnly ? theme.colors.background.layerMedium : theme.colors.background.layerTop
+        return border.fill(standard: isReadOnly ? theme.colors.background.layerMedium
+                                                : theme.colors.background.layerTop)
     }
 }

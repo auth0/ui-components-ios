@@ -76,8 +76,8 @@ public protocol Auth0BackgroundColorTokens: Sendable {
 
     // MARK: - Sheet
 
-    /// The surface of a bottom sheet. In dark mode it is darker than `layerTop`, so body text and error text on it
-    /// keep a 4.5:1 contrast. Added after the first release: a type written before it gets its own `layerTop`.
+    /// The surface of a bottom sheet: `layerTop` unless a brand sets its own. Added after the first release: a type
+    /// written before it gets its own `layerTop`.
     var sheet: Color { get }
 }
 
@@ -146,7 +146,7 @@ public struct DefaultAuth0BackgroundColorTokens: Auth0BackgroundColorTokens {
         success: Color = Color("Background/Success", bundle: ResourceBundle.default),
         successSubtle: Color = Color("Background/SuccessSubtle", bundle: ResourceBundle.default),
         // Sheet
-        sheet: Color = Color("Background/Sheet", bundle: ResourceBundle.default)
+        sheet: Color? = nil
     ) {
         // Primary
         self.primary       = primary
@@ -163,6 +163,6 @@ public struct DefaultAuth0BackgroundColorTokens: Auth0BackgroundColorTokens {
         self.success       = success
         self.successSubtle = successSubtle
         // Sheet
-        self.sheet         = sheet
+        self.sheet         = sheet ?? layerTop
     }
 }
