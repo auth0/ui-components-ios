@@ -511,7 +511,7 @@ let mfa = MfaConfiguration(
     messages: .default.with {
         $0.authenticatorList.headers.challengeAdditional.title = "Almost there"
         $0.pushChallenge.description = { device in "Approve the request on \(device)." }
-        $0.pushChallenge.title = String(localized: "mfa.push.title")     // your own localized string
+        $0.pushChallenge.title = Auth0Text(String(localized: "mfa.push.title"))  // a String held in a value
         $0.phoneCodeChallenge.text.description = { number in "We texted a code to \(number)." }
         $0.phoneCodeChallenge.voice.row.title = "Phone call"
         $0.emailCodeChallenge.description = { address in "We emailed a code to \(address)." }
@@ -523,7 +523,24 @@ let mfa = MfaConfiguration(
 EmbeddedLoginView(connection: "email", mfa: mfa) { credentials in try session.store(credentials) }
 ```
 
-The built-in words are English, and the SDK doesn't read your app's String Catalog. To translate them, set the lines with your own `String(localized:)` values as above.
+Your own words are shown as you wrote them, in every language. A word written as a literal is used as is; a `String` held in a value is wrapped in `Auth0Text(_:)`.
+
+#### Translate the screens
+
+The SDK's words are English. To show another language, put the translations in your app's String Catalog, using the SDK's keys (`login.code.title`, `mfa.errors.close`…, listed with a comment for each in `Auth0UniversalComponents/Resources/Localizable.xcstrings`), and tell the screens where they are:
+
+```swift
+EmbeddedLoginView(connection: "email") { credentials in try session.store(credentials) }
+    .auth0Strings(Auth0Strings(bundle: .main, table: "UniversalComponents"))                 // the user's language
+//  .auth0Strings(Auth0Strings(bundle: .main, table: "UniversalComponents", language: "de"))  // or one you choose
+```
+
+- A word your table lacks, or a language it has no column for, is shown in the SDK's English.
+- Changing the value while the screens are up re-renders them in the new language, with no restart.
+- A right-to-left language (Arabic, Hebrew) lays the screens out right to left. Codes and phone numbers stay left to right.
+- Plurals follow the language's own rules. Give each plural key the forms your language needs (for example `one`, `many` and `other` in French).
+
+The sample app has French, Spanish, German and Arabic tables (`AppUIComponents/UniversalComponents.xcstrings`) and a menu that switches between them.
 
 #### Replace one screen
 

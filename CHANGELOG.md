@@ -1,5 +1,15 @@
 # Change Log
 
+## Unreleased
+
+**Added**
+
+- **The Embedded screens can be translated (proof of concept).** The SDK's words are keys in an English string catalog, with a comment for each. An app puts its translations under the same keys in its own catalog and passes it with `.auth0Strings(Auth0Strings(bundle:table:language:))`. A missing word falls back to the SDK's English. The language can be changed while the screens are up, and two views can show two languages. A right-to-left language lays the screens out right to left, with codes and phone numbers kept left to right. The country picker shows country names in the screen's language. The sample app ships French, Spanish, German and Arabic. My Account screens are not converted yet.
+
+**⚠️ Breaking** (beta)
+
+- **Words are `Auth0Text`, not `String`.** In `MfaMessages`, every factor's messages, `EmbeddedEntryMessages`, `AuthenticatorListModel.Row`, `Auth0ToastMessage` and `MfaError.unexpected`, text is now an `Auth0Text`: one of the SDK's words, read in the screen's language, or the app's own text, shown as written. String literals and interpolations still compile (`$0.pushChallenge.title = "Approve"`). A `String` held in a value needs `Auth0Text(_:)`. Public screen and component initialisers take `any Auth0TextConvertible`, so a `String` still works there. Closures in the messages (`description: { device in … }`) now return `Auth0Text`.
+
 ## [1.0.0-beta.9](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.9) (2026-12-18)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.8...1.0.0-beta.9)
 

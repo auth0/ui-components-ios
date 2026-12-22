@@ -289,6 +289,15 @@ the end).
 - **Dark Mode**: Full support for appearance switching
 - **Platform-aware**: Adapts to iOS, macOS, and visionOS design patterns
 
+### Words and languages (Embedded Login, sign-up, MFA, toast)
+
+- **No word is written in a view.** Every user-facing word is a key in `Auth0UniversalComponents/Resources/Localizable.xcstrings` (English, with a translator comment that says where it appears), read in `body` with `@Environment(\.auth0Strings) private var strings` and `strings(.login.code.title)`. Previews are the exception.
+- **Add a word:** add it to the catalog, then run `python3 scripts/generate-string-keys.py` to regenerate `Strings/Auth0Text+Keys.swift` (never edit it by hand). `StringCatalogTests` fails when the two differ, when a key is unused, or when a sample-app language misses a key, a placeholder or a plural form. Add the word to the sample's `AppUIComponents/UniversalComponents.xcstrings` too (fr, es, de, ar).
+- **Store words as `Auth0Text`, not resolved `String`s**, in state, errors and models, so they follow a language switch. Resolve them only in `body`. A public text parameter takes `any Auth0TextConvertible`.
+- One key per sentence, with positional placeholders (`%1$@`) so a language can reorder them. Plurals are plural entries. Don't change case in code (`lowercased()`).
+- Layouts wrap by default; a line limit needs a reason (see `Internationalisation.md`). Use leading/trailing, never left/right; directional symbols use `.backward`/`.forward`. Codes and phone numbers are forced left to right.
+- The SDK keeps no global language state: two views can use two languages.
+
 ## Development Guidelines
 
 ### Code Style
