@@ -1,15 +1,20 @@
 import SwiftUI
 import Auth0UniversalComponents
 
-/// POC (internationalisation, option C): the language the embedded screens speak in this sample.
+/// The language the embedded screens speak in this sample.
 ///
-/// The SDK ships English only. The French words live in this app, in `UniversalComponents.xcstrings`, and the SDK is
+/// The SDK ships English only. The French, Spanish, German and Arabic words live in this app, in
+/// `UniversalComponents.xcstrings`, and the SDK is
 /// told where with `Auth0Strings`. Changing the choice changes the value passed to `.auth0Strings(_:)`, so the
-/// screens switch while they are on screen, with no restart.
+/// screens switch while they are on screen, with no restart. German is here to check longer text; Arabic is
+/// right-to-left, and the SDK lays the screens out that way when it is chosen.
 enum LanguageOption: String, CaseIterable, Identifiable {
     case system
     case english
     case french
+    case spanish
+    case german
+    case arabic
 
     var id: String { rawValue }
 
@@ -19,6 +24,9 @@ enum LanguageOption: String, CaseIterable, Identifiable {
         case .system: return "System"
         case .english: return "English"
         case .french: return "Français"
+        case .spanish: return "Español"
+        case .german: return "Deutsch"
+        case .arabic: return "العربية"
         }
     }
 
@@ -28,6 +36,9 @@ enum LanguageOption: String, CaseIterable, Identifiable {
         case .system: return nil
         case .english: return "en"
         case .french: return "fr"
+        case .spanish: return "es"
+        case .german: return "de"
+        case .arabic: return "ar"
         }
     }
 
