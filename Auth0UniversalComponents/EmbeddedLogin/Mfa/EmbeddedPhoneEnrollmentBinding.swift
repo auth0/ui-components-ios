@@ -1,8 +1,9 @@
 import Auth0
 import Foundation
 
-/// Setting up a phone for texted codes over Embedded Login, at the end of a sign-up. The server offers it as one step
-/// with the delivery methods it can use; the app only offers the text, so there is one offer.
+/// Setting up a phone for texted or called codes over Embedded Login, at the end of a sign-up. The server offers it as
+/// one step with the delivery methods it can use (a text, a call, or both); there is one offer, and it carries the
+/// ways so the factor knows whether to ask the user how the code should come.
 @MainActor
 struct EmbeddedPhoneEnrollmentBinding: EmbeddedFactorBinding {
     /// The code's length and resend wait. Tests shorten it.
@@ -15,12 +16,17 @@ struct EmbeddedPhoneEnrollmentBinding: EmbeddedFactorBinding {
     /// `.verifyOTP` is how the server asks for the code it just sent.
     var capabilities: [EmbeddedCapability] { [.enrollPhone, .verifyOTP] }
 
+    /// One offer when the server lists any way this SDK can run, with those ways on it (`PhoneEnrollmentWay`): the
+    /// factor never sees `PhoneDeliveryMethod`.
     func offers(in nextActions: [NextAction]) -> [MfaFactorOffer] {
-        let canText = nextActions.contains { action in
-            if case let .enrollPhone(methods) = action { return methods.contains(.text) }
-            return false
+        let methods = nextActions.flatMap { action -> [PhoneDeliveryMethod] in
+            if case let .enrollPhone(methods) = action { return methods }
+            return []
         }
-        return canText ? [MfaFactorOffer(id: "phoneEnrollment:0", factor: .phoneEnrollment, label: nil)] : []
+        let ways = PhoneEnrollmentWay.allCases.filter { methods.contains($0.method) }
+        guard !ways.isEmpty else { return [] }
+        return [MfaFactorOffer(id: "phoneEnrollment:0", factor: .phoneEnrollment, label: nil,
+                               info: PhoneEnrollmentWay.offerInfo(for: ways))]
     }
 
     func makeFactor(_ services: EmbeddedFactorServices) -> any MfaFactor {
@@ -48,10 +54,11 @@ final class EmbeddedPhoneEnrollmentTransport: PhoneEnrollmentTransport {
         self.menu = menu
     }
 
-    func sendCode(to number: String, while isWanted: () -> Bool = { true }) async throws -> PhoneEnrollmentSend {
+    func sendCode(to number: String, via way: PhoneEnrollmentWay,
+                  while isWanted: () -> Bool = { true }) async throws -> PhoneEnrollmentSend {
         do {
             try await gate.run(challenging: "phoneEnrollment:0", while: isWanted) {
-                try await client.enrollPhone(number, deliveryMethod: .text)
+                try await client.enrollPhone(number, deliveryMethod: way.method)
             }
         } catch let error as EmbeddedAuthError {
             guard case let .insufficientAuthorization(reason, nextActions) = error.reason else {
@@ -60,9 +67,10 @@ final class EmbeddedPhoneEnrollmentTransport: PhoneEnrollmentTransport {
             switch reason {
             case .invalidPhone: return .rejected(.invalidNumber)
             case .tooManyRequests: return .rejected(.tooManyRequests)
-            // The text went out when the server asks for the code next. The same number can be sent to again.
+            // The code went out when the server asks for it next, on the channel it went by (a call names the voice
+            // channel, not the text one). The same number can be sent to again.
             case .none:
-                guard asksForCode(in: nextActions) else { throw MfaError.unexpected(nil) }
+                guard asksForCode(in: nextActions, by: way) else { throw MfaError.unexpected(nil) }
                 return .sent(canResend: true)
             default: throw MfaError.unexpected(nil)
             }
@@ -90,7 +98,25 @@ final class EmbeddedPhoneEnrollmentTransport: PhoneEnrollmentTransport {
         }
     }
 
-    private func asksForCode(in nextActions: [NextAction]) -> Bool {
-        nextActions.contains { if case .verifyOTP(.sms, _) = $0 { return true } else { return false } }
+    private func asksForCode(in nextActions: [NextAction], by way: PhoneEnrollmentWay) -> Bool {
+        nextActions.contains { if case .verifyOTP(way.channel, _) = $0 { return true } else { return false } }
+    }
+}
+
+private extension PhoneEnrollmentWay {
+    /// What `enrollPhone` is asked to send.
+    var method: PhoneDeliveryMethod {
+        switch self {
+        case .text: return .text
+        case .voice: return .voice
+        }
+    }
+
+    /// The channel the server names when it asks for the code that went this way.
+    var channel: OtpChannel {
+        switch self {
+        case .text: return .sms
+        case .voice: return .voice
+        }
     }
 }

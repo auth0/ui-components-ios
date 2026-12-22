@@ -1,5 +1,18 @@
 # Change Log
 
+## Unreleased
+
+**Added**
+
+- **Set up a voice-call code at the end of sign-up.** When the tenant asks a new user for a second step and the server can reach the phone by text, by call, or both, the set-up now follows what it offers. With both, after the phone number a bottom sheet asks "Choose how to get your code" (**Text message** selected first, **Voice call**), with **Continue** sending the code that way and **Edit** next to the number going back to it, kept. With only one way, nothing is asked and the code goes that way. The sheet keeps its choice after a lost connection or a limit, and locks while the request runs, with the progress on **Continue**. A called code has its own words ("We called … with a code.", "Call me again"), and a resend goes the same way as the first send. Before this, only a text message could be set up and a phone that could only be called wasn't offered.
+- **Words for the new steps** in `messages.phoneEnrollment` (additions with defaults, so existing custom messages keep compiling): `way` (the choice sheet), `code.voice` (the words that change for a called code), `rowDescriptionTextOrCall` and `rowDescriptionCall` (the row's line), and `number.subtitleTextOrCall` and `number.subtitleCall`.
+- **Public model types for the new step:** `PhoneEnrollmentWay` (`.text`, `.voice`) and `PhoneEnrollmentWayModel` (the step's screen model). `PhoneEnrollmentModel` gains `number` and `ways`, both with defaults.
+
+**Internal**
+
+- `LoginChoiceGroup` (a question with side-by-side choices, stacked at accessibility text sizes) and `LoginEditableLine` (a line of text with an inline "Edit" link) are now shared by the code-delivery screen, the screen header and the new sheet. `LoginChoiceButton` takes the dark bottom sheet's look for its fill and idle outline, as the inputs do. An "Edit" that can't be used is now dimmed to the standard disabled opacity (0.5, from 0.4).
+- The phone set-up transport takes the way to send by (`sendCode(to:via:while:)`), and the Embedded Login binding asks the SDK for `.text` or `.voice` and accepts the code prompt of the channel it asked for.
+
 ## [1.0.0-beta.9](https://github.com/auth0/ui-components-ios/tree/1.0.0-beta.9) (2026-12-18)
 [Full Changelog](https://github.com/auth0/ui-components-ios/compare/1.0.0-beta.8...1.0.0-beta.9)
 

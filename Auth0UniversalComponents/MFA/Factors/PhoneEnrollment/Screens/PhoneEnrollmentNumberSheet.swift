@@ -4,9 +4,9 @@ import SwiftUI
 /// bottom. It is the content of a sheet the host presents over the list, so it draws no screen of its own.
 struct PhoneEnrollmentNumberSheet: View {
     let model: PhoneEnrollmentModel
-    let messages: MfaMessages
+    /// The words, read once: `MfaMessages` builds a factor's defaults on every read, so the body doesn't ask again.
+    private let words: PhoneEnrollmentMessages
 
-    @Environment(\.auth0Theme) private var theme
     @State private var country: MfaCountry?
     @State private var number: String
     @State private var errors = MfaFieldErrors()
@@ -14,13 +14,13 @@ struct PhoneEnrollmentNumberSheet: View {
 
     init(model: PhoneEnrollmentModel, messages: MfaMessages = .default) {
         self.model = model
-        self.messages = messages
-        let start = MfaPhoneInput.start()
+        words = messages.phoneEnrollment
+        let start = MfaPhoneInput.start(for: model.number)
         _country = State(initialValue: start.country)
         _number = State(initialValue: start.number)
     }
 
-    private var copy: PhoneEnrollmentMessages.NumberSheet { messages.phoneEnrollment.number }
+    private var copy: PhoneEnrollmentMessages.NumberSheet { words.number }
 
     /// What the server or the connection said, in words.
     private var serverError: String? {
@@ -32,7 +32,9 @@ struct PhoneEnrollmentNumberSheet: View {
     }
 
     var body: some View {
-        Auth0BottomSheet(title: Text(copy.title), subtitle: Text(copy.subtitle), closeLabel: Text(copy.close),
+        Auth0BottomSheet(title: Text(copy.title),
+                         subtitle: Text(words.numberSubtitle(for: model.ways)),
+                         closeLabel: Text(copy.close),
                          onClose: { model.switchFactor() }, content: {
             MfaPhoneField(country: $country, number: $number, error: errors.shown(server: serverError),
                           isEnabled: !model.isSending, isFocused: $isFocused, onSubmit: submit,
@@ -98,4 +100,8 @@ enum PhoneEnrollmentNumberSubmit {
 
 #Preview("Number – refused") {
     PhoneEnrollmentNumberSheet(model: PhoneEnrollmentModel(problem: .invalidNumber))
+}
+
+#Preview("Number – text or call, coming back") {
+    PhoneEnrollmentNumberSheet(model: PhoneEnrollmentModel(number: "+14155550123", ways: [.text, .voice]))
 }

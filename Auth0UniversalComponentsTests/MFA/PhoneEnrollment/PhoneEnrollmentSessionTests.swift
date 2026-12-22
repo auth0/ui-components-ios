@@ -17,8 +17,13 @@ final class ScriptedEnrollmentTransport: PhoneEnrollmentTransport {
         verifies = verify
     }
 
-    func sendCode(to number: String, while isWanted: () -> Bool) async throws -> PhoneEnrollmentSend {
+    /// The way each send asked for, in order.
+    private(set) var ways: [PhoneEnrollmentWay] = []
+
+    func sendCode(to number: String, via way: PhoneEnrollmentWay,
+                  while isWanted: () -> Bool) async throws -> PhoneEnrollmentSend {
         log.append("send \(number)")
+        ways.append(way)
         if holdsSends { await withCheckedContinuation { gates.append($0) } }
         return try (sends.isEmpty ? .success(.sent(canResend: true)) : sends.removeFirst()).get()
     }
@@ -54,12 +59,13 @@ struct PhoneEnrollmentSessionTests {
 
     /// `clock` stands still unless a test passes one that ticks.
     private func session(_ transport: ScriptedEnrollmentTransport, cooldown: Int = 0, clock ticking: MfaClock? = nil,
-                         ledger: PhoneEnrollmentSendLedger? = nil) -> PhoneEnrollmentSession {
+                         ledger: PhoneEnrollmentSendLedger? = nil,
+                         ways: [PhoneEnrollmentWay] = [.text]) -> PhoneEnrollmentSession {
         clock.suspends = true
         host.canSwitch = true
         return PhoneEnrollmentSession(factor: .phoneEnrollment, transport: transport,
                                       policy: PhoneEnrollmentPolicy(resendCooldownSeconds: cooldown),
-                                      clock: ticking ?? clock, host: host, ledger: ledger)
+                                      clock: ticking ?? clock, host: host, ledger: ledger, ways: ways)
     }
 
     private func number(_ session: PhoneEnrollmentSession) -> PhoneEnrollmentModel? {

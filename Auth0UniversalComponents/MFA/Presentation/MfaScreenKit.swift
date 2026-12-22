@@ -26,6 +26,10 @@ typealias MfaCopyField = LoginCopyField
 typealias MfaCheckbox = LoginCheckbox
 /// Red helper text under a field.
 typealias MfaInlineError = LoginInlineError
+/// A question and the choices under it, side by side, one selected.
+typealias MfaChoiceGroup<Choice: Hashable> = LoginChoiceGroup<Choice>
+/// A line of text with an "Edit" link inline at its end.
+typealias MfaEditableLine = LoginEditableLine
 
 /// A label, a country button, the number field and the error under it.
 typealias MfaPhoneField = LoginPhoneField
@@ -35,8 +39,11 @@ typealias MfaFieldErrors = LoginFieldErrors
 
 /// What a phone number entry needs from the shared phone form, without naming it.
 enum MfaPhoneInput {
-    /// The device's country and nothing typed.
-    static func start() -> (country: MfaCountry?, number: String) { LoginPhoneForm.startingEntry(for: "") }
+    /// A number sent before, in international format, split into its country and laid out; with none, the device's
+    /// country and nothing typed.
+    static func start(for number: String = "") -> (country: MfaCountry?, number: String) {
+        LoginPhoneForm.startingEntry(for: number)
+    }
 
     /// `typed` laid out in the country's mask.
     static func format(_ typed: String, for country: MfaCountry?) -> String {

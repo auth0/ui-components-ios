@@ -2,6 +2,12 @@ import Foundation
 
 /// The step where the user gives the phone number a code should be sent to.
 public struct PhoneEnrollmentModel: MfaFactorModel, Equatable {
+    /// The number last submitted, in international format, or empty before the first. A screen that comes back here
+    /// (after "Edit" on the step that asks how to get the code) shows it again instead of an empty field.
+    public let number: String
+    /// The ways the server can reach this phone, so the words can say "text", "call" or both. At least one; a text
+    /// when the server listed nothing this version knows.
+    public let ways: [PhoneEnrollmentWay]
     /// The number was submitted and the code is being sent: show progress on the button and don't take another.
     public let isSending: Bool
     /// The server refused the number. Cleared when another is submitted. Show
@@ -23,7 +29,10 @@ public struct PhoneEnrollmentModel: MfaFactorModel, Equatable {
     /// Creates a model.
     public init(isSending: Bool = false, problem: PhoneEnrollmentProblem? = nil, requestError: MfaError? = nil,
                 canSwitch: Bool = true, submit: MfaAction<String> = .init { _ in },
-                switchFactor: MfaAction<Void> = .none, cancel: MfaAction<Void> = .none) {
+                switchFactor: MfaAction<Void> = .none, cancel: MfaAction<Void> = .none,
+                number: String = "", ways: [PhoneEnrollmentWay] = [.text]) {
+        self.number = number
+        self.ways = ways
         self.isSending = isSending
         self.problem = problem
         self.requestError = requestError
@@ -35,6 +44,6 @@ public struct PhoneEnrollmentModel: MfaFactorModel, Equatable {
 }
 
 extension MfaFactorID {
-    /// Set up a phone for texted codes, at the end of sign-up.
+    /// Set up a phone for texted or called codes, at the end of sign-up.
     public static let phoneEnrollment: MfaFactorID = "phoneEnrollment"
 }
