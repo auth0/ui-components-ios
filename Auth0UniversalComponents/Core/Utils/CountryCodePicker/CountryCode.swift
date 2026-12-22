@@ -21,6 +21,22 @@ struct Country: Codable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case name, code, flag, format
     }
+
+    /// The ISO region code ("US"), read from the flag: each letter of a flag emoji is a regional indicator symbol.
+    var regionCode: String? {
+        let base: UInt32 = 0x1F1E6
+        let letters = flag.unicodeScalars.compactMap { scalar -> Character? in
+            guard (base...base + 25).contains(scalar.value) else { return nil }
+            return Character(UnicodeScalar(UInt8(65 + scalar.value - base)))
+        }
+        return letters.count == 2 ? String(letters) : nil
+    }
+
+    /// The country's name in `locale`'s language ("Allemagne" in French), or the English name when Foundation has
+    /// none for it.
+    func name(in locale: Locale) -> String {
+        regionCode.flatMap { locale.localizedString(forRegionCode: $0) } ?? name
+    }
 }
 
 /// Store for managing the list of countries and their codes.

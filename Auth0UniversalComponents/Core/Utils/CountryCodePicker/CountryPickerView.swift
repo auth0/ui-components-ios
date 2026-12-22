@@ -16,15 +16,22 @@ struct CountryPickerView: View {
     /// Search text entered by the user
     @State private var searchText = ""
 
+    @Environment(\.locale) private var locale
+    @Environment(\.auth0Strings) private var strings
+
     /// The list of countries filtered by the search text.
     ///
-    /// Filters by country name or calling code, case-insensitive.
+    /// Filters by country name (in the screen's language or in English) or calling code, ignoring case and accents,
+    /// and sorts by the name the user reads.
     var filteredCountries: [Country] {
-        if searchText.isEmpty { return store.countries }
-        return store.countries.filter {
-            $0.name.lowercased().contains(searchText.lowercased()) ||
-            $0.code.contains(searchText)
+        let named = store.countries.map { (country: $0, name: $0.name(in: locale)) }
+            .sorted { $0.name.compare($1.name, locale: locale) == .orderedAscending }
+        let matching = searchText.isEmpty ? named : named.filter {
+            $0.name.range(of: searchText, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil
+                || $0.country.name.localizedCaseInsensitiveContains(searchText)
+                || $0.country.code.contains(searchText)
         }
+        return matching.map(\.country)
     }
 
     var body: some View {
@@ -38,18 +45,19 @@ struct CountryPickerView: View {
                         Text(country.flag)
                             .font(.system(size: 28))
 
-                        Text(country.name)
+                        Text(country.name(in: locale))
                             .font(.body)
 
                         Spacer()
 
                         Text(country.code)
                             .foregroundColor(.secondary)
+                            .environment(\.layoutDirection, .leftToRight)
                     }
                     .padding(.vertical, 4)
                 }
             }
-            .navigationTitle("Select country code")
+            .navigationTitle(strings(.login.countryPicker.title))
             .searchable(text: $searchText)
         }
     }
