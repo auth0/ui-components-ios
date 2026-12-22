@@ -6,14 +6,14 @@ import SwiftUI
 struct CodeEntryForm<Actions: View>: View {
     @Binding var code: String
     let digitCount: Int
-    let fieldLabel: String
-    let verifyTitle: String
+    let fieldLabel: Auth0Text
+    let verifyTitle: Auth0Text
     /// A code is being checked: Verify shows progress and the boxes lock.
     let isVerifying: Bool
     /// Some other request is on its way (a new code, a password): the boxes lock, and Verify shows nothing.
     let isLocked: Bool
     /// Shown under the boxes, which turn red while it shows.
-    let error: String?
+    let error: Auth0Text?
     /// On top of a complete code, the screen may hold Verify back (e.g. an expired code).
     let canVerify: Bool
     let onVerify: (String) -> Void
@@ -21,18 +21,21 @@ struct CodeEntryForm<Actions: View>: View {
 
     @Environment(\.auth0Theme) private var theme
 
-    init(code: Binding<String>, digitCount: Int = 6, fieldLabel: String = Auth0Strings.current("login.code.fieldLabel"),
-         verifyTitle: String = Auth0Strings.current("common.verify"), isVerifying: Bool, isLocked: Bool = false,
-         error: String?,
+    @Environment(\.auth0Strings) private var strings
+
+    init(code: Binding<String>, digitCount: Int = 6,
+         fieldLabel: any Auth0TextConvertible = Auth0Text.login.code.fieldLabel,
+         verifyTitle: any Auth0TextConvertible = Auth0Text.common.verify, isVerifying: Bool, isLocked: Bool = false,
+         error: (any Auth0TextConvertible)?,
          canVerify: Bool = true,
          onVerify: @escaping (String) -> Void, @ViewBuilder actions: @escaping () -> Actions) {
         self._code = code
         self.digitCount = digitCount
-        self.fieldLabel = fieldLabel
-        self.verifyTitle = verifyTitle
+        self.fieldLabel = fieldLabel.auth0Text
+        self.verifyTitle = verifyTitle.auth0Text
         self.isVerifying = isVerifying
         self.isLocked = isLocked
-        self.error = error
+        self.error = error?.auth0Text
         self.canVerify = canVerify
         self.onVerify = onVerify
         self.actions = actions
@@ -40,22 +43,23 @@ struct CodeEntryForm<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginFieldLabel(fieldLabel)
+            LoginFieldLabel(strings(fieldLabel))
             LoginCodeField(code: $code, digitCount: digitCount, isError: error != nil,
                            isEnabled: !isVerifying && !isLocked)
 
             if let error {
-                LoginInlineError(error)
+                LoginInlineError(strings(error))
                     .padding(.top, theme.spacing.xs)
             }
 
-            LoginPrimaryButton(verifyTitle, isLoading: isVerifying, isEnabled: isComplete && canVerify, action: verify)
+            LoginPrimaryButton(strings(verifyTitle), isLoading: isVerifying, isEnabled: isComplete && canVerify,
+                               action: verify)
                 .padding(.top, theme.spacing.lg)
 
             actions()
                 .padding(.top, theme.spacing.lg)
         }
-        .announcing(error)
+        .announcing(strings(error))
     }
 
     private var isComplete: Bool { code.count == digitCount }

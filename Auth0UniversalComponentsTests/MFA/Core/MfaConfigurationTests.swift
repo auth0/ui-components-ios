@@ -17,7 +17,7 @@ struct MfaConfigurationTests {
                 == standard.authenticatorList.headers.challengeAdditional.description)
         #expect(custom.authenticatorList.headers.challenge.title == standard.authenticatorList.headers.challenge.title)
         #expect(custom.pushChallenge.description("iPhone") == "Tap Approve on iPhone.")
-        #expect(standard.pushChallenge.description("iPhone").contains("iPhone"))
+        #expect(standard.pushChallenge.description("iPhone").description.contains("iPhone"))
     }
 
     @Test func aFactorsCopy_livesInItsOwnBranch_andCoreCopyIsUntouchedByIt() {
@@ -48,16 +48,17 @@ struct MfaConfigurationTests {
 
     @Test func thePushWords_nameNoProduct_andNoCode() {
         let copy = MfaMessages.default.pushChallenge
-        #expect(!copy.description("iPhone").contains("Guardian"), "customers may ship their own authenticator app")
-        #expect(!copy.descriptionUnnamed.contains("Guardian"))
-        #expect(!copy.resend.button.contains("Code"), "a push has no code")
+        #expect(!copy.description("iPhone").description.contains("Guardian"),
+                "customers may ship their own authenticator app")
+        #expect(!copy.descriptionUnnamed.description.contains("Guardian"))
+        #expect(!copy.resend.button.description.contains("Code"), "a push has no code")
     }
 
     @Test func aDeviceWithoutAName_isNeverPrintedAsAnEmptyName() {
         let copy = MfaMessages.default.pushChallenge
         let sentence = copy.subtitle(device: "")
         #expect(sentence == copy.descriptionUnnamed)
-        #expect(!sentence.contains(" ."), "no \"sent a sign-in request to .\"")
+        #expect(!sentence.description.contains(" ."), "no \"sent a sign-in request to .\"")
         #expect(copy.subtitle(device: "iPhone") == copy.description("iPhone"))
         #expect(copy.waitingLabel(device: "") == copy.waiting, "no dangling comma for VoiceOver")
         #expect(copy.waitingLabel(device: "iPhone") == "Waiting for approval, iPhone")

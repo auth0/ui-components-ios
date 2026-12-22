@@ -35,6 +35,9 @@ final class ToastPresenter {
     /// Clears the app's binding if `id` is still what it holds. Set by the modifier, on every update.
     var clear: ((UUID) -> Void)?
 
+    /// The words of the screen the toast is over, for its announcement. Set by the modifier, on every update.
+    var strings = Auth0Strings.default
+
     private(set) var current: Auth0ToastMessage?
 
     private let sleeper: ToastSleeping
@@ -149,7 +152,7 @@ final class ToastPresenter {
         do { try await sleeper.sleep(seconds: ToastBehavior.appearDuration) } catch { return }
         guard !Task.isCancelled, current?.id == message.id else { return }
         announced = true
-        if message.isAnnounced { announce(message.text) }
+        if message.isAnnounced { announce(strings(message.text)) }
         startRest()
     }
 

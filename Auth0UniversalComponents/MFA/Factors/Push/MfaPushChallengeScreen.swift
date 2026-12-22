@@ -22,8 +22,6 @@ public struct MfaPushChallengeScreen: View {
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 MfaHeader(title: copy.title, subtitle: copy.subtitle(device: model.deviceName),
@@ -32,14 +30,14 @@ public struct MfaPushChallengeScreen: View {
 
                 VStack(spacing: theme.spacing.sm) {
                     MfaSpinner(diameter: MfaStyle.spinnerDiameter)
-                    Text(copy.waiting)
+                    Text(strings(copy.waiting))
                         .auth0TextStyle(theme.typography.bodySmall)
                         .foregroundStyle(theme.colors.text.regular)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, MfaStyle.spinnerTop)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(copy.waitingLabel(device: model.deviceName))
+                .accessibilityLabel(strings(copy.waitingLabel(device: model.deviceName)))
 
                 if model.canResend || model.canSwitch {
                     VStack(spacing: theme.spacing.md) {

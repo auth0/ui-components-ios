@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Full-width primary button with an in-place loader. It grows with large text instead of clipping its title.
 public struct LoginPrimaryButton: View {
-    let title: String
+    let title: Auth0Text
     /// Decorative, before the title (e.g. the passkey symbol): VoiceOver reads only the title. Drawn in the title's
     /// colour, as tall as `LoginSecondaryButton`'s icons.
     let icon: Image?
@@ -13,13 +13,14 @@ public struct LoginPrimaryButton: View {
     @Environment(\.auth0Theme) private var theme
     @Environment(\.auth0Strings) private var strings
 
-    public init(_ title: String, isLoading: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) {
+    public init(_ title: any Auth0TextConvertible, isLoading: Bool = false, isEnabled: Bool = true,
+                action: @escaping () -> Void) {
         self.init(title, icon: nil, isLoading: isLoading, isEnabled: isEnabled, action: action)
     }
 
-    init(_ title: String, icon: Image?, isLoading: Bool = false, isEnabled: Bool = true,
+    init(_ title: any Auth0TextConvertible, icon: Image?, isLoading: Bool = false, isEnabled: Bool = true,
          action: @escaping () -> Void) {
-        self.title = title
+        self.title = title.auth0Text
         self.icon = icon
         self.isLoading = isLoading
         self.isEnabled = isEnabled
@@ -42,7 +43,7 @@ public struct LoginPrimaryButton: View {
                         .frame(height: LoginSecondaryButton.iconHeight)
                         .accessibilityHidden(true)
                 }
-                Text(title)
+                Text(strings(title))
                     .auth0TextStyle(theme.typography.label)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -65,8 +66,8 @@ public struct LoginPrimaryButton: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(isLoading ? strings("common.loading") : "")
+        .accessibilityLabel(strings(title))
+        .accessibilityValue(isLoading ? strings(.common.loading) : "")
         .disabled(!isEnabled || isLoading)
         .opacity(isEnabled || isLoading ? 1 : Auth0ControlOpacity.disabled)
     }

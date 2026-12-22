@@ -84,7 +84,7 @@ import Testing
         await harness.sut.send(.start)
 
         guard case let .failed(message, _) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
-        #expect(harness.sut.step.spokenAfterHeading == message)
+        #expect(harness.sut.step.spokenAfterHeading(.default) == message.english)
     }
 
     @Test func aFormBackWithARejectedNumber_readsTheErrorToo() async {
@@ -95,8 +95,8 @@ import Testing
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
 
-        #expect(harness.sut.step.spokenAfterHeading
-                == "Verified: your email address. \(SignupFailure.invalidPhone.message(for: .phone))")
+        #expect(harness.sut.step.spokenAfterHeading(.default)
+                == "Verified: your email address. \(SignupFailure.invalidPhone.message(for: .phone).english)")
     }
 
     @Test func anExpiredCodeScreen_alwaysSaysItExpired() async {
@@ -115,13 +115,13 @@ import Testing
     @Test func theFormAfterAnEdit_says_whichIdentifierIsVerified() async {
         let harness = SignupHarness(pair: .bothRequired)
         await harness.sut.send(.start)
-        #expect(harness.sut.step.spokenAfterHeading == nil, "nothing is verified on the first form")
+        #expect(harness.sut.step.spokenAfterHeading(.default) == nil, "nothing is verified on the first form")
         await harness.sut.send(.submitForm([email, phone]))
         await harness.sut.send(.submitCode("111111"))
         await harness.sut.send(.chooseDelivery(.text))
 
         harness.sut.goBack()
 
-        #expect(harness.sut.step.spokenAfterHeading == "Verified: your email address.")
+        #expect(harness.sut.step.spokenAfterHeading(.default) == "Verified: your email address.")
     }
 }

@@ -25,7 +25,7 @@ enum SignupStep: Equatable {
     /// The connection offers no sign-up this flow can finish.
     case unavailable
     /// `canRetry` is false once the sign-up has ended: only "Start over" follows.
-    case failed(message: String, canRetry: Bool)
+    case failed(message: Auth0Text, canRetry: Bool)
 }
 
 extension SignupStep {

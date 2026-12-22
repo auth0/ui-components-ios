@@ -11,7 +11,7 @@ enum LoginAccountLink: Equatable {
 /// Builds the pieces of an entry screen and hands them to the brand's layout, inside the screen's usual chrome. The
 /// login's first screen and sign-up's both use it, so a brand changes both in one place.
 struct LoginEntryScaffold: View {
-    let title: String
+    let title: Auth0Text
     let form: AnyView
     var accountLink: LoginAccountLink?
     var isEnabled = true
@@ -23,8 +23,6 @@ struct LoginEntryScaffold: View {
     @Environment(\.auth0Strings) private var strings
 
     var body: some View {
-        // Read so the entry words, looked up as they are asked for, are asked for again when the language changes.
-        let _ = strings
         entry.layout.make(parts)
             .embeddedScreenChrome(theme: theme, scrolls: true)
     }
@@ -60,7 +58,7 @@ struct LoginEntryScaffold: View {
     }
 
     private var titleView: some View {
-        Text(title)
+        Text(strings(title))
             .auth0TextStyle(theme.typography.display)
             .foregroundStyle(theme.colors.text.bold)
             .multilineTextAlignment(.center)
@@ -69,24 +67,25 @@ struct LoginEntryScaffold: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func prompt(of link: LoginAccountLink) -> String {
+    private func prompt(of link: LoginAccountLink) -> Auth0Text {
         link == .signUp ? entry.messages.signUpPrompt : entry.messages.logInPrompt
     }
 
-    private func action(of link: LoginAccountLink) -> String {
+    private func action(of link: LoginAccountLink) -> Auth0Text {
         link == .signUp ? entry.messages.signUpAction : entry.messages.logInAction
     }
 }
 
 /// "Don't have an account? Sign up": the prompt, then the action as a button. At the largest text sizes they stack.
 struct LoginAccountLinkRow: View {
-    let prompt: String
-    let action: String
+    let prompt: Auth0Text
+    let action: Auth0Text
     let color: Color?
     let isEnabled: Bool
     let onTap: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let tapPadding: CGFloat = 13
@@ -95,11 +94,11 @@ struct LoginAccountLinkRow: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: theme.spacing.xs))
         layout {
-            Text(prompt)
+            Text(strings(prompt))
                 .auth0TextStyle(theme.typography.helper)
                 .foregroundStyle(theme.colors.text.regular)
             Button(action: onTap) {
-                Text(action)
+                Text(strings(action))
                     .auth0TextStyle(theme.typography.helper)
                     .foregroundStyle(color ?? theme.colors.foreground.linkPrimary)
                     // 44 pt to tap, without the space: the padding that makes the target is taken back out.

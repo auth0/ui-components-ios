@@ -27,8 +27,8 @@ struct LoginCodeAlternativeButton: View {
     }
 
     /// "Email me a code", or "Email me a code in 42s" while it waits.
-    static func title(_ title: String, remaining: Int) -> String {
-        remaining > 0 ? Auth0Strings.current("login.codeAlternative.cooldown", title, remaining) : title
+    static func title(_ title: String, remaining: Int) -> Auth0Text {
+        remaining > 0 ? .login.codeAlternative.cooldown(title, remaining) : Auth0Text(title)
     }
 }
 

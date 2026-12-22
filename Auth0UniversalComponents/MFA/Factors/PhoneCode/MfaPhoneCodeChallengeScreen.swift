@@ -26,7 +26,7 @@ public struct MfaPhoneCodeChallengeScreen: View {
     private var copy: PhoneCodeChallengeMessages { messages.phoneCodeChallenge }
     /// What went wrong, most recent first. A rejection hides once the user retypes; the others stay until the next
     /// request starts, since retyping doesn't fix them.
-    private var problem: String? {
+    private var problem: Auth0Text? {
         switch model.requestError {
         case .network?: return copy.noConnection
         case .tooManyAttempts?: return copy.tooManyRequests
@@ -38,8 +38,6 @@ public struct MfaPhoneCodeChallengeScreen: View {
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         VStack(alignment: .leading, spacing: 0) {
             MfaCodeHeader(title: copy.title,
                           subtitle: copy.subtitle(number: model.destination, delivery: model.delivery),

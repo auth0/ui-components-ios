@@ -16,15 +16,14 @@ struct PhoneEnrollmentCodeSheet: View {
 
     /// What went wrong, most recent first. A rejection hides once the user retypes; the others stay until the next
     /// request starts, since retyping doesn't fix them.
-    private var problem: String? {
+    private var problem: Auth0Text? {
         PhoneEnrollmentCodeProblem(for: model, isRejectionHidden: isRejectionHidden)?.text(in: copy)
     }
 
     var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
-        Auth0BottomSheet(title: Text(copy.title(model.codeLength)), subtitle: Text(copy.subtitle(model.destination)),
-                         closeLabel: Text(messages.phoneEnrollment.number.close),
+        Auth0BottomSheet(title: Text(strings(copy.title(model.codeLength))),
+                         subtitle: Text(strings(copy.subtitle(model.destination))),
+                         closeLabel: Text(strings(messages.phoneEnrollment.number.close)),
                          onClose: { model.switchFactor() }, content: {
             MfaCodeEntryForm(code: $code, digitCount: model.codeLength, fieldLabel: copy.fieldLabel,
                              verifyTitle: copy.verify, isVerifying: model.isVerifying,
@@ -91,7 +90,7 @@ enum PhoneEnrollmentCodeProblem: Equatable {
         }
     }
 
-    func text(in copy: PhoneEnrollmentMessages.CodeSheet) -> String {
+    func text(in copy: PhoneEnrollmentMessages.CodeSheet) -> Auth0Text {
         switch self {
         case .noConnection: return copy.noConnection
         case .tooManyRequests: return copy.tooManyRequests

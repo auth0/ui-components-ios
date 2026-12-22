@@ -13,15 +13,15 @@ struct LoginPasswordField: View {
     }
 
     @Binding var password: String
-    let error: String?
+    let error: Auth0Text?
     /// A request is on its way: the field locks.
     let isEnabled: Bool
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
     /// Replaces the label over the field ("Password*"). `nil` keeps "Password".
-    var label: String?
+    var label: Auth0Text?
     /// What VoiceOver reads for the field ("Password, required"). `nil` keeps "Password".
-    var accessibilityLabel: String?
+    var accessibilityLabel: Auth0Text?
     /// The grey text in the empty field. `nil` shows none.
     var prompt: String?
     var purpose: Purpose = .current
@@ -35,7 +35,7 @@ struct LoginPasswordField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginFieldLabel(label ?? strings("login.field.password"))
+            LoginFieldLabel(label ?? .login.field.password)
                 .accessibilityHidden(accessibilityLabel != nil)
             LoginInputField(isInvalid: error != nil) {
                 entry
@@ -44,7 +44,7 @@ struct LoginPasswordField: View {
                     .onSubmit(onSubmit)
                     .disabled(!isEnabled)
                     .allowsHitTesting(!ignoresInput)
-                    .accessibilityLabel(accessibilityLabel ?? strings("login.field.password"))
+                    .accessibilityLabel(strings(accessibilityLabel) ?? strings(.login.field.password))
             } trailing: {
                 Button { isRevealed.toggle() } label: {
                     Image(systemName: isRevealed ? "eye.slash" : "eye")
@@ -54,8 +54,8 @@ struct LoginPasswordField: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!isEnabled || ignoresInput)
-                .accessibilityLabel(isRevealed ? strings("login.a11y.hidePassword")
-                                                : strings("login.a11y.showPassword"))
+                .accessibilityLabel(isRevealed ? strings(.login.a11y.hidePassword)
+                                                : strings(.login.a11y.showPassword))
             }
             // The other kind of field is a different view: put the cursor back where the user was typing.
             .onChangeCompat(of: isRevealed) { _ in isFocused.wrappedValue = true }
@@ -65,7 +65,7 @@ struct LoginPasswordField: View {
             .onChangeCompat(of: ignoresInput) { if $0 { isRevealed = false } }
 
             if let error {
-                LoginInlineError(error)
+                LoginInlineError(strings(error))
                     .padding(.top, theme.spacing.xs)
             }
         }

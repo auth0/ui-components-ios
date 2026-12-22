@@ -23,7 +23,7 @@ public enum MfaError: Error, Equatable, Sendable {
     /// The user was verified but the credentials couldn't be saved on this device.
     case credentialsNotSaved
     /// Anything else. The message is user-facing text, when there is some.
-    case unexpected(String?)
+    case unexpected(Auth0Text?)
 
     /// Errors that are already an `MfaError` pass through; a raw `URLError` counts as `.network`.
     /// Anything else carries no text: a transport that has user-facing wording maps its own errors first.

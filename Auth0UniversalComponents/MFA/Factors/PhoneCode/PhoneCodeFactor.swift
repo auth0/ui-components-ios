@@ -38,7 +38,7 @@ struct PhoneCodeFactor: MfaFactor {
     func row(for offer: MfaFactorOffer, messages: MfaMessages) -> MfaFactorRowContent {
         let copy = messages.phoneCodeChallenge.copy(for: delivery).row
         // The masked number leads; the kind of factor sits under it.
-        return MfaFactorRowContent(title: offer.label ?? copy.title,
+        return MfaFactorRowContent(title: offer.label.map { Auth0Text($0) } ?? copy.title,
                                    subtitle: offer.label == nil ? copy.description : copy.title,
                                    icon: delivery == .text ? "sms" : nil,
                                    // A handset, until the design's own voice icon is in the bundle.

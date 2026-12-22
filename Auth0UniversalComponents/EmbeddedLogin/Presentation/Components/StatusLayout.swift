@@ -9,8 +9,8 @@ struct StatusIcon {
 /// Centered title and message with an optional icon and action, for terminal and transient outcomes.
 /// Shared by the login's outcome screens and the factor screens.
 struct StatusLayout<Action: View>: View {
-    let title: String
-    var message: String?
+    let title: Auth0Text
+    var message: Auth0Text?
     var icon: StatusIcon?
     /// Scrolls when title, message and actions are taller than the screen (large text, several actions). Content that
     /// fits stays centered as before.
@@ -18,6 +18,16 @@ struct StatusLayout<Action: View>: View {
     @ViewBuilder let action: () -> Action
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
+
+    init(title: any Auth0TextConvertible, message: (any Auth0TextConvertible)? = nil, icon: StatusIcon? = nil,
+         scrolls: Bool = false, @ViewBuilder action: @escaping () -> Action) {
+        self.title = title.auth0Text
+        self.message = message?.auth0Text
+        self.icon = icon
+        self.scrolls = scrolls
+        self.action = action
+    }
 
     var body: some View {
         if scrolls {
@@ -41,13 +51,13 @@ struct StatusLayout<Action: View>: View {
                     .padding(.bottom, theme.spacing.md)
                     .accessibilityHidden(true)
             }
-            Text(title)
+            Text(strings(title))
                 .auth0TextStyle(FactorScreenStyle.title)
                 .foregroundStyle(theme.colors.text.bold)
                 .accessibilityAddTraits(.isHeader)
                 .screenHeadingFocus()
             if let message {
-                Text(message)
+                Text(strings(message))
                     .auth0TextStyle(theme.typography.helper)
                     .foregroundStyle(theme.colors.text.regular)
                     .padding(.top, FactorScreenStyle.outcomeMessageTop)
@@ -65,7 +75,7 @@ struct StatusLayout<Action: View>: View {
 
 extension StatusLayout where Action == EmptyView {
     /// An outcome with nothing to do next.
-    init(title: String, message: String? = nil, icon: StatusIcon? = nil) {
+    init(title: any Auth0TextConvertible, message: (any Auth0TextConvertible)? = nil, icon: StatusIcon? = nil) {
         self.init(title: title, message: message, icon: icon) { EmptyView() }
     }
 }

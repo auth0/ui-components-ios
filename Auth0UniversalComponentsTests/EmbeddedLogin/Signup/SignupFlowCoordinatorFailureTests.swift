@@ -255,7 +255,7 @@ import Testing
 
         await harness.sut.send(.submitCode("123456"))
 
-        let message = CredentialsNotSavedError().errorDescription ?? ""
+        let message = CredentialsNotSavedError().text ?? ""
         #expect(harness.sut.step == .failed(message: message, canRetry: false))
     }
 
@@ -267,7 +267,7 @@ import Testing
 
         await harness.sut.send(.submitCode("123456"))
 
-        let message = CredentialsNotSavedError().errorDescription ?? ""
+        let message = CredentialsNotSavedError().text ?? ""
         #expect(harness.sut.step == .failed(message: message, canRetry: false))
     }
 }

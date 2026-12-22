@@ -78,11 +78,11 @@ import Testing
     }
 
     @Test func eachRule_readsAsTheDesignSays() {
-        #expect(SignupPasswordRules.Rule.minLength(8).title == "At least 8 characters")
-        #expect(SignupPasswordRules.Rule.minLength(1).title == "At least 1 character")
-        #expect(SignupPasswordRules.Rule.characters(.lowercase).title == "A lowercase letter")
-        #expect(SignupPasswordRules.Rule.characters(.uppercase).title == "An uppercase letter")
-        #expect(SignupPasswordRules.Rule.characters(.number).title == "A number")
-        #expect(SignupPasswordRules.Rule.characters(.special).title == "A special character")
+        #expect(SignupPasswordRules.Rule.minLength(8).title(using: .default) == "At least 8 characters")
+        #expect(SignupPasswordRules.Rule.minLength(1).title(using: .default) == "At least 1 character")
+        #expect(SignupPasswordRules.Rule.characters(.lowercase).title(using: .default) == "A lowercase letter")
+        #expect(SignupPasswordRules.Rule.characters(.uppercase).title(using: .default) == "An uppercase letter")
+        #expect(SignupPasswordRules.Rule.characters(.number).title(using: .default) == "A number")
+        #expect(SignupPasswordRules.Rule.characters(.special).title(using: .default) == "A special character")
     }
 }

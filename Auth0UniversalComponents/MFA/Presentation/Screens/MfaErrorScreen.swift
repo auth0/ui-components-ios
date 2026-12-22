@@ -19,8 +19,6 @@ public struct MfaErrorScreen: View {
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         let copy = messages.errors.message(for: model.error)
         MfaStatusLayout(title: copy.title, message: copy.description) {
             MfaPrimaryButton(model.exit == .close ? messages.errors.close : messages.errors.startOver) {

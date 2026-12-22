@@ -6,7 +6,7 @@ struct LoginUsernameForm: View {
     @Binding var username: String
     let isLoading: Bool
     /// The server's error (e.g. no password step for this username). Hidden once the user edits.
-    let serverError: String?
+    let serverError: Auth0Text?
     /// The bottom of the screen (a username-only screen), or right under the field (the first of several ways).
     var pinsContinueToBottom = false
     /// Another request on this screen is on its way (the passkey): the field ignores input but keeps its focus, and
@@ -26,7 +26,7 @@ struct LoginUsernameForm: View {
             LoginUsernameField(username: $username, error: errors.shown(server: serverError), isFocused: $isFocused,
                                onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading,
+            LoginPrimaryButton(strings(.common.continue), isLoading: isLoading,
                                isEnabled: !trimmed.isEmpty && !ignoresInput,
                                action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)

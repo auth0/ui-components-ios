@@ -4,7 +4,7 @@ import SwiftUI
 /// Holds no rules: whoever hosts it decides what's wrong.
 struct LoginSecretField: View {
     let label: String
-    let placeholder: String
+    let placeholder: Auth0Text
     @Binding var text: String
     let error: String?
     let isEnabled: Bool
@@ -34,8 +34,8 @@ struct LoginSecretField: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!isEnabled)
-                .accessibilityLabel(isRevealed ? strings("login.a11y.hideSecret", label)
-                                                : strings("login.a11y.showSecret", label))
+                .accessibilityLabel(isRevealed ? strings(.login.a11y.hideSecret(label))
+                                                : strings(.login.a11y.showSecret(label)))
             })
 
             if let error {
@@ -49,9 +49,9 @@ struct LoginSecretField: View {
     @ViewBuilder
     private var field: some View {
         if isRevealed {
-            TextField("", text: $text, prompt: theme.fieldPrompt(placeholder))
+            TextField("", text: $text, prompt: theme.fieldPrompt(strings(placeholder)))
         } else {
-            SecureField("", text: $text, prompt: theme.fieldPrompt(placeholder))
+            SecureField("", text: $text, prompt: theme.fieldPrompt(strings(placeholder)))
         }
     }
 }

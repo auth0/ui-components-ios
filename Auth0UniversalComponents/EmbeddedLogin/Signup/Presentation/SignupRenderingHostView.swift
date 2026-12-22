@@ -60,7 +60,7 @@ struct SignupRenderingHostView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(HorizontalClip())
         .safeAreaInset(edge: .top, spacing: 0) {
-            LoginNavigationBar(title: strings("signup.navigationTitle"), isBackEnabled: !coordinator.isSubmitting,
+            LoginNavigationBar(title: strings(.signup.navigationTitle), isBackEnabled: !coordinator.isSubmitting,
                                onBack: handleBack)
         }
         .auth0Toast($toast)
@@ -135,13 +135,13 @@ struct SignupRenderingHostView: View {
             LoginSuccessScreen()
 
         case .unavailable:
-            LoginErrorScreen(message: strings("signup.unavailable.message"), title: strings("signup.unavailable.title"),
-                             retryTitle: strings("signup.unavailable.goBack")) { leaveFlow() }
+            LoginErrorScreen(message: strings(.signup.unavailable.message), title: strings(.signup.unavailable.title),
+                             retryTitle: strings(.signup.unavailable.goBack)) { leaveFlow() }
 
         case let .failed(message, canRetry):
-            LoginErrorScreen(message: message, title: strings("signup.failed.title"),
-                             retryTitle: canRetry ? strings("signup.failed.tryAgain")
-                                 : strings("signup.failed.startOver"),
+            LoginErrorScreen(message: message, title: strings(.signup.failed.title),
+                             retryTitle: canRetry ? strings(.signup.failed.tryAgain)
+                                 : strings(.signup.failed.startOver),
                              onRetry: { send(canRetry ? .retry : .restart) })
         }
     }
@@ -203,7 +203,7 @@ struct SignupRenderingHostView: View {
         var message = Auth0ToastMessage(text)
         message.isAnnounced = false
         toast = message
-        return text
+        return strings(text)
     }
 
     /// Moves VoiceOver to the new screen's heading, and then reads what the heading doesn't say. Both wait for the new
@@ -216,7 +216,7 @@ struct SignupRenderingHostView: View {
             guard !Task.isCancelled else { return }
             headingFocusRequest += 1
             // Queued behind the heading it just moved to, instead of cutting it off.
-            for spoken in [extra, step.spokenAfterHeading].compactMap({ $0 }) {
+            for spoken in [extra, step.spokenAfterHeading(strings)].compactMap({ $0 }) {
                 ScreenReaderAnnouncer.announce(spoken, queued: true)
             }
         }

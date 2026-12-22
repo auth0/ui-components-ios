@@ -28,8 +28,6 @@ public struct MfaAuthenticatorListScreen: View {
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 MfaHeader(title: header.title, subtitle: header.description)
@@ -57,9 +55,10 @@ struct MfaFactorRow: View {
     let action: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
-    private var primary: String { row.title }
-    private var secondary: String { row.subtitle ?? "" }
+    private var primary: String { strings(row.title) }
+    private var secondary: String { strings(row.subtitle) ?? "" }
     /// The factor's own image if it has one, else its system symbol.
     private var rowImage: Image? {
         if let icon = row.icon { return Image(icon, bundle: ResourceBundle.default) }
@@ -103,7 +102,7 @@ struct MfaFactorRow: View {
         .disabled(isDisabled)
         .opacity(isDisabled && !isPending ? 0.5 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([primary, secondary, isPending ? "" : row.actionTitle ?? ""].filter { !$0.isEmpty }
+        .accessibilityLabel([primary, secondary, isPending ? "" : strings(row.actionTitle) ?? ""].filter { !$0.isEmpty }
                                 .joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
     }
@@ -115,7 +114,7 @@ struct MfaFactorRow: View {
                 .frame(width: theme.sizes.iconSmall, height: theme.sizes.iconSmall)
         } else if let actionTitle = row.actionTitle {
             // A step to take ("Set up"), not a place to go: the word, in the link colour, instead of a chevron.
-            Text(actionTitle)
+            Text(strings(actionTitle))
                 .auth0TextStyle(theme.typography.label)
                 .foregroundStyle(theme.colors.foreground.linkPrimary)
                 .lineLimit(1)

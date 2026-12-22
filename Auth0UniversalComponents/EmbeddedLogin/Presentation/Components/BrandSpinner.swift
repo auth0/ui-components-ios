@@ -19,6 +19,6 @@ struct BrandSpinner: View {
                 .frame(width: diameter, height: diameter)
                 .rotationEffect(.degrees(elapsed.truncatingRemainder(dividingBy: Self.period) / Self.period * 360))
         }
-        .accessibilityLabel(strings("common.loading"))
+        .accessibilityLabel(strings(.common.loading))
     }
 }

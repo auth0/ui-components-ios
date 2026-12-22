@@ -4,8 +4,8 @@ import SwiftUI
 /// smaller and top-aligned. The subtitle keeps to one line unless `subtitleLineLimit` says otherwise (`nil` wraps);
 /// with Edit, which sits inline at its end, it always wraps, so a long address never pushes Edit off the line.
 public struct LoginScreenHeader: View {
-    let title: String
-    let subtitle: String?
+    let title: Auth0Text
+    let subtitle: Auth0Text?
     let subtitleLineLimit: Int?
     let isEditEnabled: Bool
     let onEdit: (() -> Void)?
@@ -15,10 +15,11 @@ public struct LoginScreenHeader: View {
     @Environment(\.auth0Strings) private var strings
 
     /// - Parameter editColor: The colour of "Edit". The default is the bold text colour.
-    public init(title: String, subtitle: String? = nil, subtitleLineLimit: Int? = 1, isEditEnabled: Bool = true,
+    public init(title: any Auth0TextConvertible, subtitle: (any Auth0TextConvertible)? = nil,
+                subtitleLineLimit: Int? = 1, isEditEnabled: Bool = true,
                 onEdit: (() -> Void)? = nil, editColor: Color? = nil) {
-        self.title = title
-        self.subtitle = subtitle
+        self.title = title.auth0Text
+        self.subtitle = subtitle?.auth0Text
         self.subtitleLineLimit = subtitleLineLimit
         self.isEditEnabled = isEditEnabled
         self.onEdit = onEdit
@@ -27,7 +28,7 @@ public struct LoginScreenHeader: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.xs) {
-            Text(title)
+            Text(strings(title))
                 .auth0TextStyle(theme.typography.body)
                 .foregroundStyle(theme.colors.text.bold)
                 .fixedSize(horizontal: false, vertical: true)
@@ -36,9 +37,9 @@ public struct LoginScreenHeader: View {
 
             if let subtitle {
                 if let onEdit {
-                    editableSubtitle(subtitle, onEdit: onEdit)
+                    editableSubtitle(strings(subtitle), onEdit: onEdit)
                 } else {
-                    MaskedText(subtitle)
+                    MaskedText(strings(subtitle))
                         .auth0TextStyle(theme.typography.body)
                         .foregroundStyle(theme.colors.text.regular)
                         .lineLimit(subtitleLineLimit)
@@ -48,7 +49,7 @@ public struct LoginScreenHeader: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, subtitle == nil ? 36 : theme.spacing.xxxl)
+        .padding(.bottom, strings(subtitle) == nil ? 36 : theme.spacing.xxxl)
     }
 
     /// "Sent to sarah.doe@example.com Edit": Edit is an inline link at the end of the subtitle, so it always follows
@@ -56,7 +57,7 @@ public struct LoginScreenHeader: View {
     /// the subtitle, then Edit as its own button, as before.
     private func editableSubtitle(_ subtitle: String, onEdit: @escaping () -> Void) -> some View {
         let color = (editColor ?? theme.colors.text.bold).opacity(isEditEnabled ? 1 : 0.4)
-        var edit = AttributedString(strings("common.edit"))
+        var edit = AttributedString(strings(.common.edit))
         if isEditEnabled { edit.link = Self.editURL }
         // A link takes the tint, not the foreground colour, so the Text gets both.
         let editText = Text(edit).font(theme.typography.title.font).foregroundColor(color)
@@ -74,7 +75,7 @@ public struct LoginScreenHeader: View {
             .accessibilityRepresentation {
                 VStack(alignment: .leading) {
                     Text(verbatim: subtitle)
-                    Button(strings("common.edit"), action: onEdit)
+                    Button(strings(.common.edit), action: onEdit)
                         .disabled(!isEditEnabled)
                 }
             }

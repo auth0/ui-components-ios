@@ -2,15 +2,15 @@ import Foundation
 
 /// The email code factor's copy. Reach it through `MfaMessages.emailCodeChallenge`.
 ///
-/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
+/// The SDK's own words are looked up when a screen draws, in the language in use then (see `Auth0Strings`).
 public struct EmailCodeChallengeMessages: MfaFactorMessages {
     /// The resend button's words.
     public struct Resend: Sendable {
         /// The button's title when it can be used.
-        @Auth0Word("mfa.emailCodeChallenge.resend.button") public var button: String
+        public var button: Auth0Text = .mfa.emailCodeChallenge.resend.button
         /// The button's title while it is counting down. The closure receives the seconds left.
-        public var cooldown: @Sendable (_ seconds: Int) -> String = { seconds in
-            Auth0Strings.current("mfa.emailCodeChallenge.resend.cooldown", seconds)
+        public var cooldown: @Sendable (_ seconds: Int) -> Auth0Text = { seconds in
+            Auth0Text.mfa.emailCodeChallenge.resend.cooldown(seconds)
         }
 
         /// Creates the default words.
@@ -18,39 +18,39 @@ public struct EmailCodeChallengeMessages: MfaFactorMessages {
     }
 
     /// How the factor looks in the factor list.
-    public var row = MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.email.title",
-                                      descriptionKey: "mfa.authenticatorList.factors.email.description")
+    public var row = MfaHeaderMessage(title: .mfa.authenticatorList.factors.email.title,
+        description: .mfa.authenticatorList.factors.email.description)
     /// The first line of text.
-    @Auth0Word("mfa.emailCodeChallenge.title") public var title: String
+    public var title: Auth0Text = .mfa.emailCodeChallenge.title
     /// The line under the title. The closure receives the address as the server masked it.
-    public var description: @Sendable (_ address: String) -> String = { address in
-        Auth0Strings.current("mfa.emailCodeChallenge.description", address)
+    public var description: @Sendable (_ address: String) -> Auth0Text = { address in
+        Auth0Text.mfa.emailCodeChallenge.description(address)
     }
     /// The line under the title when the server sent no address, so there is nothing to put in ``description``.
-    @Auth0Word("mfa.emailCodeChallenge.descriptionUnnamed") public var descriptionUnnamed: String
+    public var descriptionUnnamed: Auth0Text = .mfa.emailCodeChallenge.descriptionUnnamed
     /// The label above the code boxes.
-    @Auth0Word("mfa.emailCodeChallenge.fieldLabel") public var fieldLabel: String
+    public var fieldLabel: Auth0Text = .mfa.emailCodeChallenge.fieldLabel
     /// The button that checks the code.
-    @Auth0Word("mfa.emailCodeChallenge.verify") public var verify: String
+    public var verify: Auth0Text = .mfa.emailCodeChallenge.verify
     /// Under the boxes when the code was wrong.
-    @Auth0Word("mfa.emailCodeChallenge.invalidCode") public var invalidCode: String
+    public var invalidCode: Auth0Text = .mfa.emailCodeChallenge.invalidCode
     /// Under the boxes when the code timed out. Verify is off until a new one is sent.
-    @Auth0Word("mfa.emailCodeChallenge.expiredCode") public var expiredCode: String
+    public var expiredCode: Auth0Text = .mfa.emailCodeChallenge.expiredCode
     /// Under the boxes when the connection dropped while a code was being checked or a new one sent. The code in the
     /// inbox still works.
-    @Auth0Word("mfa.emailCodeChallenge.noConnection") public var noConnection: String
+    public var noConnection: Auth0Text = .mfa.emailCodeChallenge.noConnection
     /// Under the boxes when a new code was refused because too many were asked for.
-    @Auth0Word("mfa.emailCodeChallenge.tooManyRequests") public var tooManyRequests: String
+    public var tooManyRequests: Auth0Text = .mfa.emailCodeChallenge.tooManyRequests
     /// The resend button's words.
     public var resend = Resend()
     /// The link that goes back to the factor list.
-    @Auth0Word("mfa.emailCodeChallenge.verifyAnotherWay") public var verifyAnotherWay: String
+    public var verifyAnotherWay: Auth0Text = .mfa.emailCodeChallenge.verifyAnotherWay
 
     /// Creates the default words.
     public init() {}
 
     /// The line under the title, for an address that may be missing.
-    func subtitle(address: String) -> String {
+    func subtitle(address: String) -> Auth0Text {
         address.isEmpty ? descriptionUnnamed : description(address)
     }
 

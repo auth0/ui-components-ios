@@ -52,8 +52,8 @@ struct EmbeddedEmailCodeBindingTests {
         controller?.start()
         guard case let .authenticatorList(list)? = controller?.step else { Issue.record("no list"); return }
         #expect(list.rows.map(\.factor) == [.push, .sms, .email, .email])
-        #expect(list.rows.suffix(2).map(\.title) == ["s***@atko.email", "w***@atko.email"])
-        #expect(list.rows.suffix(2).map(\.subtitle) == ["Email", "Email"])
+        #expect(list.rows.suffix(2).map(\.title.english) == ["s***@atko.email", "w***@atko.email"])
+        #expect(list.rows.suffix(2).map(\.subtitle?.english) == ["Email", "Email"])
         #expect(list.rows.suffix(2).map(\.icon) == ["email", "email"])
     }
 }
@@ -311,7 +311,7 @@ struct EmbeddedMfaEmailCodeEndToEndTests {
         let sut = await signIn(afterTheCode: Fix.needs([emailOffer(), Fix.challengePush]))
         guard let rows = list(sut) else { Issue.record("no list"); return }
         #expect(rows.rows.map(\.id) == ["push:0", "email:2"])
-        #expect(rows.rows.map(\.subtitle) == ["Push notification", "Email"])
+        #expect(rows.rows.map(\.subtitle?.english) == ["Push notification", "Email"])
         #expect(mfaCalls.isEmpty, "nothing is sent until the user picks")
 
         rows.select("email:2")

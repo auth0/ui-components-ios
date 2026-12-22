@@ -7,31 +7,33 @@ extension EmbeddedAuthError {
     /// Reasons the SDK recognises by their `error_description` code get our own copy instead, since that
     /// code (e.g. `too_many_attempts`) isn't user-facing text. A refusal (`accessDenied`) gives the message
     /// the Action set, and `nil` when it set none: its `error_description` is a code too.
-    var displayMessage: String? {
-        if let cause { return cause.localizedDescription }
+    var displayMessage: Auth0Text? {
+        if let cause { return Auth0Text(cause.localizedDescription) }
         switch reason {
         case .tooManyWrongOtpAttempts, .tooManyResendAttempts, .tooManyAttempts, .tooManyLogins:
-            return Auth0Strings.current("login.error.tooManyAttempts")
+            return .login.error.tooManyAttempts
         case .tooManyAuthenticators:
-            return Auth0Strings.current("login.error.tooManyAuthenticators")
+            return .login.error.tooManyAuthenticators
         case .ipBlocked:
-            return Auth0Strings.current("login.error.ipBlocked")
+            return .login.error.ipBlocked
         case .passwordLeaked:
-            return Auth0Strings.current("login.error.passwordLeaked")
+            return .login.error.passwordLeaked
         case .accessDenied:
             // What an Action set with api.access.deny or api.validation.error, as written (never logged). `nil`
             // when it set none: the caller then shows its own sentence.
-            return customErrorMessage
+            return customErrorMessage.map { Auth0Text($0) }
         case .consentRequired:
-            return Auth0Strings.current("login.error.consentRequired")
+            return .login.error.consentRequired
         case .noActiveSession, .sessionExpired:
-            return Auth0Strings.current("login.error.sessionExpired")
+            return .login.error.sessionExpired
         case .noNextSteps:
-            return Auth0Strings.current("login.error.noNextSteps")
+            return .login.error.noNextSteps
         case .insufficientAuthorization, .noEligibleFactors, .challengeExpired, .authorizationRejected:
             return nil
         default:
-            if let description = info["error_description"] as? String, !description.isEmpty { return description }
+            if let description = info["error_description"] as? String, !description.isEmpty {
+                return Auth0Text(description)
+            }
             return nil
         }
     }

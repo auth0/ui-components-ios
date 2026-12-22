@@ -12,7 +12,7 @@ import Testing
     private let password = SignupHarness.goodPassword
     private let rules = SignupHarness.passwordRules
 
-    private func expectEnded(_ harness: SignupHarness, saying message: String? = nil) {
+    private func expectEnded(_ harness: SignupHarness, saying message: Auth0Text? = nil) {
         guard case let .failed(shown, canRetry) = harness.sut.step else { Issue.record("\(harness.sut.step)"); return }
         #expect(!canRetry)
         if let message { #expect(shown == message) }

@@ -35,7 +35,7 @@ enum ScreenPlan: Equatable {
     case additionalStep
     case additionalStepUnavailable
     case authenticated
-    case failed(message: String)
+    case failed(message: Auth0Text)
     case noMethods
 }
 
@@ -226,7 +226,7 @@ struct FirstScreenState: Equatable {
     /// Continue spins: only for its own request, not for the passkey's.
     var isLoading: Bool
     /// The error under the field.
-    var fieldError: String?
+    var fieldError: Auth0Text?
     /// The passkey button, with its own error; `nil` when there is none.
     var passkey: LoginPasskeyOption?
 }
@@ -248,18 +248,18 @@ extension LoginRenderer {
 
 extension CodeDelivery {
     /// Under the title of the code screen: where the code is from, or who is calling.
-    func subtitle(for destination: String) -> String {
+    func subtitle(for destination: String) -> Auth0Text {
         switch self {
-        case .email, .text: return Auth0Strings.current("login.code.subtitle.from", destination)
-        case .voice: return Auth0Strings.current("login.code.subtitle.calling", destination)
+        case .email, .text: return .login.code.subtitle.from(destination)
+        case .voice: return .login.code.subtitle.calling(destination)
         }
     }
 
     /// What the resend button says for a code sent this way; `nil` is "Resend Code".
-    var resendTitle: String? {
+    var resendTitle: Auth0Text? {
         switch self {
         case .email, .text: return nil
-        case .voice: return Auth0Strings.current("login.code.callAgain")
+        case .voice: return .login.code.callAgain
         }
     }
 }

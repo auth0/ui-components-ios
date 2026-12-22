@@ -3,25 +3,25 @@ import Foundation
 /// The authenticator app factor's copy. Reach it through `MfaMessages.totpChallenge`. It names no app, because a
 /// customer may ship its own authenticator.
 ///
-/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
+/// The SDK's own words are looked up when a screen draws, in the language in use then (see `Auth0Strings`).
 public struct TotpChallengeMessages: MfaFactorMessages {
     /// How the factor looks in the factor list.
-    public var row = MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.totp.title",
-                                      descriptionKey: "mfa.authenticatorList.factors.totp.description")
+    public var row = MfaHeaderMessage(title: .mfa.authenticatorList.factors.totp.title,
+        description: .mfa.authenticatorList.factors.totp.description)
     /// The first line of text.
-    @Auth0Word("mfa.totpChallenge.title") public var title: String
+    public var title: Auth0Text = .mfa.totpChallenge.title
     /// The line under the title.
-    @Auth0Word("mfa.totpChallenge.subtitle") public var subtitle: String
+    public var subtitle: Auth0Text = .mfa.totpChallenge.subtitle
     /// The label above the code boxes.
-    @Auth0Word("mfa.totpChallenge.fieldLabel") public var fieldLabel: String
+    public var fieldLabel: Auth0Text = .mfa.totpChallenge.fieldLabel
     /// The button that checks the code.
-    @Auth0Word("mfa.totpChallenge.verify") public var verify: String
+    public var verify: Auth0Text = .mfa.totpChallenge.verify
     /// Under the boxes when the code was wrong.
-    @Auth0Word("mfa.totpChallenge.invalidCode") public var invalidCode: String
+    public var invalidCode: Auth0Text = .mfa.totpChallenge.invalidCode
     /// Under the boxes when the connection dropped while the code was being checked.
-    @Auth0Word("mfa.totpChallenge.noConnection") public var noConnection: String
+    public var noConnection: Auth0Text = .mfa.totpChallenge.noConnection
     /// The link that goes back to the factor list.
-    @Auth0Word("mfa.totpChallenge.verifyAnotherWay") public var verifyAnotherWay: String
+    public var verifyAnotherWay: Auth0Text = .mfa.totpChallenge.verifyAnotherWay
 
     /// Creates the default words.
     public init() {}

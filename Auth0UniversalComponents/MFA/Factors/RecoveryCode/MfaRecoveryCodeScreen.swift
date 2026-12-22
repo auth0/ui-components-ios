@@ -28,7 +28,7 @@ public struct MfaRecoveryCodeScreen: View {
     private var canSubmit: Bool { !code.cleanedRecoveryCode.isEmpty }
 
     /// What went wrong: a dropped connection (in the app's words for it), else a wrong code.
-    private var problem: String? {
+    private var problem: Auth0Text? {
         if model.requestError == .network {
             let network = messages.errors.network
             return "\(network.title) \(network.description)"
@@ -42,8 +42,6 @@ public struct MfaRecoveryCodeScreen: View {
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         VStack(alignment: .leading, spacing: 0) {
             if let newCode = model.newCode {
                 save(newCode)
@@ -60,7 +58,8 @@ public struct MfaRecoveryCodeScreen: View {
     private var entry: some View {
         VStack(alignment: .leading, spacing: 0) {
             MfaCodeHeader(title: copy.title, subtitle: copy.description)
-            MfaSecretField(label: copy.fieldLabel, placeholder: copy.placeholder, text: $code, error: problem,
+            MfaSecretField(label: strings(copy.fieldLabel), placeholder: copy.placeholder, text: $code,
+                           error: strings(problem),
                            isEnabled: !model.isVerifying, onSubmit: submit)
             MfaPrimaryButton(copy.continueButton, isLoading: model.isVerifying, isEnabled: canSubmit, action: submit)
                 .padding(.top, theme.spacing.lg)
@@ -75,8 +74,9 @@ public struct MfaRecoveryCodeScreen: View {
     private func save(_ newCode: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MfaCodeHeader(title: copy.saveTitle, subtitle: copy.saveDescription, subtitleLineLimit: nil)
-            MfaCopyField(label: copy.fieldLabel, value: newCode, copiedTitle: copy.copied, copyLabel: copy.copyCode)
-            Text(copy.saveHelper)
+            MfaCopyField(label: strings(copy.fieldLabel), value: newCode, copiedTitle: strings(copy.copied),
+                         copyLabel: strings(copy.copyCode))
+            Text(strings(copy.saveHelper))
                 .auth0TextStyle(theme.typography.bodySmall)
                 .foregroundStyle(theme.colors.text.regular)
                 .padding(.top, theme.spacing.xs)

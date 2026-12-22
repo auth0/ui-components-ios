@@ -8,7 +8,7 @@ struct LoginPhoneForm: View {
     @Binding var number: String
     let isLoading: Bool
     /// The server's error (e.g. the code couldn't be sent). Hidden once the user edits.
-    let serverError: String?
+    let serverError: Auth0Text?
     /// The bottom of the screen (a phone-only screen), or right under the field (the first of several ways).
     var pinsContinueToBottom = false
     /// Another request on this screen is on its way (the passkey): the field ignores input but keeps its focus, and
@@ -27,7 +27,7 @@ struct LoginPhoneForm: View {
             LoginPhoneField(country: $country, number: $number, error: errors.shown(server: serverError),
                             isEnabled: !isLoading, isFocused: $isFocused, onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading,
+            LoginPrimaryButton(strings(.common.continue), isLoading: isLoading,
                                isEnabled: !number.isEmpty && country != nil && errors.validation == nil
                                    && !ignoresInput,
                                action: submit)
@@ -67,7 +67,7 @@ struct LoginPhoneForm: View {
         guard !isLoading, !ignoresInput, errors.validation == nil else { return }
         guard let country,
               let e164 = PhoneNumberValidator.e164(dialCode: country.code, number: number, mask: country.format) else {
-            errors.validation = strings("login.validation.phone")
+            errors.validation = .login.validation.phone
             return
         }
         onContinue(e164)

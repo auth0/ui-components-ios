@@ -9,7 +9,7 @@ public struct LoginSuccessScreen: View {
 
     public var body: some View {
         StatusLayout(
-            title: strings("login.success.title"),
+            title: strings(.login.success.title),
             icon: StatusIcon(systemName: "checkmark.seal.fill", color: theme.colors.foreground.success)
         )
         // Shown as the code's keyboard goes down: it must not keep the keyboard's height as a bottom inset.

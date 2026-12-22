@@ -6,7 +6,7 @@ struct LoginEmailForm: View {
     @Binding var email: String
     let isLoading: Bool
     /// The server's error (e.g. the code couldn't be sent). Hidden once the user edits.
-    let serverError: String?
+    let serverError: Auth0Text?
     /// The bottom of the screen (an email-only screen), or right under the field (the first of several ways).
     var pinsContinueToBottom = false
     /// Another request on this screen is on its way (the passkey): the field ignores input but keeps its focus, and
@@ -24,7 +24,7 @@ struct LoginEmailForm: View {
             LoginEmailField(email: $email, error: errors.shown(server: serverError), isFocused: $isFocused,
                             onSubmit: submit, ignoresInput: ignoresInput)
             if pinsContinueToBottom { Spacer(minLength: theme.spacing.xl) }
-            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading,
+            LoginPrimaryButton(strings(.common.continue), isLoading: isLoading,
                                isEnabled: !email.isEmpty && errors.validation == nil && !ignoresInput, action: submit)
                 .padding(.top, pinsContinueToBottom ? 0 : theme.spacing.md)
         }
@@ -38,7 +38,7 @@ struct LoginEmailForm: View {
         // Return on the keyboard bypasses the button's guards.
         guard !isLoading, !ignoresInput, errors.validation == nil else { return }
         guard EmailValidator.isValid(email) else {
-            errors.validation = strings("login.validation.email")
+            errors.validation = .login.validation.email
             return
         }
         onContinue(email.trimmingCharacters(in: .whitespacesAndNewlines))

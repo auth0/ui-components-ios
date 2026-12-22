@@ -22,8 +22,9 @@ public struct Auth0ToastMessage: Equatable, Identifiable {
 
     public let id: UUID
 
-    /// The words to show: sentence case, no full stop, the object and the result ("Phone number verified").
-    public let text: String
+    /// The words to show: sentence case, no full stop, the object and the result ("Phone number verified"). One of
+    /// the SDK's words is shown, and read out, in the language of the screen the toast is over.
+    public let text: Auth0Text
 
     /// How it looks.
     public let style: Auth0ToastStyle
@@ -49,10 +50,10 @@ public struct Auth0ToastMessage: Equatable, Identifiable {
     ///     the message. `nil` rests 4 s, and 1 s more for a second line. Never shorter than 6 s while VoiceOver is
     ///     running, so the announcement can be heard. Below 0 counts as 0, more than 60 s (`.infinity` too) is
     ///     60 s, and a value that isn't a number counts as none.
-    public init(_ text: String, style: Auth0ToastStyle = .success, edge: VerticalEdge? = nil,
+    public init(_ text: any Auth0TextConvertible, style: Auth0ToastStyle = .success, edge: VerticalEdge? = nil,
                 duration: TimeInterval? = nil) {
         self.id = UUID()
-        self.text = text
+        self.text = text.auth0Text
         self.style = style
         self.edge = edge
         self.duration = duration
@@ -67,7 +68,8 @@ public struct Auth0ToastMessage: Equatable, Identifiable {
     ///     doesn't read the icon, so the words must say what it says.
     ///   - edge: As in ``init(_:style:edge:duration:)``.
     ///   - duration: As in ``init(_:style:edge:duration:)``.
-    public init(_ text: String, icon: Image?, edge: VerticalEdge? = nil, duration: TimeInterval? = nil) {
+    public init(_ text: any Auth0TextConvertible, icon: Image?, edge: VerticalEdge? = nil,
+                duration: TimeInterval? = nil) {
         var style = Auth0ToastStyle.success
         style.icon = icon
         self.init(text, style: style, edge: edge, duration: duration)

@@ -20,8 +20,6 @@ public struct MfaLoadingScreen: View {
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         ZStack {
             theme.colors.background.layerBase.ignoresSafeArea()
             BrandGradient()
@@ -30,7 +28,7 @@ public struct MfaLoadingScreen: View {
                 .ignoresSafeArea(.keyboard)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(messages.loading.accessibilityLabel)
+        .accessibilityLabel(strings(messages.loading.accessibilityLabel))
     }
 }
 

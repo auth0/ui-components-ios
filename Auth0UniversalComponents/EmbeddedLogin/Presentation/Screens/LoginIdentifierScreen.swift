@@ -8,11 +8,11 @@ struct LoginIdentifierScreen: View {
     let alternatives: [LoginChannel]
     let isLoading: Bool
     /// The server's error (e.g. the code couldn't be sent). Hidden once the user edits.
-    let errorMessage: String?
+    let errorMessage: Auth0Text?
     let onContinue: (LoginIdentifier) -> Void
     let onChoose: (LoginChannel) -> Void
     /// Replaces the title: sign-up's, say. `nil` is the login's own.
-    let title: String?
+    let title: Auth0Text?
     /// The way to the other flow, under Continue. `nil` offers none.
     let accountLink: LoginAccountLink?
     let onAccountLink: () -> Void
@@ -21,6 +21,8 @@ struct LoginIdentifierScreen: View {
     let onPasskey: () -> Void
 
     @Environment(\.auth0Theme) private var theme
+
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.embeddedEntry) private var entryConfiguration
     @State private var email: String
     @State private var number: String
@@ -29,7 +31,7 @@ struct LoginIdentifierScreen: View {
 
     /// - Parameter prefill: What the user last submitted on this screen, when they come back to it.
     init(channel: LoginChannel, alternatives: [LoginChannel], prefill: LoginIdentifier? = nil, isLoading: Bool = false,
-         errorMessage: String? = nil, title: String? = nil, accountLink: LoginAccountLink? = nil,
+         errorMessage: Auth0Text? = nil, title: Auth0Text? = nil, accountLink: LoginAccountLink? = nil,
          onAccountLink: @escaping () -> Void = {}, passkey: LoginPasskeyOption? = nil,
          onPasskey: @escaping () -> Void = {}, onContinue: @escaping (LoginIdentifier) -> Void,
          onChoose: @escaping (LoginChannel) -> Void = { _ in }) {
@@ -80,7 +82,7 @@ struct LoginIdentifierScreen: View {
 
     /// Sign-up's own title when given; otherwise the login's: "Log in or sign up" when sign-up is offered, else the
     /// brand's, else the way's own.
-    private var resolvedTitle: String {
+    private var resolvedTitle: Auth0Text {
         if let title { return title }
         if accountLink == .signUp { return entryConfiguration.messages.loginOrSignUpTitle }
         return entryConfiguration.messages.loginTitle ?? channel.title
@@ -139,46 +141,46 @@ struct LoginIdentifierScreen: View {
 
 extension LoginChannel {
     /// The screen's title when this way is asked for.
-    var title: String {
+    var title: Auth0Text {
         switch self {
-        case .email: return Auth0Strings.current("login.entry.email.title")
-        case .phone: return Auth0Strings.current("login.entry.phone.title")
-        case .password: return Auth0Strings.current("login.entry.username.title")
+        case .email: return .login.entry.email.title
+        case .phone: return .login.entry.phone.title
+        case .password: return .login.entry.username.title
         }
     }
 
     /// The button that opens this way's screen.
-    var continueTitle: String {
+    var continueTitle: Auth0Text {
         switch self {
-        case .email: return Auth0Strings.current("login.entry.email.continueWith")
-        case .phone: return Auth0Strings.current("login.entry.phone.continueWith")
-        case .password: return Auth0Strings.current("login.entry.username.continueWith")
+        case .email: return .login.entry.email.continueWith
+        case .phone: return .login.entry.phone.continueWith
+        case .password: return .login.entry.username.continueWith
         }
     }
 
     /// The label over this way's field, and over the row that shows what was typed in it on the screens after.
-    var fieldLabel: String {
+    var fieldLabel: Auth0Text {
         switch self {
-        case .email: return Auth0Strings.current("login.field.email")
-        case .phone: return Auth0Strings.current("login.field.phone")
-        case .password: return Auth0Strings.current("login.field.username")
+        case .email: return .login.field.email
+        case .phone: return .login.field.phone
+        case .password: return .login.field.username
         }
     }
 
     /// The password screen's way to a code, for an email or number the server offers both for. Its icon is
     /// `continueIcon`: the envelope or the phone.
-    var sendCodeTitle: String {
+    var sendCodeTitle: Auth0Text {
         switch self {
-        case .email: return Auth0Strings.current("login.sendCode.email")
-        case .phone: return Auth0Strings.current("login.sendCode.phone")
-        case .password: return Auth0Strings.current("login.sendCode.username")
+        case .email: return .login.sendCode.email
+        case .phone: return .login.sendCode.phone
+        case .password: return .login.sendCode.username
         }
     }
 
     /// The same, for a number whose code goes by call: the button says what will happen.
-    func sendCodeTitle(by method: CodeDelivery?) -> String {
+    func sendCodeTitle(by method: CodeDelivery?) -> Auth0Text {
         switch method {
-        case .voice?: return self == .phone ? Auth0Strings.current("login.sendCode.voice") : sendCodeTitle
+        case .voice?: return self == .phone ? .login.sendCode.voice : sendCodeTitle
         case .text?, .email?, nil: return sendCodeTitle
         }
     }

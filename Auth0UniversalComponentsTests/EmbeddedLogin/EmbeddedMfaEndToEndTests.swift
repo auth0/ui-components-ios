@@ -103,8 +103,8 @@ struct EmbeddedMfaEndToEndTests { // swiftlint:disable:this type_body_length
 
         let sut = await signIn(afterTheCode: menu([Fix.challengePush, secondPush]))
         guard let rows = list(sut) else { Issue.record("no list"); return }
-        #expect(rows.rows.map(\.title) == ["Sudhanshu's iPhone", "Sudhanshu's iPad"])
-        #expect(rows.rows.map(\.subtitle) == ["Push notification", "Push notification"])
+        #expect(rows.rows.map(\.title.english) == ["Sudhanshu's iPhone", "Sudhanshu's iPad"])
+        #expect(rows.rows.map(\.subtitle?.english) == ["Push notification", "Push notification"])
         #expect(rows.header == .challenge)
         #expect(pushCalls.isEmpty)
 

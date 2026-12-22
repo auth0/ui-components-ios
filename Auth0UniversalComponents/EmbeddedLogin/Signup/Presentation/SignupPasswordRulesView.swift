@@ -12,7 +12,7 @@ struct SignupPasswordRulesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.xs) {
-            Text(strings("signup.password.rules.heading"))
+            Text(strings(.signup.password.rules.heading))
                 .auth0TextStyle(theme.typography.helper)
                 .foregroundStyle(theme.colors.text.bold)
                 .accessibilityAddTraits(.isHeader)
@@ -33,23 +33,21 @@ struct SignupPasswordRulesView: View {
         }
         .auth0TextStyle(theme.typography.helper)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(isMet ? strings("signup.password.rules.metA11y")
-                                 : strings("signup.password.rules.notMetA11y"))
+        .accessibilityValue(isMet ? strings(.signup.password.rules.metA11y)
+                                 : strings(.signup.password.rules.notMetA11y))
     }
 }
 
 extension SignupPasswordRules.Rule {
-    /// How the rule reads under "Your password must contain".
-    var title: String { title(using: .current) }
-
-    /// The same, in the words `strings` gives (a view passes the ones from its environment).
+    /// How the rule reads under "Your password must contain", in the words `strings` gives (a view passes the ones
+    /// from its environment).
     func title(using strings: Auth0Strings) -> String {
         switch self {
-        case let .minLength(length): return strings.plural("signup.password.rules.minLength", count: length)
-        case .characters(.lowercase): return strings("signup.password.rules.lowercase")
-        case .characters(.uppercase): return strings("signup.password.rules.uppercase")
-        case .characters(.number): return strings("signup.password.rules.number")
-        case .characters(.special): return strings("signup.password.rules.special")
+        case let .minLength(length): return strings(.signup.password.rules.minLength(length))
+        case .characters(.lowercase): return strings(.signup.password.rules.lowercase)
+        case .characters(.uppercase): return strings(.signup.password.rules.uppercase)
+        case .characters(.number): return strings(.signup.password.rules.number)
+        case .characters(.special): return strings(.signup.password.rules.special)
         }
     }
 }

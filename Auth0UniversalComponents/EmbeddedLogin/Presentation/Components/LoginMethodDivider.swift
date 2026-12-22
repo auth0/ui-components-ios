@@ -2,18 +2,20 @@ import SwiftUI
 
 /// A hairline with a word in the middle ("OR"), between the primary way to continue and the others.
 struct LoginMethodDivider: View {
-    let text: String
+    let text: Auth0Text
 
     @Environment(\.auth0Theme) private var theme
 
-    init(_ text: String = Auth0Strings.current("login.divider.or")) {
-        self.text = text
+    @Environment(\.auth0Strings) private var strings
+
+    init(_ text: any Auth0TextConvertible = Auth0Text.login.divider.or) {
+        self.text = text.auth0Text
     }
 
     var body: some View {
         HStack(spacing: theme.spacing.md) {
             line
-            Text(text)
+            Text(strings(text))
                 .auth0TextStyle(theme.typography.bodySmall)
                 .foregroundStyle(theme.colors.text.regular)
                 .fixedSize()

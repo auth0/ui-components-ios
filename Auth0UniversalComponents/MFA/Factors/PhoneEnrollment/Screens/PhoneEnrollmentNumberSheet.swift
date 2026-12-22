@@ -24,7 +24,7 @@ struct PhoneEnrollmentNumberSheet: View {
     private var copy: PhoneEnrollmentMessages.NumberSheet { messages.phoneEnrollment.number }
 
     /// What the server or the connection said, in words.
-    private var serverError: String? {
+    private var serverError: Auth0Text? {
         switch model.problem {
         case .invalidNumber?: return copy.invalidNumber
         case .tooManyRequests?: return copy.tooManyRequests
@@ -33,9 +33,8 @@ struct PhoneEnrollmentNumberSheet: View {
     }
 
     var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
-        Auth0BottomSheet(title: Text(copy.title), subtitle: Text(copy.subtitle), closeLabel: Text(copy.close),
+        Auth0BottomSheet(title: Text(strings(copy.title)), subtitle: Text(strings(copy.subtitle)),
+                         closeLabel: Text(strings(copy.close)),
                          onClose: { model.switchFactor() }, content: {
             MfaPhoneField(country: $country, number: $number, error: errors.shown(server: serverError),
                           isEnabled: !model.isSending, isFocused: $isFocused, onSubmit: submit,

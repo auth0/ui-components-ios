@@ -11,11 +11,11 @@ public struct LoginNoMethodsScreen: View {
 
     public var body: some View {
         StatusLayout(
-            title: strings("login.noMethods.title"),
-            message: strings("login.noMethods.message"),
+            title: strings(.login.noMethods.title),
+            message: strings(.login.noMethods.message),
             icon: StatusIcon(systemName: "nosign", color: theme.colors.text.regular)
         ) {
-            LoginPrimaryButton(strings("login.noMethods.goBack")) { (onBack ?? { dismiss() })() }
+            LoginPrimaryButton(strings(.login.noMethods.goBack)) { (onBack ?? { dismiss() })() }
         }
     }
 }

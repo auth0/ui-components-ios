@@ -25,15 +25,13 @@ public struct MfaTotpChallengeScreen: View {
 
     private var copy: TotpChallengeMessages { messages.totpChallenge }
     /// What went wrong. A rejection hides once the user retypes; a dropped connection stays until the next check.
-    private var problem: String? {
+    private var problem: Auth0Text? {
         if model.requestError == .network { return copy.noConnection }
         return model.isCodeRejected && !isRejectionHidden ? copy.invalidCode : nil
     }
 
     /// The screen.
     public var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
         VStack(alignment: .leading, spacing: 0) {
             MfaCodeHeader(title: copy.title, subtitle: copy.subtitle)
 

@@ -318,7 +318,8 @@ struct EmbeddedMfaTotpEndToEndTests {
         let sut = await signIn(afterTheCode: Fix.needs([Fix.verifyTOTP, Fix.challengePush]))
         guard let rows = list(sut) else { Issue.record("no list"); return }
         #expect(rows.rows.map(\.id) == ["push:0", "totp"])
-        #expect(rows.rows.map(\.subtitle) == ["Push notification", "Enter a code from your authenticator app."])
+        #expect(rows.rows.map(\.subtitle?.english)
+                == ["Push notification", "Enter a code from your authenticator app."])
 
         rows.select("totp")
         await eventually { codeModel(sut) != nil }

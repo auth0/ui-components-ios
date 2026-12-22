@@ -62,9 +62,9 @@ struct SignupFormScreen: View {
             }
 
             // Off while a request runs, but not dimmed while it is showing progress.
-            LoginPrimaryButton(strings("signup.form.continue"), isLoading: isLoading,
+            LoginPrimaryButton(strings(.signup.form.continue), isLoading: isLoading,
                                isEnabled: draft.canContinue && !isLoading, action: submit)
-                .accessibilityHint(draft.canContinue ? "" : strings("signup.form.continueDisabledHintA11y"))
+                .accessibilityHint(draft.canContinue ? "" : strings(.signup.form.continueDisabledHintA11y))
                 .padding(.top, theme.spacing.xl)
         }
         .announcing(announcement)
@@ -131,10 +131,10 @@ struct SignupFormScreen: View {
 
     /// What is under the fields now, for VoiceOver to read when it appears.
     private var shownErrors: [String] {
-        fields.compactMap(shownError)
+        fields.compactMap(shownError).map { strings($0) }
     }
 
-    private func shownError(for field: SignupFormField) -> String? {
+    private func shownError(for field: SignupFormField) -> Auth0Text? {
         switch field.kind {
         case .email: return emailErrors.shown(server: field.errorMessage)
         case .phone: return phoneErrors.shown(server: field.errorMessage)

@@ -110,8 +110,8 @@ struct EmbeddedPhoneEnrollmentBindingTests {
         client.enrollPhoneResults = [Fix.needs([Fix.verifySMS])]
         let sut = controller(textMenu)
         #expect(list(sut)?.header == .enroll)
-        #expect(list(sut)?.rows.map(\.title) == ["Phone"])
-        #expect(list(sut)?.rows.map(\.actionTitle) == ["Set up"], "a word, not a chevron")
+        #expect(list(sut)?.rows.map(\.title.english) == ["Phone"])
+        #expect(list(sut)?.rows.map(\.actionTitle?.english) == ["Set up"], "a word, not a chevron")
         #expect(client.calls.isEmpty, "nothing is sent before the user chooses")
 
         list(sut)?.select("phoneEnrollment:0")

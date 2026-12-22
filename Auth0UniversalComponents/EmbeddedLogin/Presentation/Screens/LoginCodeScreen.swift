@@ -3,15 +3,15 @@ import SwiftUI
 /// One-time code entry. With a password on offer too, "OR" and a button for it sit under Resend, as on the first
 /// screen.
 public struct LoginCodeScreen: View {
-    let title: String
-    let subtitle: String?
+    let title: Auth0Text
+    let subtitle: Auth0Text?
     /// How many lines the subtitle may take; `nil` wraps. The default keeps it to one, truncated in the middle.
     let subtitleLineLimit: Int?
-    let fieldLabel: String
+    let fieldLabel: Auth0Text
     let digitCount: Int
     let isLoading: Bool
     /// Rejection to show under the boxes. Hidden once the user retypes, unless the code expired.
-    let errorMessage: String?
+    let errorMessage: Auth0Text?
     /// The code timed out: only a new one helps. Verify stays off, Resend is offered at once, and the error stays.
     let isCodeExpired: Bool
     let onVerify: (String) -> Void
@@ -19,13 +19,15 @@ public struct LoginCodeScreen: View {
     /// `nil` hides the resend row.
     let onResend: (() -> Void)?
     /// What the resend button says; `nil` is "Resend Code".
-    let resendTitle: String?
+    let resendTitle: Auth0Text?
     /// `nil` hides the way to a password.
     let onUsePassword: (() -> Void)?
-    let usePasswordTitle: String
+    let usePasswordTitle: Auth0Text
     let usePasswordIcon: Image?
 
     @Environment(\.auth0Theme) private var theme
+
+    @Environment(\.auth0Strings) private var strings
     @State private var code = ""
     @State private var suppressError = false
     /// What the last tap asked for, so only that button answers the request in flight. Every tap sets it, so a tap the
@@ -53,39 +55,39 @@ public struct LoginCodeScreen: View {
     ///   - onUsePassword: Called when the user chooses a password instead. `nil` hides the way to a password.
     ///   - usePasswordTitle: The words of the button for a password.
     ///   - usePasswordIcon: The icon on the button for a password. `nil` shows none.
-    public init(title: String = Auth0Strings.current("login.code.title"),
-                subtitle: String? = nil,
+    public init(title: any Auth0TextConvertible = Auth0Text.login.code.title,
+                subtitle: (any Auth0TextConvertible)? = nil,
                 subtitleLineLimit: Int? = 1,
-                fieldLabel: String = Auth0Strings.current("login.code.fieldLabel"),
+                fieldLabel: any Auth0TextConvertible = Auth0Text.login.code.fieldLabel,
                 digitCount: Int = 6,
                 isLoading: Bool = false,
-                errorMessage: String? = nil,
+                errorMessage: (any Auth0TextConvertible)? = nil,
                 isCodeExpired: Bool = false,
                 onVerify: @escaping (String) -> Void,
                 onEdit: (() -> Void)? = nil,
                 onResend: (() -> Void)? = nil,
-                resendTitle: String? = nil,
+                resendTitle: (any Auth0TextConvertible)? = nil,
                 onUsePassword: (() -> Void)? = nil,
-                usePasswordTitle: String = Auth0Strings.current("login.continueWithPassword"),
+                usePasswordTitle: any Auth0TextConvertible = Auth0Text.login.continueWithPassword,
                 usePasswordIcon: Image? = nil) {
-        self.title = title
-        self.subtitle = subtitle
+        self.title = title.auth0Text
+        self.subtitle = subtitle?.auth0Text
         self.subtitleLineLimit = subtitleLineLimit
-        self.fieldLabel = fieldLabel
+        self.fieldLabel = fieldLabel.auth0Text
         self.digitCount = digitCount
         self.isLoading = isLoading
-        self.errorMessage = errorMessage
+        self.errorMessage = errorMessage?.auth0Text
         self.isCodeExpired = isCodeExpired
         self.onVerify = onVerify
         self.onEdit = onEdit
         self.onResend = onResend
-        self.resendTitle = resendTitle
+        self.resendTitle = resendTitle?.auth0Text
         self.onUsePassword = onUsePassword
-        self.usePasswordTitle = usePasswordTitle
+        self.usePasswordTitle = usePasswordTitle.auth0Text
         self.usePasswordIcon = usePasswordIcon
     }
 
-    private var activeError: String? { suppressError && !isCodeExpired ? nil : errorMessage }
+    private var activeError: Auth0Text? { suppressError && !isCodeExpired ? nil : errorMessage }
 
     private func verify(_ code: String) {
         pending = .verify
@@ -94,15 +96,16 @@ public struct LoginCodeScreen: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: title, subtitle: subtitle, subtitleLineLimit: subtitleLineLimit,
+            LoginScreenHeader(title: strings(title), subtitle: strings(subtitle), subtitleLineLimit: subtitleLineLimit,
                               isEditEnabled: !isLoading, onEdit: onEdit)
 
-            CodeEntryForm(code: $code, digitCount: digitCount, fieldLabel: fieldLabel,
+            CodeEntryForm(code: $code, digitCount: digitCount, fieldLabel: strings(fieldLabel),
                           isVerifying: isLoading && (pending == nil || pending == .verify), isLocked: isLoading,
-                          error: activeError, canVerify: !isCodeExpired && !isLoading, onVerify: verify) {
+                          error: strings(activeError), canVerify: !isCodeExpired && !isLoading, onVerify: verify) {
                 VStack(spacing: theme.spacing.md) {
                     if let onResend {
-                        LoginResendButton(isBusy: isLoading, isAvailableNow: isCodeExpired, title: resendTitle) {
+                        LoginResendButton(isBusy: isLoading, isAvailableNow: isCodeExpired,
+                                          title: strings(resendTitle)) {
                             // The expired code is no use once a new one is on its way.
                             if isCodeExpired { code = "" }
                             pending = .newCode
@@ -111,7 +114,7 @@ public struct LoginCodeScreen: View {
                     }
                     if let onUsePassword {
                         LoginMethodDivider()
-                        LoginSecondaryButton(usePasswordTitle, icon: usePasswordIcon,
+                        LoginSecondaryButton(strings(usePasswordTitle), icon: usePasswordIcon,
                                              isLoading: isLoading && pending == .password, isEnabled: !isLoading) {
                             pending = .password
                             onUsePassword()

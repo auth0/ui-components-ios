@@ -3,13 +3,13 @@ import SwiftUI
 /// The "Email" label, the field and the error under it. Holds no rules: whoever hosts it decides what's wrong.
 struct LoginEmailField: View {
     @Binding var email: String
-    let error: String?
+    let error: Auth0Text?
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
     /// Replaces the label over the field ("Email*"). `nil` keeps "Email".
-    var label: String?
+    var label: Auth0Text?
     /// What VoiceOver reads for the field ("Email, required"). `nil` keeps "Email".
-    var accessibilityLabel: String?
+    var accessibilityLabel: Auth0Text?
     /// A verified address: shown greyed and read-only, read by VoiceOver as one element ("Email, verified"), and
     /// not editable.
     var isLocked = false
@@ -42,8 +42,8 @@ struct LoginEmailField: View {
                 .focused(isFocused)
                 .onSubmit(onSubmit)
                 .allowsHitTesting(!ignoresInput)
-                .accessibilityLabel(accessibilityLabel ?? LoginChannel.email.fieldLabel)
-                .accessibilityValue(LoginFieldErrors.accessibilityValue(text: email, error: error))
+                .accessibilityLabel(strings(accessibilityLabel ?? LoginChannel.email.fieldLabel))
+                .accessibilityValue(strings(LoginFieldErrors.accessibilityValue(text: email, error: error)))
         }
     }
 
@@ -56,7 +56,8 @@ struct LoginEmailField: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel ?? strings("login.a11y.verifiedField", LoginChannel.email.fieldLabel))
+        .accessibilityLabel(strings(accessibilityLabel)
+                                ?? strings(.login.a11y.verifiedField(LoginChannel.email.fieldLabel)))
         .accessibilityValue(email)
     }
 }

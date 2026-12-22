@@ -51,16 +51,17 @@ public struct AuthenticatorListModel: Equatable {
         public let id: String
         /// The kind of factor the row stands for.
         public let factor: MfaFactorID
-        /// What the row says, worded by its factor: usually a device name or a masked number.
-        public let title: String
+        /// What the row says, worded by its factor: usually a device name or a masked number. A custom screen shows
+        /// it with `@Environment(\.auth0Strings)`: `Text(strings(row.title))`.
+        public let title: Auth0Text
         /// A second line under the title, such as the kind of factor.
-        public let subtitle: String?
+        public let subtitle: Auth0Text?
         /// An image name in the SDK's resource bundle.
         public let icon: String?
         /// An SF Symbol name, for a factor whose icon is a system symbol. Used when ``icon`` is `nil`.
         public let systemImage: String?
         /// A word shown at the end of the row in place of the chevron, such as "Set up". `nil` shows the chevron.
-        public let actionTitle: String?
+        public let actionTitle: Auth0Text?
 
         /// Creates a row.
         ///
@@ -72,15 +73,16 @@ public struct AuthenticatorListModel: Equatable {
         ///   - icon: An image name in the SDK's resource bundle.
         ///   - systemImage: An SF Symbol name, used when `icon` is `nil`.
         ///   - actionTitle: A word shown at the end of the row in place of the chevron.
-        public init(id: String, factor: MfaFactorID, title: String, subtitle: String? = nil, icon: String? = nil,
-                    systemImage: String? = nil, actionTitle: String? = nil) {
+        public init(id: String, factor: MfaFactorID, title: any Auth0TextConvertible,
+                    subtitle: (any Auth0TextConvertible)? = nil, icon: String? = nil, systemImage: String? = nil,
+                    actionTitle: (any Auth0TextConvertible)? = nil) {
             self.id = id
             self.factor = factor
-            self.title = title
-            self.subtitle = subtitle
+            self.title = title.auth0Text
+            self.subtitle = subtitle?.auth0Text
             self.icon = icon
             self.systemImage = systemImage
-            self.actionTitle = actionTitle
+            self.actionTitle = actionTitle?.auth0Text
         }
     }
 

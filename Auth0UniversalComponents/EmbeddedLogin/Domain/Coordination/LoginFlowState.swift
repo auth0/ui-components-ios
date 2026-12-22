@@ -24,7 +24,7 @@ enum LoginStep: Equatable {
     /// sign-in follows.
     case additionalStepUnavailable
     case authenticated
-    case failed(message: String)
+    case failed(message: Auth0Text)
     case noMethodsAvailable
 
     /// Whether the user types or taps here, as opposed to waiting or being told something.

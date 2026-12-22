@@ -139,7 +139,7 @@ struct LoginFlowCoordinatorTests {
         struct Opaque: Error {}
         let sut = LoginFlowCoordinator(interactor: ScriptedAuthInteractor(discover: .failure(Opaque())))
         await sut.send(.start)
-        #expect(sut.step == .failed(message: "Something went wrong. Please try again."))
+        #expect(sut.step == .failed(message: .login.error.somethingWentWrong))
     }
 
     // MARK: Inline code errors
@@ -302,7 +302,7 @@ struct LoginFlowCoordinatorTests {
         let sut = await atCodeEntry(interactor)
 
         await sut.send(.submitOTP(code: "112233"))
-        #expect(sut.step == .failed(message: "We couldn't save your sign-in on this device. Please try again."))
+        #expect(sut.step == .failed(message: .login.error.credentialsNotSaved))
 
         await sut.send(.retry)
         #expect(sut.step == .collectOTPIdentifier(.email))

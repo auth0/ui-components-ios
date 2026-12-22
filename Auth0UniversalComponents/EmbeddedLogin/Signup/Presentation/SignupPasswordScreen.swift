@@ -18,9 +18,9 @@ struct SignupPasswordScreen: View {
     let isLoading: Bool
     /// The server's rejection of the password, under the field. Hidden once the user edits, shown again when the
     /// server reports again.
-    let errorMessage: String?
+    let errorMessage: Auth0Text?
     /// Why the server refused the account, when it isn't the password (an Action's word): above the button.
-    let accountErrorMessage: String?
+    let accountErrorMessage: Auth0Text?
     /// The password typed can't be sent again: the field is emptied when this turns on.
     let discardsPassword: Bool
     let onCreateAccount: (String) -> Void
@@ -37,14 +37,15 @@ struct SignupPasswordScreen: View {
     @State private var isDiscarding = false
     @FocusState private var isFocused: Bool
 
-    init(rules: SignupPasswordRules, account: String, isLoading: Bool = false, errorMessage: String? = nil,
-         accountErrorMessage: String? = nil, discardsPassword: Bool = false,
+    init(rules: SignupPasswordRules, account: String, isLoading: Bool = false,
+         errorMessage: (any Auth0TextConvertible)? = nil,
+         accountErrorMessage: (any Auth0TextConvertible)? = nil, discardsPassword: Bool = false,
          onCreateAccount: @escaping (String) -> Void, onContinueWithoutPassword: @escaping () -> Void = {}) {
         self.rules = rules
         self.account = account
         self.isLoading = isLoading
-        self.errorMessage = errorMessage
-        self.accountErrorMessage = accountErrorMessage
+        self.errorMessage = errorMessage?.auth0Text
+        self.accountErrorMessage = accountErrorMessage?.auth0Text
         self.discardsPassword = discardsPassword
         self.onCreateAccount = onCreateAccount
         self.onContinueWithoutPassword = onContinueWithoutPassword
@@ -54,16 +55,16 @@ struct SignupPasswordScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: strings("signup.password.title"),
-                              subtitle: strings("signup.password.subtitle", account), subtitleLineLimit: nil)
+            LoginScreenHeader(title: strings(.signup.password.title),
+                              subtitle: strings(.signup.password.subtitle(account)), subtitleLineLimit: nil)
 
             LoginPasswordField(password: $password, error: errors.shown(server: errorMessage), isEnabled: true,
                                isFocused: $isFocused, onSubmit: createAccount,
-                               label: rules.isRequired ? strings("signup.password.field.required")
-                                   : strings("signup.password.field.optional"),
-                               accessibilityLabel: rules.isRequired ? strings("signup.password.field.requiredA11y")
-                                   : strings("signup.password.field.optionalA11y"),
-                               prompt: strings("signup.password.field.prompt"), purpose: .new, ignoresInput: isLoading)
+                               label: rules.isRequired ? .signup.password.field.required
+                                   : .signup.password.field.optional,
+                               accessibilityLabel: rules.isRequired ? .signup.password.field.requiredA11y
+                                   : .signup.password.field.optionalA11y,
+                               prompt: strings(.signup.password.field.prompt), purpose: .new, ignoresInput: isLoading)
 
             if !rules.rules.isEmpty {
                 SignupPasswordRulesView(rules: rules, password: password)
@@ -71,18 +72,18 @@ struct SignupPasswordScreen: View {
             }
 
             if let accountErrorMessage {
-                LoginInlineError(accountErrorMessage)
+                LoginInlineError(strings(accountErrorMessage))
                     .padding(.top, theme.spacing.md)
             }
 
             // Off while a request runs, but not dimmed while it is the one showing progress.
-            LoginPrimaryButton(strings("signup.password.createAccount"), isLoading: isLoading && !isSkipping,
+            LoginPrimaryButton(strings(.signup.password.createAccount), isLoading: isLoading && !isSkipping,
                                isEnabled: isSatisfied && !isLoading, action: createAccount)
-                .padding(.top, accountErrorMessage == nil ? theme.spacing.lg : theme.spacing.md)
+                .padding(.top, strings(accountErrorMessage) == nil ? theme.spacing.lg : theme.spacing.md)
 
             if !rules.isRequired {
-                LoginTextActionButton(strings("signup.password.skip"),
-                                      hint: strings("signup.password.skipHintA11y"),
+                LoginTextActionButton(strings(.signup.password.skip),
+                                      hint: strings(.signup.password.skipHintA11y),
                                       isLoading: isLoading && isSkipping, isEnabled: !isLoading) {
                     isSkipping = true
                     onContinueWithoutPassword()
@@ -95,16 +96,16 @@ struct SignupPasswordScreen: View {
         .onChangeCompat(of: password) { _ in
             if isDiscarding { isDiscarding = false } else { errors.userEdited() }
         }
-        .onChangeCompat(of: errorMessage) { if $0 != nil { errors.serverReported() } }
+        .onChangeCompat(of: strings(errorMessage)) { if $0 != nil { errors.serverReported() } }
         // The field's reveal is already off: it turns off while the request runs.
         .onChangeCompat(of: discardsPassword) { if $0 && !password.isEmpty { isDiscarding = true; password = "" } }
         .onChangeCompat(of: isLoading) { if !$0 { isSkipping = false } }
         // Once, when the last rule is met, instead of a word on every keystroke.
         .onChangeCompat(of: isSatisfied) {
-            if $0 && !rules.rules.isEmpty { announce(strings("signup.password.allRulesMetA11y")) }
+            if $0 && !rules.rules.isEmpty { announce(strings(.signup.password.allRulesMetA11y)) }
         }
         .announcing(errors.shown(server: errorMessage))
-        .announcing(accountErrorMessage)
+        .announcing(strings(accountErrorMessage))
     }
 
     private func createAccount() {

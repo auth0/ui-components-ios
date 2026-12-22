@@ -113,6 +113,11 @@ extension View {
         }
     }
 
+    /// Has VoiceOver read `message` when it appears, in the language in use.
+    func announcing(_ message: Auth0Text?) -> some View {
+        modifier(AnnouncingText(message: message))
+    }
+
     /// Phone keypad, offering the user's own number for autofill.
     @ViewBuilder
     func phoneInput() -> some View {
@@ -123,5 +128,15 @@ extension View {
         #else
         self
         #endif
+    }
+}
+
+/// Reads the words of `announcing(_:)` in the language of the screen, then announces them as text.
+private struct AnnouncingText: ViewModifier {
+    let message: Auth0Text?
+    @Environment(\.auth0Strings) private var strings
+
+    func body(content: Content) -> some View {
+        content.announcing(strings(message))
     }
 }

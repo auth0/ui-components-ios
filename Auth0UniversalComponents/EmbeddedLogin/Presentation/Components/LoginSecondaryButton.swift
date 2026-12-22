@@ -4,7 +4,7 @@ import SwiftUI
 /// `LoginPrimaryButton` and matches its shape. While `isLoading` a spinner takes the place of the title and icon, and
 /// the button keeps its size.
 struct LoginSecondaryButton: View {
-    let title: String
+    let title: Auth0Text
     /// Decorative: VoiceOver reads only the title. Fitted to `iconHeight`, whatever size its asset is.
     let icon: Image?
     let isLoading: Bool
@@ -18,9 +18,9 @@ struct LoginSecondaryButton: View {
     @Environment(\.auth0Theme) private var theme
     @Environment(\.auth0Strings) private var strings
 
-    init(_ title: String, icon: Image? = nil, isLoading: Bool = false, isEnabled: Bool = true,
+    init(_ title: any Auth0TextConvertible, icon: Image? = nil, isLoading: Bool = false, isEnabled: Bool = true,
          action: @escaping () -> Void) {
-        self.title = title
+        self.title = title.auth0Text
         self.icon = icon
         self.isLoading = isLoading
         self.isEnabled = isEnabled
@@ -40,7 +40,7 @@ struct LoginSecondaryButton: View {
                         .frame(height: Self.iconHeight)
                         .accessibilityHidden(true)
                 }
-                Text(title)
+                Text(strings(title))
                     .auth0TextStyle(theme.typography.label)
             }
             .opacity(isLoading ? 0 : 1)
@@ -57,8 +57,8 @@ struct LoginSecondaryButton: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(isLoading ? strings("common.loading") : "")
+        .accessibilityLabel(strings(title))
+        .accessibilityValue(isLoading ? strings(.common.loading) : "")
         // The busy button isn't disabled (its action ignores taps while loading), so the spinner isn't dimmed with it.
         .disabled(!isEnabled && !isLoading)
         .opacity(isEnabled || isLoading ? 1 : 0.5)

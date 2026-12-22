@@ -10,31 +10,31 @@ struct SignupFormField: Equatable {
     /// A verified identifier: shown with its value, not editable, and never sent again.
     let isLocked: Bool
     /// The server's error for this field, shown under it until the user edits it.
-    let errorMessage: String?
+    let errorMessage: Auth0Text?
 
     init(kind: SignupIdentifierKind, isRequired: Bool, initialValue: String = "", isLocked: Bool = false,
-         errorMessage: String? = nil) {
+         errorMessage: (any Auth0TextConvertible)? = nil) {
         self.kind = kind
         self.isRequired = isRequired
         self.initialValue = initialValue
         self.isLocked = isLocked
-        self.errorMessage = errorMessage
+        self.errorMessage = errorMessage?.auth0Text
     }
 
     /// The label over the field: "Email*" or "Phone number (Optional)". A locked field is neither.
-    var label: String {
+    var label: Auth0Text {
         let name = kind.channel.fieldLabel
         if isLocked { return name }
-        return isRequired ? Auth0Strings.current("signup.form.field.required", name)
-            : Auth0Strings.current("signup.form.field.optional", name)
+        return isRequired ? .signup.form.field.required(name)
+            : .signup.form.field.optional(name)
     }
 
     /// What VoiceOver reads for the field: "Email, required", "Phone number, optional", "Email, verified".
-    var accessibilityLabel: String {
+    var accessibilityLabel: Auth0Text {
         let name = kind.channel.fieldLabel
-        if isLocked { return Auth0Strings.current("signup.form.field.verifiedA11y", name) }
-        return isRequired ? Auth0Strings.current("signup.form.field.requiredA11y", name)
-            : Auth0Strings.current("signup.form.field.optionalA11y", name)
+        if isLocked { return .signup.form.field.verifiedA11y(name) }
+        return isRequired ? .signup.form.field.requiredA11y(name)
+            : .signup.form.field.optionalA11y(name)
     }
 }
 
@@ -91,7 +91,7 @@ struct SignupFormDraft {
     }
 
     /// The message a format error shows under `field`, or `nil` when it holds nothing wrong.
-    func validationMessage(for field: SignupFormField) -> String? {
+    func validationMessage(for field: SignupFormField) -> Auth0Text? {
         guard case .invalid = entry(for: field) else { return nil }
         switch field.kind {
         case .email: return SignupFailure.invalidEmail.message(for: .email)
@@ -145,7 +145,7 @@ struct SignupFormDraft {
     // MARK: Words for VoiceOver
 
     /// What VoiceOver adds to Continue while it is off.
-    static var continueDisabledHint: String { Auth0Strings.current("signup.form.continueDisabledHintA11y") }
+    static var continueDisabledHint: Auth0Text { .signup.form.continueDisabledHintA11y }
 
     /// The messages in `new` that were not in `old`: the errors to read aloud, so one that is still there isn't read
     /// again when another appears.

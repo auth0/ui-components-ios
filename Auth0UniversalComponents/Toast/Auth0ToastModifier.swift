@@ -44,6 +44,7 @@ struct Auth0ToastModifier: ViewModifier {
     let edge: VerticalEdge
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverRunning
 
@@ -62,6 +63,7 @@ struct Auth0ToastModifier: ViewModifier {
         presenter.clear = { id in
             if binding.wrappedValue?.id == id { binding.wrappedValue = nil }
         }
+        presenter.strings = strings
         return content
             .overlay { toast }
             .onAppear { presenter.hostAppeared() }
@@ -83,7 +85,7 @@ struct Auth0ToastModifier: ViewModifier {
                     .gesture(swipeToDismiss(message.id, edge: edge))
                     // Without a swipe: VoiceOver's escape gesture, and an action Switch Control and Voice Control list.
                     .accessibilityAction(.escape) { presenter.dismiss(id: message.id) }
-                    .accessibilityAction(named: Text("Dismiss")) { presenter.dismiss(id: message.id) }
+                    .accessibilityAction(named: Text(strings(.common.dismiss))) { presenter.dismiss(id: message.id) }
                     .onPreferenceChange(ToastTextMetricsKey.self) {
                         presenter.measured(wraps: $0.wraps, id: message.id)
                     }

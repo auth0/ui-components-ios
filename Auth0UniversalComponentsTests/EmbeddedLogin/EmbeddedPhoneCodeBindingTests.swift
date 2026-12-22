@@ -61,8 +61,8 @@ struct EmbeddedPhoneCodeBindingTests {
         controller?.start()
         guard case let .authenticatorList(list)? = controller?.step else { Issue.record("no list"); return }
         #expect(list.rows.map(\.factor) == [.push, .sms, .voice])
-        #expect(list.rows.dropFirst().map(\.title) == ["(4**)***-*900", "(4**)***-*900"])
-        #expect(list.rows.dropFirst().map(\.subtitle) == ["Text message", "Voice call"])
+        #expect(list.rows.dropFirst().map(\.title.english) == ["(4**)***-*900", "(4**)***-*900"])
+        #expect(list.rows.dropFirst().map(\.subtitle?.english) == ["Text message", "Voice call"])
         #expect(list.rows.dropFirst().map(\.icon) == ["sms", nil])
         #expect(list.rows.dropFirst().map(\.systemImage) == [nil, "phone"], "a handset for the call")
     }

@@ -3,15 +3,17 @@ import SwiftUI
 /// One of a few choices, side by side: an outlined button like `LoginSecondaryButton`, with a heavier outline and a
 /// soft ring around the one that is chosen.
 struct LoginChoiceButton: View {
-    let title: String
+    let title: Auth0Text
     let isSelected: Bool
     let isEnabled: Bool
     let action: () -> Void
 
     @Environment(\.auth0Theme) private var theme
 
-    init(_ title: String, isSelected: Bool, isEnabled: Bool = true, action: @escaping () -> Void) {
-        self.title = title
+    @Environment(\.auth0Strings) private var strings
+
+    init(_ title: any Auth0TextConvertible, isSelected: Bool, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.title = title.auth0Text
         self.isSelected = isSelected
         self.isEnabled = isEnabled
         self.action = action
@@ -20,7 +22,7 @@ struct LoginChoiceButton: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius.inputField, style: .continuous)
         Button(action: action) {
-            Text(title)
+            Text(strings(title))
                 .auth0TextStyle(theme.typography.label)
                 .foregroundStyle(theme.colors.text.bold)
                 .padding(.vertical, theme.spacing.sm)

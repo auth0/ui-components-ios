@@ -54,14 +54,23 @@ extension MfaFactorModel where Self: Equatable {
 
 /// How a factor appears in the factor list.
 struct MfaFactorRowContent: Equatable {
-    let title: String
-    let subtitle: String?
+    let title: Auth0Text
+    let subtitle: Auth0Text?
     /// An image name in `ResourceBundle.default`.
     let icon: String?
     /// An SF Symbol name, used when there is no `icon`.
     var systemImage: String?
     /// What the row says instead of a chevron, when it asks the user to do something ("Set up").
-    var actionTitle: String?
+    var actionTitle: Auth0Text?
+
+    init(title: any Auth0TextConvertible, subtitle: (any Auth0TextConvertible)?, icon: String?,
+         systemImage: String? = nil, actionTitle: (any Auth0TextConvertible)? = nil) {
+        self.title = title.auth0Text
+        self.subtitle = subtitle?.auth0Text
+        self.icon = icon
+        self.systemImage = systemImage
+        self.actionTitle = actionTitle?.auth0Text
+    }
 }
 
 /// What the Core gives a session when it starts it.

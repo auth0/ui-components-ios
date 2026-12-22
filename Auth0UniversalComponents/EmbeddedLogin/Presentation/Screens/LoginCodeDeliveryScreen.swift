@@ -9,7 +9,7 @@ struct LoginCodeDeliveryScreen: View {
     let ways: [CodeDelivery]
     let isLoading: Bool
     /// Why the code couldn't be sent, under the choices.
-    let errorMessage: String?
+    let errorMessage: Auth0Text?
     let onEdit: (() -> Void)?
     let onContinue: (CodeDelivery) -> Void
     /// `nil` hides the way to a password.
@@ -25,13 +25,13 @@ struct LoginCodeDeliveryScreen: View {
 
     private enum Pending { case continuing, password }
 
-    init(sentTo: String, ways: [CodeDelivery], isLoading: Bool = false, errorMessage: String? = nil,
+    init(sentTo: String, ways: [CodeDelivery], isLoading: Bool = false, errorMessage: (any Auth0TextConvertible)? = nil,
          onEdit: (() -> Void)? = nil, onContinue: @escaping (CodeDelivery) -> Void,
          onUsePassword: (() -> Void)? = nil, usePasswordIcon: Image? = nil) {
         self.sentTo = sentTo
         self.ways = ways
         self.isLoading = isLoading
-        self.errorMessage = errorMessage
+        self.errorMessage = errorMessage?.auth0Text
         self.onEdit = onEdit
         self.onContinue = onContinue
         self.onUsePassword = onUsePassword
@@ -41,11 +41,11 @@ struct LoginCodeDeliveryScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: strings("login.codeDelivery.title"),
-                              subtitle: strings("login.codeDelivery.subtitle", sentTo), subtitleLineLimit: nil,
+            LoginScreenHeader(title: strings(.login.codeDelivery.title),
+                              subtitle: strings(.login.codeDelivery.subtitle(sentTo)), subtitleLineLimit: nil,
                               isEditEnabled: !isLoading, onEdit: onEdit, editColor: theme.colors.foreground.linkPrimary)
 
-            let question = strings("login.codeDelivery.question")
+            let question = strings(.login.codeDelivery.question)
             LoginFieldLabel(question)
                 .accessibilityHidden(true)
             // Side by side, one under the other once the text is too large for two halves.
@@ -64,11 +64,11 @@ struct LoginCodeDeliveryScreen: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(question)
             if let errorMessage {
-                LoginInlineError(errorMessage)
+                LoginInlineError(strings(errorMessage))
                     .padding(.top, theme.spacing.xs)
             }
 
-            LoginPrimaryButton(strings("common.continue"), isLoading: isLoading && pending == .continuing,
+            LoginPrimaryButton(strings(.common.continue), isLoading: isLoading && pending == .continuing,
                                isEnabled: !isLoading) {
                 pending = .continuing
                 onContinue(selected)
@@ -78,7 +78,7 @@ struct LoginCodeDeliveryScreen: View {
             if let onUsePassword {
                 LoginMethodDivider()
                     .padding(.vertical, theme.spacing.md)
-                LoginSecondaryButton(strings("login.continueWithPassword"), icon: usePasswordIcon,
+                LoginSecondaryButton(strings(.login.continueWithPassword), icon: usePasswordIcon,
                                      isLoading: isLoading && pending == .password, isEnabled: !isLoading) {
                     pending = .password
                     onUsePassword()
@@ -87,18 +87,18 @@ struct LoginCodeDeliveryScreen: View {
 
             Spacer()
         }
-        .announcing(errorMessage)
+        .announcing(strings(errorMessage))
         .embeddedScreenChrome(theme: theme, scrolls: true)
     }
 }
 
 extension CodeDelivery {
     /// The choice's name on its button.
-    var choiceTitle: String {
+    var choiceTitle: Auth0Text {
         switch self {
-        case .email: return Auth0Strings.current("login.codeDelivery.email")
-        case .text: return Auth0Strings.current("login.codeDelivery.text")
-        case .voice: return Auth0Strings.current("login.codeDelivery.voice")
+        case .email: return .login.codeDelivery.email
+        case .text: return .login.codeDelivery.text
+        case .voice: return .login.codeDelivery.voice
         }
     }
 }

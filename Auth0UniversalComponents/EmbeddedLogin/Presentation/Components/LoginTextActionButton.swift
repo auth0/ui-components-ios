@@ -5,9 +5,9 @@ import SwiftUI
 /// pair. It sends a request, so while `isLoading` a gray spinner takes the place of the title and the button keeps its
 /// size.
 struct LoginTextActionButton: View {
-    let title: String
+    let title: Auth0Text
     /// What VoiceOver adds after the title. `nil` adds nothing.
-    let hint: String?
+    let hint: Auth0Text?
     let isLoading: Bool
     let isEnabled: Bool
     let action: () -> Void
@@ -15,10 +15,11 @@ struct LoginTextActionButton: View {
     @Environment(\.auth0Theme) private var theme
     @Environment(\.auth0Strings) private var strings
 
-    init(_ title: String, hint: String? = nil, isLoading: Bool = false, isEnabled: Bool = true,
+    init(_ title: any Auth0TextConvertible, hint: (any Auth0TextConvertible)? = nil, isLoading: Bool = false,
+         isEnabled: Bool = true,
          action: @escaping () -> Void) {
-        self.title = title
-        self.hint = hint
+        self.title = title.auth0Text
+        self.hint = hint?.auth0Text
         self.isLoading = isLoading
         self.isEnabled = isEnabled
         self.action = action
@@ -28,7 +29,7 @@ struct LoginTextActionButton: View {
         Button {
             if !isLoading { action() }
         } label: {
-            Text(title)
+            Text(strings(title))
                 .auth0TextStyle(theme.typography.label)
                 .foregroundStyle(theme.colors.foreground.linkPrimary)
                 .multilineTextAlignment(.center)
@@ -44,9 +45,9 @@ struct LoginTextActionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(isLoading ? strings("common.loading") : "")
-        .accessibilityHint(hint ?? "")
+        .accessibilityLabel(strings(title))
+        .accessibilityValue(isLoading ? strings(.common.loading) : "")
+        .accessibilityHint(strings(hint) ?? "")
         // The busy button isn't disabled (its action ignores taps while loading), so its spinner isn't dimmed.
         .disabled(!isEnabled && !isLoading)
         .opacity(isEnabled || isLoading ? 1 : 0.5)

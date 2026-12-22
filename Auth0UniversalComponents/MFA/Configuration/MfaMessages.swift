@@ -1,50 +1,20 @@
 import Foundation
 
-/// POC (option C): a word that is either the app's own text or the key of a catalog entry that is looked up when the
-/// word is read, so a language change after the messages were made still reaches it.
-enum MfaWord: Sendable {
-    case literal(String)
-    case key(String)
-
-    /// The text now.
-    var text: String {
-        switch self {
-        case let .literal(text): return text
-        case let .key(key): return Auth0Strings.current(key)
-        }
-    }
-}
-
 /// A title with a line of explanation.
 public struct MfaHeaderMessage: Sendable {
-    private var titleWord: MfaWord
-    private var descriptionWord: MfaWord
-
     /// The first line of text.
-    public var title: String {
-        get { titleWord.text }
-        set { titleWord = .literal(newValue) }
-    }
+    public var title: Auth0Text
     /// The explanation under the title.
-    public var description: String {
-        get { descriptionWord.text }
-        set { descriptionWord = .literal(newValue) }
-    }
+    public var description: Auth0Text
 
     /// Creates a title with an explanation.
     ///
     /// - Parameters:
     ///   - title: The first line of text.
     ///   - description: The explanation under the title.
-    public init(title: String, description: String) {
-        titleWord = .literal(title)
-        descriptionWord = .literal(description)
-    }
-
-    /// The SDK's own words, looked up when they are read.
-    init(titleKey: String, descriptionKey: String) {
-        titleWord = .key(titleKey)
-        descriptionWord = .key(descriptionKey)
+    public init(title: Auth0Text, description: Auth0Text) {
+        self.title = title
+        self.description = description
     }
 }
 
@@ -83,7 +53,7 @@ public struct MfaMessages: Sendable {
     /// Creates the default words.
     public init() {}
 
-    /// Resolved when asked for, so a language change since the last flow is picked up.
+    /// The SDK's words. They are looked up when a screen draws, so they follow the language in use.
     public static var `default`: MfaMessages { MfaMessages() }
 
     /// A copy with `edit` applied.
@@ -114,17 +84,15 @@ extension MfaMessages {
             public init() {}
 
             /// Round one.
-            public var challenge = MfaHeaderMessage(
-                titleKey: "mfa.authenticatorList.headers.challenge.title",
-                descriptionKey: "mfa.authenticatorList.headers.challenge.description")
+            public var challenge = MfaHeaderMessage(title: .mfa.authenticatorList.headers.challenge.title,
+                description: .mfa.authenticatorList.headers.challenge.description)
             /// When the user is setting up a factor, as at the end of sign-up.
-            public var enroll = MfaHeaderMessage(
-                titleKey: "mfa.authenticatorList.headers.enroll.title",
-                descriptionKey: "mfa.authenticatorList.headers.enroll.description")
+            public var enroll = MfaHeaderMessage(title: .mfa.authenticatorList.headers.enroll.title,
+                description: .mfa.authenticatorList.headers.enroll.description)
             /// After a successful factor, when the policy asks for another.
             public var challengeAdditional = MfaHeaderMessage(
-                titleKey: "mfa.authenticatorList.headers.challengeAdditional.title",
-                descriptionKey: "mfa.authenticatorList.headers.challengeAdditional.description")
+                title: .mfa.authenticatorList.headers.challengeAdditional.title,
+                description: .mfa.authenticatorList.headers.challengeAdditional.description)
         }
 
         /// The factor list's headings.
@@ -138,7 +106,7 @@ extension MfaMessages {
     /// The loading step has no screen of its own to brand; this is what VoiceOver reads.
     public struct Loading: Sendable {
         /// What VoiceOver reads while the flow is loading.
-        @Auth0Word("mfa.loading.accessibilityLabel") public var accessibilityLabel: String
+        public var accessibilityLabel: Auth0Text = .mfa.loading.accessibilityLabel
 
         /// Creates the default words.
         public init() {}
@@ -150,46 +118,37 @@ extension MfaMessages {
         public init() {}
 
         /// The user cancelled. No screen shows this; it is here so you can word your own.
-        public var cancelled = MfaHeaderMessage(
-            titleKey: "mfa.errors.cancelled.title",
-            descriptionKey: "mfa.errors.cancelled.description")
+        public var cancelled = MfaHeaderMessage(title: .mfa.errors.cancelled.title,
+            description: .mfa.errors.cancelled.description)
         /// The request expired before it was answered.
-        public var tokenExpired = MfaHeaderMessage(
-            titleKey: "mfa.errors.tokenExpired.title",
-            descriptionKey: "mfa.errors.tokenExpired.description")
+        public var tokenExpired = MfaHeaderMessage(title: .mfa.errors.tokenExpired.title,
+            description: .mfa.errors.tokenExpired.description)
         /// The sign-in session ended or was already used.
-        public var tokenInvalid = MfaHeaderMessage(
-            titleKey: "mfa.errors.tokenInvalid.title",
-            descriptionKey: "mfa.errors.tokenInvalid.description")
+        public var tokenInvalid = MfaHeaderMessage(title: .mfa.errors.tokenInvalid.title,
+            description: .mfa.errors.tokenInvalid.description)
         /// The user denied the request on their device.
-        public var rejected = MfaHeaderMessage(
-            titleKey: "mfa.errors.rejected.title",
-            descriptionKey: "mfa.errors.rejected.description")
+        public var rejected = MfaHeaderMessage(title: .mfa.errors.rejected.title,
+            description: .mfa.errors.rejected.description)
         /// The server stopped the flow after too many wrong attempts.
-        public var tooManyAttempts = MfaHeaderMessage(
-            titleKey: "mfa.errors.tooManyAttempts.title",
-            descriptionKey: "mfa.errors.tooManyAttempts.description")
+        public var tooManyAttempts = MfaHeaderMessage(title: .mfa.errors.tooManyAttempts.title,
+            description: .mfa.errors.tooManyAttempts.description)
         /// None of the user's factors can be used here. The MFA screens don't show this: Embedded Login shows its own
         /// "not available" screen, or the app routes the user from `onMfaError`. It is here so you can word your own.
-        public var noEligibleFactors = MfaHeaderMessage(
-            titleKey: "mfa.errors.noEligibleFactors.title",
-            descriptionKey: "mfa.errors.noEligibleFactors.description")
+        public var noEligibleFactors = MfaHeaderMessage(title: .mfa.errors.noEligibleFactors.title,
+            description: .mfa.errors.noEligibleFactors.description)
         /// The request never reached the server.
-        public var network = MfaHeaderMessage(
-            titleKey: "mfa.errors.network.title",
-            descriptionKey: "mfa.errors.network.description")
+        public var network = MfaHeaderMessage(title: .mfa.errors.network.title,
+            description: .mfa.errors.network.description)
         /// The user was verified, but the sign-in could not be saved on this device.
-        public var credentialsNotSaved = MfaHeaderMessage(
-            titleKey: "mfa.errors.credentialsNotSaved.title",
-            descriptionKey: "mfa.errors.credentialsNotSaved.description")
+        public var credentialsNotSaved = MfaHeaderMessage(title: .mfa.errors.credentialsNotSaved.title,
+            description: .mfa.errors.credentialsNotSaved.description)
         /// Anything else. A message the error carries is shown in place of the description.
-        public var unexpected = MfaHeaderMessage(
-            titleKey: "mfa.errors.unexpected.title",
-            descriptionKey: "mfa.errors.unexpected.description")
+        public var unexpected = MfaHeaderMessage(title: .mfa.errors.unexpected.title,
+            description: .mfa.errors.unexpected.description)
         /// The error screen's exit in Embedded Login.
-        @Auth0Word("mfa.errors.startOver") public var startOver: String
+        public var startOver: Auth0Text = .mfa.errors.startOver
         /// The error screen's exit in a step-up sheet.
-        @Auth0Word("mfa.errors.close") public var close: String
+        public var close: Auth0Text = .mfa.errors.close
 
         /// The copy for `error`. An `unexpected` error that carries its own message shows that instead.
         func message(for error: MfaError) -> MfaHeaderMessage {

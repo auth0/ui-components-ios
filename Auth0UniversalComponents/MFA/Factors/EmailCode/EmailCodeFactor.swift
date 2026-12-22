@@ -22,7 +22,7 @@ struct EmailCodeFactor: MfaFactor {
     func row(for offer: MfaFactorOffer, messages: MfaMessages) -> MfaFactorRowContent {
         let copy = messages.emailCodeChallenge.row
         // The masked address leads; the kind of factor sits under it.
-        return MfaFactorRowContent(title: offer.label ?? copy.title,
+        return MfaFactorRowContent(title: offer.label.map { Auth0Text($0) } ?? copy.title,
                                    subtitle: offer.label == nil ? copy.description : copy.title, icon: "email")
     }
 

@@ -12,10 +12,10 @@ public struct LoginAdditionalStepUnavailableScreen: View {
 
     public var body: some View {
         StatusLayout(
-            title: strings("login.unavailable.title"),
-            message: strings("login.unavailable.message")
+            title: strings(.login.unavailable.title),
+            message: strings(.login.unavailable.message)
         ) {
-            LoginPrimaryButton(strings("login.unavailable.signInAgain"), action: onSignInAgain)
+            LoginPrimaryButton(strings(.login.unavailable.signInAgain), action: onSignInAgain)
         }
     }
 }

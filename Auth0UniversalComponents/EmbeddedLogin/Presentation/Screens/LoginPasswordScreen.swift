@@ -6,18 +6,18 @@ import SwiftUI
 /// progress, and the screen keeps its shape while the request is on its way. The content scrolls when the keyboard
 /// leaves too little room.
 struct LoginPasswordScreen: View {
-    let title: String
+    let title: Auth0Text
     let username: String
     /// The label over the row, the one the field had on the screen before: "Email", "Phone number" or "Username".
-    let identifierLabel: String
+    let identifierLabel: Auth0Text
     let isLoading: Bool
     /// The server's rejection (e.g. a wrong password). Hidden once the user types again.
-    let errorMessage: String?
+    let errorMessage: Auth0Text?
     let onContinue: (String) -> Void
     let onEdit: (() -> Void)?
     /// `nil` hides the way to a code.
     let onSendCode: (() -> Void)?
-    let sendCodeTitle: String
+    let sendCodeTitle: Auth0Text
     let sendCodeIcon: Image?
     /// When another code may be asked for; the code button counts down until then.
     let sendCodeAvailableAt: Date?
@@ -30,33 +30,33 @@ struct LoginPasswordScreen: View {
     @State private var isSendingCode = false
     @FocusState private var isFocused: Bool
 
-    init(title: String = Auth0Strings.current("login.password.title"),
+    init(title: any Auth0TextConvertible = Auth0Text.login.password.title,
          username: String,
-         identifierLabel: String = Auth0Strings.current("login.field.username"),
+         identifierLabel: any Auth0TextConvertible = Auth0Text.login.field.username,
          isLoading: Bool = false,
-         errorMessage: String? = nil,
+         errorMessage: (any Auth0TextConvertible)? = nil,
          onContinue: @escaping (String) -> Void,
          onEdit: (() -> Void)? = nil,
          onSendCode: (() -> Void)? = nil,
-         sendCodeTitle: String = Auth0Strings.current("login.sendCode.username"),
+         sendCodeTitle: any Auth0TextConvertible = Auth0Text.login.sendCode.username,
          sendCodeIcon: Image? = nil,
          sendCodeAvailableAt: Date? = nil) {
-        self.title = title
+        self.title = title.auth0Text
         self.username = username
-        self.identifierLabel = identifierLabel
+        self.identifierLabel = identifierLabel.auth0Text
         self.isLoading = isLoading
-        self.errorMessage = errorMessage
+        self.errorMessage = errorMessage?.auth0Text
         self.onContinue = onContinue
         self.onEdit = onEdit
         self.onSendCode = onSendCode
-        self.sendCodeTitle = sendCodeTitle
+        self.sendCodeTitle = sendCodeTitle.auth0Text
         self.sendCodeIcon = sendCodeIcon
         self.sendCodeAvailableAt = sendCodeAvailableAt
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LoginScreenHeader(title: title)
+            LoginScreenHeader(title: strings(title))
             LoginIdentifierRow(label: identifierLabel, value: username, isEditEnabled: !isLoading, onEdit: onEdit)
                 .padding(.bottom, theme.spacing.lg)
             LoginPasswordField(password: $password, error: errors.shown(server: errorMessage), isEnabled: !isLoading,
@@ -67,7 +67,8 @@ struct LoginPasswordScreen: View {
                     .padding(.top, theme.spacing.md)
                 LoginMethodDivider()
                     .padding(.vertical, theme.spacing.md)
-                LoginCodeAlternativeButton(title: sendCodeTitle, icon: sendCodeIcon, availableAt: sendCodeAvailableAt,
+                LoginCodeAlternativeButton(title: strings(sendCodeTitle), icon: sendCodeIcon,
+                                           availableAt: sendCodeAvailableAt,
                                            isLoading: isLoading && isSendingCode, isEnabled: !isLoading) {
                     isSendingCode = true
                     onSendCode()
@@ -92,7 +93,7 @@ struct LoginPasswordScreen: View {
     }
 
     private var continueButton: some View {
-        LoginPrimaryButton(strings("common.continue"), isLoading: isLoading && !isSendingCode,
+        LoginPrimaryButton(strings(.common.continue), isLoading: isLoading && !isSendingCode,
                            isEnabled: !password.isEmpty && !isLoading, action: submit)
     }
 

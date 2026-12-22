@@ -97,49 +97,62 @@ enum AuthFailure: Error, Equatable {
     var needsNewCode: Bool { self == .codeExpired || self == .codeNoLongerValid }
 
     /// The words depend on where the code went, or what was typed.
-    func message(for channel: LoginChannel) -> String {
+    func message(for channel: LoginChannel) -> Auth0Text {
         switch self {
         case .tooManyAttempts:
-            return Auth0Strings.current("login.error.tooManyAttempts")
+            return .login.error.tooManyAttempts
         case .codeExpired:
-            return Auth0Strings.current("login.error.codeExpired")
+            return .login.error.codeExpired
         case .codeNoLongerValid:
-            return Auth0Strings.current("login.error.codeNoLongerValid")
+            return .login.error.codeNoLongerValid
         case .passwordNotAvailable:
-            return Auth0Strings.current("login.error.passwordNotAvailable")
+            return .login.error.passwordNotAvailable
         case .invalidPassword:
-            switch channel {
-            case .email: return Auth0Strings.current("login.error.invalidPassword.email")
-            case .phone: return Auth0Strings.current("login.error.invalidPassword.phone")
-            case .password: return Auth0Strings.current("login.error.invalidPassword.username")
-            }
+            return Self.invalidPassword(for: channel)
         case .invalidCode:
-            // A username has no code to check.
-            switch channel {
-            case .password: return Auth0Strings.current("login.error.somethingWentWrong")
-            case .email: return Auth0Strings.current("login.error.invalidCode.email")
-            case .phone: return Auth0Strings.current("login.error.invalidCode.phone")
-            }
+            return Self.invalidCode(for: channel)
         case .passkeyFailed:
-            return Auth0Strings.current("login.error.passkeyFailed")
+            return .login.error.passkeyFailed
         case .passkeyUnavailable:
-            return Auth0Strings.current("login.error.passkeyUnavailable")
+            return .login.error.passkeyUnavailable
         case .passkeyConnectionLost:
-            return Auth0Strings.current("login.error.connectionLost")
+            return .login.error.connectionLost
         case .codeNotSent:
-            switch channel {
-            case .password: return Auth0Strings.current("login.error.somethingWentWrong")
-            case .email: return Auth0Strings.current("login.error.codeNotSent.email")
-            case .phone: return Auth0Strings.current("login.error.codeNotSent.phone")
-            }
+            return Self.codeNotSent(for: channel)
         }
     }
 
+    // One whole sentence per channel, so each language words it its own way.
+
+    private static func invalidPassword(for channel: LoginChannel) -> Auth0Text {
+        switch channel {
+        case .email: return .login.error.invalidPassword.email
+        case .phone: return .login.error.invalidPassword.phone
+        case .password: return .login.error.invalidPassword.username
+        }
+    }
+
+    /// A username has no code to check.
+    private static func invalidCode(for channel: LoginChannel) -> Auth0Text {
+        switch channel {
+        case .password: return .login.error.somethingWentWrong
+        case .email: return .login.error.invalidCode.email
+        case .phone: return .login.error.invalidCode.phone
+        }
+    }
+
+    private static func codeNotSent(for channel: LoginChannel) -> Auth0Text {
+        switch channel {
+        case .password: return .login.error.somethingWentWrong
+        case .email: return .login.error.codeNotSent.email
+        case .phone: return .login.error.codeNotSent.phone
+        }
+    }
 }
 
 /// Sign-in succeeded but the app couldn't take the credentials (its handler threw).
-struct CredentialsNotSavedError: LocalizedError, Equatable {
-    var errorDescription: String? { Auth0Strings.current("login.error.credentialsNotSaved") }
+struct CredentialsNotSavedError: Auth0TextError, Equatable {
+    var text: Auth0Text? { .login.error.credentialsNotSaved }
 }
 
 /// Main-actor isolated: implementations keep per-flow loop state.

@@ -3,7 +3,7 @@ import SwiftUI
 /// Who is signing in, shaped like the field it was typed in but read-only: the email, number or username from the
 /// screen before, under the label that field had, with "Edit" at the end to go back and change it.
 struct LoginIdentifierRow: View {
-    let label: String
+    let label: Auth0Text
     let value: String
     let isEditEnabled: Bool
     /// `nil` hides Edit.
@@ -22,7 +22,7 @@ struct LoginIdentifierRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } trailing: {
                 if let onEdit {
-                    Button(strings("common.edit"), action: onEdit)
+                    Button(strings(.common.edit), action: onEdit)
                         .buttonStyle(.plain)
                         .auth0TextStyle(theme.typography.title)
                         .foregroundStyle(theme.colors.text.bold)
@@ -30,7 +30,7 @@ struct LoginIdentifierRow: View {
                         .contentShape(Rectangle())
                         .disabled(!isEditEnabled)
                         .opacity(isEditEnabled ? 1 : 0.4)
-                        .accessibilityLabel(strings("login.a11y.editField", label.lowercased()))
+                        .accessibilityLabel(strings(.login.a11y.editField(label)))
                 }
             }
         }

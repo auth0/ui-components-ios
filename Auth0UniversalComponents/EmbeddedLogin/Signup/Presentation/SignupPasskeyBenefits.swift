@@ -4,36 +4,34 @@ import SwiftUI
 struct SignupPasskeyBenefit: Identifiable, Equatable {
     /// The icon's name in the SDK's media assets; drawn in the text colour.
     let iconAssetName: String
-    let title: String
-    let detail: String
+    let title: Auth0Text
+    let detail: Auth0Text
 
-    var id: String { title }
+    var id: String { iconAssetName }
 
     /// How this device confirms it's the user, in the words of its platform.
-    static var deviceUnlock: String {
+    static var deviceUnlock: Auth0Text {
         #if os(visionOS)
-        return Auth0Strings.current("signup.passkey.deviceUnlock.vision")
+        return .signup.passkey.deviceUnlock.vision
         #elseif os(macOS)
-        return Auth0Strings.current("signup.passkey.deviceUnlock.mac")
+        return .signup.passkey.deviceUnlock.mac
         #else
-        return Auth0Strings.current("signup.passkey.deviceUnlock.other")
+        return .signup.passkey.deviceUnlock.other
         #endif
     }
 
     /// The design's three, adapted from Universal Login's "Passkey Creation".
-    /// Read when the screen is built, in the language in use then.
     static var standard: [SignupPasskeyBenefit] {
         [
             SignupPasskeyBenefit(iconAssetName: "ic_passkey_fingerprint",
-                                 title: Auth0Strings.current("signup.passkey.benefit.noPassword.title"),
-                                 detail: Auth0Strings.current("signup.passkey.benefit.noPassword.detail",
-                                                              deviceUnlock)),
+                                 title: .signup.passkey.benefit.noPassword.title,
+                                 detail: .signup.passkey.benefit.noPassword.detail(deviceUnlock)),
             SignupPasskeyBenefit(iconAssetName: "ic_passkey_devices",
-                                 title: Auth0Strings.current("signup.passkey.benefit.devices.title"),
-                                 detail: Auth0Strings.current("signup.passkey.benefit.devices.detail")),
+                                 title: .signup.passkey.benefit.devices.title,
+                                 detail: .signup.passkey.benefit.devices.detail),
             SignupPasskeyBenefit(iconAssetName: "ic_passkey_shield",
-                                 title: Auth0Strings.current("signup.passkey.benefit.phishing.title"),
-                                 detail: Auth0Strings.current("signup.passkey.benefit.phishing.detail"))
+                                 title: .signup.passkey.benefit.phishing.title,
+                                 detail: .signup.passkey.benefit.phishing.detail)
         ]
     }
 }
@@ -43,6 +41,7 @@ struct SignupPasskeyBenefits: View {
     let benefits: [SignupPasskeyBenefit]
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.md) {
@@ -57,10 +56,10 @@ struct SignupPasskeyBenefits: View {
                         .foregroundStyle(theme.colors.text.bold)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: theme.spacing.xxs) {
-                        Text(benefit.title)
+                        Text(strings(benefit.title))
                             .auth0TextStyle(theme.typography.label)
                             .foregroundStyle(theme.colors.text.bold)
-                        Text(benefit.detail)
+                        Text(strings(benefit.detail))
                             .auth0TextStyle(theme.typography.bodySmall)
                             .foregroundStyle(theme.colors.text.regular)
                     }

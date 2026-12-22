@@ -20,22 +20,23 @@ import SwiftUI
 public struct Auth0ToastView: View {
 
     @Environment(\.auth0Theme) private var theme
+    @Environment(\.auth0Strings) private var strings
     /// 1 at the default text size, and more as the user's text grows, so the icon keeps up with the words.
     @ScaledMetric(relativeTo: .callout) private var iconScale: CGFloat = 1
 
-    private let message: String
+    private let message: Auth0Text
     private let style: Auth0ToastStyle
 
     /// - Parameters:
     ///   - message: Sentence case, no full stop: the object and the result ("Phone number verified").
     ///   - style: How it looks. The default is the design's success toast.
-    public init(_ message: String, style: Auth0ToastStyle = .success) {
-        self.message = message
+    public init(_ message: any Auth0TextConvertible, style: Auth0ToastStyle = .success) {
+        self.message = message.auth0Text
         self.style = style
     }
 
     /// The success toast with another icon, or with none (`nil`).
-    public init(_ message: String, icon: Image?) {
+    public init(_ message: any Auth0TextConvertible, icon: Image?) {
         var style = Auth0ToastStyle.success
         style.icon = icon
         self.init(message, style: style)
@@ -49,7 +50,7 @@ public struct Auth0ToastView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(message)
+        .accessibilityLabel(strings(message))
     }
 
     /// The design's toast: full width up to a limit, at least 56 pt high, with a shadow.
@@ -91,7 +92,7 @@ public struct Auth0ToastView: View {
     }
 
     private var words: some View {
-        Text(message)
+        Text(strings(message))
             .auth0TextStyle(style.layout.typography(theme))
             .foregroundStyle(style.foreground(theme))
             .lineLimit(ToastBehavior.maxLines)
@@ -104,7 +105,7 @@ public struct Auth0ToastView: View {
     /// The same message cut to one line, unseen, to tell whether the real one needs a second. It is the message
     /// itself, so the answer holds for any script, emoji or line spacing.
     private var oneLineCopy: some View {
-        Text(message)
+        Text(strings(message))
             .auth0TextStyle(style.layout.typography(theme))
             .lineLimit(1)
             .hidden()

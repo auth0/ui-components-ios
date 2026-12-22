@@ -3,36 +3,32 @@ import Foundation
 /// The phone code factor's copy, for texted and spoken codes. Reach it through `MfaMessages.phoneCodeChallenge`.
 /// What depends on how the code was sent lives under ``text`` and ``voice``; the rest is shared.
 ///
-/// The words are looked up when they are read, in the language in use then (see `Auth0Strings`).
+/// The SDK's own words are looked up when a screen draws, in the language in use then (see `Auth0Strings`).
 public struct PhoneCodeChallengeMessages: MfaFactorMessages {
     /// The words that depend on how the code was sent.
     public struct Delivery: Sendable {
         /// How the factor looks in the factor list.
         public var row: MfaHeaderMessage
         /// The line under the title. The closure receives the phone number as the server masked it.
-        public var description: @Sendable (_ number: String) -> String
-        private var descriptionUnnamedWord: MfaWord
+        public var description: @Sendable (_ number: String) -> Auth0Text
         /// The line under the title when the server sent no number, so there is nothing to put in ``description``.
-        public var descriptionUnnamed: String {
-            get { descriptionUnnamedWord.text }
-            set { descriptionUnnamedWord = .literal(newValue) }
-        }
+        public var descriptionUnnamed: Auth0Text
 
-        init(row: MfaHeaderMessage, description: @escaping @Sendable (_ number: String) -> String,
-             descriptionUnnamedKey: String) {
+        init(row: MfaHeaderMessage, description: @escaping @Sendable (_ number: String) -> Auth0Text,
+             descriptionUnnamed: Auth0Text) {
             self.row = row
             self.description = description
-            descriptionUnnamedWord = .key(descriptionUnnamedKey)
+            self.descriptionUnnamed = descriptionUnnamed
         }
     }
 
     /// The resend button's words.
     public struct Resend: Sendable {
         /// The button's title when it can be used.
-        @Auth0Word("mfa.phoneCodeChallenge.resend.button") public var button: String
+        public var button: Auth0Text = .mfa.phoneCodeChallenge.resend.button
         /// The button's title while it is counting down. The closure receives the seconds left.
-        public var cooldown: @Sendable (_ seconds: Int) -> String = { seconds in
-            Auth0Strings.current("mfa.phoneCodeChallenge.resend.cooldown", seconds)
+        public var cooldown: @Sendable (_ seconds: Int) -> Auth0Text = { seconds in
+            Auth0Text.mfa.phoneCodeChallenge.resend.cooldown(seconds)
         }
 
         /// Creates the default words.
@@ -41,46 +37,46 @@ public struct PhoneCodeChallengeMessages: MfaFactorMessages {
 
     /// A code sent by text message.
     public var text = Delivery(
-        row: MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.sms.title",
-                              descriptionKey: "mfa.authenticatorList.factors.sms.description"),
+        row: MfaHeaderMessage(title: .mfa.authenticatorList.factors.sms.title,
+            description: .mfa.authenticatorList.factors.sms.description),
         description: { number in
             // The end of the number, not all of it: a server that hides every digit leaves nothing to name.
             guard let ending = PhoneNumberEnding.digits(of: number) else {
-                return Auth0Strings.current("mfa.phoneCodeChallenge.text.descriptionUnnamed")
+                return Auth0Text.mfa.phoneCodeChallenge.text.descriptionUnnamed
             }
-            return Auth0Strings.current("mfa.phoneCodeChallenge.text.description", ending)
+            return Auth0Text.mfa.phoneCodeChallenge.text.description(ending)
         },
-        descriptionUnnamedKey: "mfa.phoneCodeChallenge.text.descriptionUnnamed")
+        descriptionUnnamed: .mfa.phoneCodeChallenge.text.descriptionUnnamed)
     /// A code read out in a phone call.
     public var voice = Delivery(
-        row: MfaHeaderMessage(titleKey: "mfa.authenticatorList.factors.voice.title",
-                              descriptionKey: "mfa.authenticatorList.factors.voice.description"),
+        row: MfaHeaderMessage(title: .mfa.authenticatorList.factors.voice.title,
+            description: .mfa.authenticatorList.factors.voice.description),
         description: { number in
             guard let ending = PhoneNumberEnding.digits(of: number) else {
-                return Auth0Strings.current("mfa.phoneCodeChallenge.voice.descriptionUnnamed")
+                return Auth0Text.mfa.phoneCodeChallenge.voice.descriptionUnnamed
             }
-            return Auth0Strings.current("mfa.phoneCodeChallenge.voice.description", ending)
+            return Auth0Text.mfa.phoneCodeChallenge.voice.description(ending)
         },
-        descriptionUnnamedKey: "mfa.phoneCodeChallenge.voice.descriptionUnnamed")
+        descriptionUnnamed: .mfa.phoneCodeChallenge.voice.descriptionUnnamed)
     /// The first line of text.
-    @Auth0Word("mfa.phoneCodeChallenge.title") public var title: String
+    public var title: Auth0Text = .mfa.phoneCodeChallenge.title
     /// The label above the code boxes.
-    @Auth0Word("mfa.phoneCodeChallenge.fieldLabel") public var fieldLabel: String
+    public var fieldLabel: Auth0Text = .mfa.phoneCodeChallenge.fieldLabel
     /// The button that checks the code.
-    @Auth0Word("mfa.phoneCodeChallenge.verify") public var verify: String
+    public var verify: Auth0Text = .mfa.phoneCodeChallenge.verify
     /// Under the boxes when the code was wrong.
-    @Auth0Word("mfa.phoneCodeChallenge.invalidCode") public var invalidCode: String
+    public var invalidCode: Auth0Text = .mfa.phoneCodeChallenge.invalidCode
     /// Under the boxes when the code timed out. Verify is off until a new one is sent.
-    @Auth0Word("mfa.phoneCodeChallenge.expiredCode") public var expiredCode: String
+    public var expiredCode: Auth0Text = .mfa.phoneCodeChallenge.expiredCode
     /// Under the boxes when the connection dropped while a code was being checked or a new one sent. The code on the
     /// phone still works.
-    @Auth0Word("mfa.phoneCodeChallenge.noConnection") public var noConnection: String
+    public var noConnection: Auth0Text = .mfa.phoneCodeChallenge.noConnection
     /// Under the boxes when a new code was refused because too many were asked for.
-    @Auth0Word("mfa.phoneCodeChallenge.tooManyRequests") public var tooManyRequests: String
+    public var tooManyRequests: Auth0Text = .mfa.phoneCodeChallenge.tooManyRequests
     /// The resend button's words.
     public var resend = Resend()
     /// The link that goes back to the factor list.
-    @Auth0Word("mfa.phoneCodeChallenge.verifyAnotherWay") public var verifyAnotherWay: String
+    public var verifyAnotherWay: Auth0Text = .mfa.phoneCodeChallenge.verifyAnotherWay
 
     /// Creates the default words.
     public init() {}
@@ -94,7 +90,7 @@ public struct PhoneCodeChallengeMessages: MfaFactorMessages {
     }
 
     /// The line under the title, for a number that may be missing.
-    func subtitle(number: String, delivery: PhoneCodeDelivery) -> String {
+    func subtitle(number: String, delivery: PhoneCodeDelivery) -> Auth0Text {
         let words = copy(for: delivery)
         return number.isEmpty ? words.descriptionUnnamed : words.description(number)
     }

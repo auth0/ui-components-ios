@@ -5,7 +5,7 @@ struct LoginPasskeyOption: Equatable {
     /// The sheet is up, or the passkey is being checked: the button spins, and the rest of the screen waits.
     var isLoading = false
     /// Why the last try didn't sign the user in. The screen shows it at the end of the buttons under "OR".
-    var errorMessage: String?
+    var errorMessage: Auth0Text?
 }
 
 /// "Continue with Passkey". One tap shows the system passkey sheet. Its error is the screen's to place.
@@ -14,7 +14,7 @@ struct LoginPasskeyButton: View {
     let isEnabled: Bool
     let action: () -> Void
 
-    static var title: String { Auth0Strings.current("login.passkey.continue") }
+    static var title: Auth0Text { .login.passkey.continue }
 
     /// The design's passkey symbol (`ic_passkey`), in the button's text colour. Also before "Create a passkey".
     static var icon: Image {

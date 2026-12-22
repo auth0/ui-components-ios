@@ -101,10 +101,9 @@ struct EmbeddedMfaErrorsTests {
         ("no_eligible_factors", .noEligibleFactors),
         ("too_many_wrong_otp_attempts", .tooManyAttempts),
         // The server closes the session: no screen can stay up and try again.
-        ("too_many_resend_attempts", .unexpected("Too many attempts. Please try again later.")),
+        ("too_many_resend_attempts", .unexpected(.login.error.tooManyAttempts)),
         ("too_many_authenticators",
-         .unexpected("You've reached the limit of verification methods for this account. "
-                     + "Please sign in with one you already have."))
+         .unexpected(.login.error.tooManyAuthenticators))
     ])
     func terminalReasons_mapToTheirError(description: String, expected: MfaError) {
         let error = EmbeddedAuthFixtures.terminal("access_denied", description: description)
@@ -121,7 +120,7 @@ struct EmbeddedMfaErrorsTests {
 
     @Test func anIPBlock_carriesItsOwnWording() {
         let error = EmbeddedAuthFixtures.terminal("too_many_requests", description: "ip_blocked", statusCode: 429)
-        #expect(EmbeddedMfaErrors.map(error) == .unexpected("Sign-in is temporarily blocked. Please try again later."))
+        #expect(EmbeddedMfaErrors.map(error) == .unexpected(.login.error.ipBlocked))
     }
 
     @Test func anActionsRefusal_carriesItsOwnWords_whenItHasThem() {

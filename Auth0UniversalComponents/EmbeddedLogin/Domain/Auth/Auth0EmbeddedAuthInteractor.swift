@@ -6,14 +6,14 @@ import Foundation
 // `AdditionalStepContext` and goes no further. Intermediate steps return `insufficient_authorization` with the
 // `nextActions` to take.
 
-enum Auth0EmbeddedAuthError: LocalizedError {
+enum Auth0EmbeddedAuthError: Auth0TextError {
     case discoveryConnectionMissing
     /// `message` is `nil` when the SDK error carries no user-facing text.
-    case requestFailed(message: String?)
+    case requestFailed(message: Auth0Text?)
 
-    var errorDescription: String? {
+    var text: Auth0Text? {
         switch self {
-        case .discoveryConnectionMissing: return Auth0Strings.current("login.error.noConnection")
+        case .discoveryConnectionMissing: return .login.error.noConnection
         case let .requestFailed(message): return message
         }
     }

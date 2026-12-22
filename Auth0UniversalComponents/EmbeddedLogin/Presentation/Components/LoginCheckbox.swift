@@ -3,14 +3,16 @@ import SwiftUI
 /// A box and its label, which toggle together: tapping either flips `isOn`. Holds no rules: the host decides what
 /// ticking it unlocks.
 struct LoginCheckbox: View {
-    let title: String
+    let title: Auth0Text
     @Binding var isOn: Bool
 
     @Environment(\.auth0Theme) private var theme
+
+    @Environment(\.auth0Strings) private var strings
     private var border = SheetFieldBorderStyle()
 
-    init(title: String, isOn: Binding<Bool>) {
-        self.title = title
+    init(title: any Auth0TextConvertible, isOn: Binding<Bool>) {
+        self.title = title.auth0Text
         self._isOn = isOn
     }
 
@@ -18,7 +20,7 @@ struct LoginCheckbox: View {
         Button { isOn.toggle() } label: {
             HStack(spacing: theme.spacing.sm) {
                 box
-                Text(title)
+                Text(strings(title))
                     .auth0TextStyle(theme.typography.body)
                     .foregroundStyle(theme.colors.text.bold)
                     .multilineTextAlignment(.leading)

@@ -16,14 +16,12 @@ struct MfaRecoveryCodeSetupSheet: View {
     private var copy: RecoveryCodeChallengeMessages { messages.recoveryCodeChallenge }
 
     var body: some View {
-        // `messages` looks its words up as they are shown; reading the language re-draws them when it changes.
-        let _ = strings
-        Auth0BottomSheet(title: Text(copy.saveTitle), subtitle: Text(copy.saveDescription), content: {
+        Auth0BottomSheet(title: Text(strings(copy.saveTitle)), subtitle: Text(strings(copy.saveDescription)), content: {
             VStack(alignment: .leading, spacing: 0) {
                 if let newCode = model.newCode {
-                    MfaCopyField(label: copy.fieldLabel, value: newCode, copiedTitle: copy.copied,
-                                 copyLabel: copy.copyCode)
-                    Text(copy.saveHelper)
+                    MfaCopyField(label: strings(copy.fieldLabel), value: newCode, copiedTitle: strings(copy.copied),
+                                 copyLabel: strings(copy.copyCode))
+                    Text(strings(copy.saveHelper))
                         .auth0TextStyle(theme.typography.bodySmall)
                         .foregroundStyle(theme.colors.text.regular)
                         .padding(.top, theme.spacing.sm)

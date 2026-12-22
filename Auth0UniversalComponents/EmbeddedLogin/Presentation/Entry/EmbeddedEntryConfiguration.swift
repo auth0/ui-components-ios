@@ -51,56 +51,35 @@ public struct EmbeddedEntryLayout {
 public struct EmbeddedEntryMessages: Equatable, Sendable {
     /// The login's title when the tenant doesn't offer sign-up. `nil` keeps the way's own ("Enter your email to get
     /// started").
-    public var loginTitle: String?
-    // POC: a word the app didn't set is looked up when it is read, not when this value is made, so a language change
-    // after the app built its `EmbeddedEntryMessages` still reaches it.
-    private var loginOrSignUpTitleOverride: String?
-    private var signUpTitleOverride: String?
-    private var signUpPromptOverride: String?
-    private var signUpActionOverride: String?
-    private var logInPromptOverride: String?
-    private var logInActionOverride: String?
-
+    public var loginTitle: Auth0Text?
     /// The login's title when the tenant offers sign-up as well.
-    public var loginOrSignUpTitle: String {
-        get { loginOrSignUpTitleOverride ?? Auth0Strings.current("login.entry.loginOrSignUp.title") }
-        set { loginOrSignUpTitleOverride = newValue }
-    }
-    public var signUpTitle: String {
-        get { signUpTitleOverride ?? Auth0Strings.current("login.entry.signUp.title") }
-        set { signUpTitleOverride = newValue }
-    }
-    public var signUpPrompt: String {
-        get { signUpPromptOverride ?? Auth0Strings.current("login.entry.signUp.prompt") }
-        set { signUpPromptOverride = newValue }
-    }
-    public var signUpAction: String {
-        get { signUpActionOverride ?? Auth0Strings.current("login.entry.signUp.action") }
-        set { signUpActionOverride = newValue }
-    }
-    public var logInPrompt: String {
-        get { logInPromptOverride ?? Auth0Strings.current("login.entry.logIn.prompt") }
-        set { logInPromptOverride = newValue }
-    }
-    public var logInAction: String {
-        get { logInActionOverride ?? Auth0Strings.current("login.entry.logIn.action") }
-        set { logInActionOverride = newValue }
-    }
+    public var loginOrSignUpTitle: Auth0Text = .login.entry.loginOrSignUp.title
+    /// The sign-up's title.
+    public var signUpTitle: Auth0Text = .login.entry.signUp.title
+    /// The words before the link to sign-up ("Don't have an account?").
+    public var signUpPrompt: Auth0Text = .login.entry.signUp.prompt
+    /// The link to sign-up ("Sign up").
+    public var signUpAction: Auth0Text = .login.entry.signUp.action
+    /// The words before the link back to the login ("Already have an account?").
+    public var logInPrompt: Auth0Text = .login.entry.logIn.prompt
+    /// The link back to the login ("Log in").
+    public var logInAction: Auth0Text = .login.entry.logIn.action
 
-    public init(loginTitle: String? = nil,
-                loginOrSignUpTitle: String? = nil,
-                signUpTitle: String? = nil,
-                signUpPrompt: String? = nil,
-                signUpAction: String? = nil,
-                logInPrompt: String? = nil,
-                logInAction: String? = nil) {
-        self.loginTitle = loginTitle
-        self.loginOrSignUpTitleOverride = loginOrSignUpTitle
-        self.signUpTitleOverride = signUpTitle
-        self.signUpPromptOverride = signUpPrompt
-        self.signUpActionOverride = signUpAction
-        self.logInPromptOverride = logInPrompt
-        self.logInActionOverride = logInAction
+    /// Creates the words. One that is `nil` keeps the SDK's, in the language in use.
+    public init(loginTitle: (any Auth0TextConvertible)? = nil,
+                loginOrSignUpTitle: (any Auth0TextConvertible)? = nil,
+                signUpTitle: (any Auth0TextConvertible)? = nil,
+                signUpPrompt: (any Auth0TextConvertible)? = nil,
+                signUpAction: (any Auth0TextConvertible)? = nil,
+                logInPrompt: (any Auth0TextConvertible)? = nil,
+                logInAction: (any Auth0TextConvertible)? = nil) {
+        self.loginTitle = loginTitle?.auth0Text
+        if let loginOrSignUpTitle { self.loginOrSignUpTitle = loginOrSignUpTitle.auth0Text }
+        if let signUpTitle { self.signUpTitle = signUpTitle.auth0Text }
+        if let signUpPrompt { self.signUpPrompt = signUpPrompt.auth0Text }
+        if let signUpAction { self.signUpAction = signUpAction.auth0Text }
+        if let logInPrompt { self.logInPrompt = logInPrompt.auth0Text }
+        if let logInAction { self.logInAction = logInAction.auth0Text }
     }
 }
 

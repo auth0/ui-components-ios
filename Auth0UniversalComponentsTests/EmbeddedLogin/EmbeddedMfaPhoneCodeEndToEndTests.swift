@@ -125,7 +125,7 @@ struct EmbeddedMfaPhoneCodeEndToEndTests {
         let sut = await signIn(afterTheCode: menu([Fix.challengePhone(), Fix.challengePush]))
         guard let rows = list(sut) else { Issue.record("no list"); return }
         #expect(rows.rows.map(\.id) == ["push:0", "sms:0"])
-        #expect(rows.rows.map(\.subtitle) == ["Push notification", "Text message"])
+        #expect(rows.rows.map(\.subtitle?.english) == ["Push notification", "Text message"])
         #expect(codeCalls.isEmpty, "nothing is sent until the user picks")
 
         rows.select("sms:0")
@@ -310,8 +310,8 @@ struct EmbeddedMfaPhoneCodeEndToEndTests {
                                deliveries: [.text, .voice])
         guard let rows = list(sut) else { Issue.record("no list"); return }
         #expect(rows.rows.map(\.id) == ["sms:0", "voice:0"])
-        #expect(rows.rows.map(\.title) == ["+1******900", "+1******900"])
-        #expect(rows.rows.map(\.subtitle) == ["Text message", "Voice call"])
+        #expect(rows.rows.map(\.title.english) == ["+1******900", "+1******900"])
+        #expect(rows.rows.map(\.subtitle?.english) == ["Text message", "Voice call"])
 
         rows.select("voice:0")
         await eventually { codeModel(sut) != nil }

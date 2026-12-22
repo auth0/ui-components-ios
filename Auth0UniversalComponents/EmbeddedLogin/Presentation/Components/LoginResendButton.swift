@@ -27,7 +27,8 @@ public struct LoginResendButton: View {
         // Ticks only while there is something to count, then stops redrawing.
         TimelineView(.explicit(ResendCooldown.ticks(until: cooldown.endsAt, from: .now))) { context in
             CountdownResendButton(remaining: isAvailableNow ? 0 : cooldown.remaining(at: context.date),
-                                  isBusy: isBusy, title: title ?? CountdownResendButton.defaultTitle, look: .text) {
+                                  isBusy: isBusy, title: title.map { Auth0Text($0) } ?? Auth0Text.login.resend.button,
+                                  look: .text) {
                 onResend()
                 cooldown.restart()
             }
