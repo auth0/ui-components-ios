@@ -25,6 +25,18 @@
         }
       }
     },
+    "common.dismiss": {
+      "comment": "Name of the accessibility action (VoiceOver, Voice Control) that dismisses a toast.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
     "common.edit": {
       "comment": "Button next to what the user entered, to change it.",
       "extractionState": "manual",
@@ -229,6 +241,18 @@
         }
       }
     },
+    "login.a11y.valueWithError": {
+      "comment": "VoiceOver value of a field that shows an error. %1$@ is what the user typed, %2$@ the 'invalid, …' text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "login.a11y.verifiedField": {
       "comment": "VoiceOver label of a read-only field that was already checked. %@ is the field's label, such as \"Email\".",
       "extractionState": "manual",
@@ -393,6 +417,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue with a password"
+          }
+        }
+      }
+    },
+    "login.countryPicker.title": {
+      "comment": "Title of the list where the user picks the country of their phone number (it sets the dialling code, e.g. +44).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select country code"
           }
         }
       }
@@ -2389,6 +2425,18 @@
         }
       }
     },
+    "mfa.recoveryCodeChallenge.tryAgain": {
+      "comment": "Button on the recovery code set-up sheet that asks for the code again after the connection dropped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
     "mfa.recoveryCodeChallenge.verifyAnotherWay": {
       "comment": "Link that goes back to the list of verification methods.",
       "extractionState": "manual",
@@ -2613,6 +2661,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try again"
+          }
+        }
+      }
+    },
+    "signup.failure.accountCreatedNotSignedIn": {
+      "comment": "Error after sign-up when the account exists but the additional step ended without signing in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account was created, but sign in wasn't finished. Sign in to continue."
           }
         }
       }
