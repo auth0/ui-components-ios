@@ -56,16 +56,23 @@ struct MfaHostView: View {
 
     /// A factor that is set up on a sheet: the list stays where it is, and the factor's screen rises over it. The sheet
     /// is half the screen for the number and the code, and two thirds for the recovery code, which has more to read;
-    /// what doesn't fit scrolls inside it. Dragging it down goes back to the list, unless a request is running.
+    /// what doesn't fit scrolls inside it, unless the factor asks for a sheet that fits its content (the authenticator
+    /// app's three steps). Dragging it down goes back to the list, unless a request is running.
     @ViewBuilder
     private func sheet(for step: MfaFactorStep, over behind: AuthenticatorListModel) -> some View {
         let screens = configuration.screens
         let messages = configuration.messages
         screens.authenticatorList.view(for: behind) { MfaAuthenticatorListScreen(model: behind, messages: messages) }
             .auth0BottomSheet(isPresented: Binding(get: { true }, set: { if !$0 { step.dismiss() } }),
-                              isDismissLocked: step.isLocked, size: step.isTall ? .tall : .half) {
+                              isDismissLocked: step.isLocked, size: sheetSize(for: step)) {
                 factorScreen(for: step)
             }
+    }
+
+    /// As tall as the content when the factor asks for that (nothing scrolls), else two thirds or half the screen.
+    private func sheetSize(for step: MfaFactorStep) -> BottomSheetSize {
+        if step.isFitted { return .adaptive }
+        return step.isTall ? .tall : .half
     }
 
     /// The app's replacement if it gave one, else the factor's own standard screen. The host knows no factor.

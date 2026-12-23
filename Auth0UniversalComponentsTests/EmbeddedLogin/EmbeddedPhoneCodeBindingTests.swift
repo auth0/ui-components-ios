@@ -370,6 +370,8 @@ private final class HoldingEmbeddedAuthClient: EmbeddedAuthClient {
     func confirmRecoveryCode() async throws -> Credentials { throw Fix.noActiveSession }
     func enrollPhone(_ phone: String, deliveryMethod: PhoneDeliveryMethod) async throws { throw Fix.noActiveSession }
     func enrollRecoveryCode() async throws { throw Fix.noActiveSession }
+    func enrollTotp() async throws { throw Fix.noActiveSession }
+    func confirmTotp(_ code: String) async throws -> Credentials { throw Fix.noActiveSession }
     func signup() async throws { throw Fix.noActiveSession }
     func confirmSignup(password: String?) async throws -> Credentials { throw Fix.noActiveSession }
     func verifyPasskey(_ assertion: PasskeyAssertion) async throws -> Credentials { throw Fix.noActiveSession }

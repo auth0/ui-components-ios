@@ -124,7 +124,7 @@ struct ArchitectureTests {
 
     @Test func everyFactor_reachesTheServerOnlyThroughItsOwnTransportProtocol() throws {
         for folder in Self.factorFolders {
-            let found = try violations(in: code(in: folder), matching: #"URLSession|URLRequest|\.authorize\(|challengePush\(|verifyOob\(|challengePhone\(|challengeEmail\(|verifyOtp\(|verifyRecoveryCode\(|confirmRecoveryCode\(|enrollPhone\(|enrollRecoveryCode\("#)
+            let found = try violations(in: code(in: folder), matching: #"URLSession|URLRequest|\.authorize\(|challengePush\(|verifyOob\(|challengePhone\(|challengeEmail\(|verifyOtp\(|verifyRecoveryCode\(|confirmRecoveryCode\(|enrollPhone\(|enrollRecoveryCode\(|enrollTotp\(|confirmTotp\("#)
             #expect(found.isEmpty, "\(folder): \(found)")
         }
     }

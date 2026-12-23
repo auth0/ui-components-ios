@@ -71,6 +71,14 @@ final class SessionAwareEmbeddedAuthClient: EmbeddedAuthClient {
         try await run { try await scripted.enrollRecoveryCode() }
     }
 
+    func enrollTotp() async throws {
+        try await run { try await scripted.enrollTotp() }
+    }
+
+    func confirmTotp(_ code: String) async throws -> Credentials {
+        try await run { try await scripted.confirmTotp(code) }
+    }
+
     func signup() async throws {
         try await run { try await scripted.signup() }
     }

@@ -186,6 +186,7 @@ final class MfaController: ObservableObject {
         let token = state.token
         return MfaFactorStep(factor: offer.factor, model: model, round: state.round, sessionToken: token,
                              behind: behind, isLocked: factor.isBusy(model), isTall: factor.wantsTallSheet(model),
+                             isFitted: factor.wantsFittedSheet(model),
                              dismiss: MfaAction<Void> { [weak self] in self?.send(.switchFactor(token: token)) })
     }
 

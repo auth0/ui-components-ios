@@ -134,6 +134,25 @@ struct TotpSessionTests {
         #expect(host.events == ["switch", "cancel"])
     }
 
+    @Test func whileACodeIsBeingChecked_aSwitchIsIgnored_thenWorksOnceTheAnswerCameBack() async {
+        let transport = ScriptedTotpTransport(verify: [.success(.rejected)])
+        transport.holds = true
+        host.canSwitch = true
+        let sut = session(transport)
+        sut.start()
+        model(sut)?.submit("000000")
+        await eventually { transport.isHolding }
+        #expect(model(sut)?.isVerifying == true)
+
+        model(sut)?.switchFactor()
+        #expect(host.events.isEmpty, "the sheet is locked: the answer needs the screen it was typed on")
+
+        transport.letItAnswer()
+        await eventually { model(sut)?.isCodeRejected == true }
+        model(sut)?.switchFactor()
+        #expect(host.events == ["switch"], "the user can go back once the code came back")
+    }
+
     @Test func afterDeactivate_noNewCodeIsChecked() async {
         let transport = ScriptedTotpTransport()
         let sut = session(transport)

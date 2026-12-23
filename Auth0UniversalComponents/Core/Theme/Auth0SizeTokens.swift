@@ -83,6 +83,9 @@ public protocol Auth0SizeTokens: Sendable {
 
     /// The narrowest a bottom sheet gets where it is a window (macOS), since there is no screen edge to fill.
     var bottomSheetMinWidth: CGFloat { get }
+
+    /// Side length of a QR code, such as the one that sets up an authenticator app.
+    var qrCode: CGFloat { get }
 }
 
 /// Sizes added after the first release. A conforming type written before them gets Auth0's.
@@ -93,6 +96,7 @@ public extension Auth0SizeTokens {
     var bottomSheetCloseCircle: CGFloat { 40 }
     var bottomSheetMinHeight: CGFloat { 220 }
     var bottomSheetMinWidth: CGFloat { 380 }
+    var qrCode: CGFloat { 150 }
     var logoHeight: CGFloat { 40 }
     var statusIcon: CGFloat { 44 }
     var navigationIcon: CGFloat { 20 }
@@ -131,6 +135,7 @@ public struct DefaultAuth0SizeTokens: Auth0SizeTokens {
     public var bottomSheetCloseCircle: CGFloat
     public var bottomSheetMinHeight: CGFloat
     public var bottomSheetMinWidth: CGFloat
+    public var qrCode: CGFloat
 
     /// Creates the default Auth0 size scale with optional per-token overrides.
     ///
@@ -156,6 +161,7 @@ public struct DefaultAuth0SizeTokens: Auth0SizeTokens {
     ///   - bottomSheetCloseCircle: Default `40`. The circle behind a bottom sheet's close button.
     ///   - bottomSheetMinHeight: Default `220`. The shortest a bottom sheet gets.
     ///   - bottomSheetMinWidth: Default `380`. The narrowest a bottom sheet gets where it is a window (macOS).
+    ///   - qrCode: Default `150`. The side of a QR code.
     public init(
         buttonHeight: CGFloat = 48,
         inputHeight: CGFloat = 60,
@@ -177,7 +183,8 @@ public struct DefaultAuth0SizeTokens: Auth0SizeTokens {
         toastMaxWidth: CGFloat = 370,
         bottomSheetCloseCircle: CGFloat = 40,
         bottomSheetMinHeight: CGFloat = 220,
-        bottomSheetMinWidth: CGFloat = 380
+        bottomSheetMinWidth: CGFloat = 380,
+        qrCode: CGFloat = 150
     ) {
         self.buttonHeight = buttonHeight
         self.inputHeight = inputHeight
@@ -200,5 +207,6 @@ public struct DefaultAuth0SizeTokens: Auth0SizeTokens {
         self.bottomSheetCloseCircle = bottomSheetCloseCircle
         self.bottomSheetMinHeight = bottomSheetMinHeight
         self.bottomSheetMinWidth = bottomSheetMinWidth
+        self.qrCode = qrCode
     }
 }

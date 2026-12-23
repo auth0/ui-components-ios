@@ -25,6 +25,16 @@ struct TotpMachineTests {
         #expect(state.phase == .idle)
     }
 
+    // MARK: Leaving
+
+    @Test func theUserCanLeave_exceptWhileACodeIsBeingChecked() {
+        #expect(TotpState().canLeave)
+        #expect(awaiting.canLeave)
+        #expect(!run([.submit(code: "123456")], from: awaiting).0.canLeave)
+        #expect(run([.submit(code: "123456"), .verified(.rejected)], from: awaiting).0.canLeave)
+        #expect(run([.submit(code: "123456"), .verifyFailed(.network)], from: awaiting).0.canLeave)
+    }
+
     // MARK: Submitting
 
     @Test func aCompleteCode_isChecked() {
