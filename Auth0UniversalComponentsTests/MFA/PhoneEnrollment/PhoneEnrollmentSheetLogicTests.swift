@@ -66,6 +66,51 @@ struct PhoneEnrollmentSheetLogicTests {
         #expect(Set(all).count == 4, "no two problems read the same")
     }
 
+    // MARK: A called code
+
+    @Test func aCalledCode_isWordedForACall_inTheTwoProblemsThatMentionTheCode() {
+        #expect(PhoneEnrollmentCodeProblem.invalidCode.text(in: copy, way: .voice) == copy.voice.invalidCode)
+        #expect(PhoneEnrollmentCodeProblem.expiredCode.text(in: copy, way: .voice) == copy.voice.expiredCode)
+        #expect(PhoneEnrollmentCodeProblem.invalidCode.text(in: copy) == copy.invalidCode, "text unless told otherwise")
+    }
+
+    @Test(arguments: [PhoneEnrollmentCodeProblem.noConnection, .tooManyRequests])
+    func theProblemsThatDontMentionTheCode_readTheSameForACall(problem: PhoneEnrollmentCodeProblem) {
+        #expect(problem.text(in: copy, way: .voice) == problem.text(in: copy, way: .text))
+    }
+
+    @Test func theWayOfAPhoneCodeStep_isTheWayThatWasChosen() {
+        #expect(PhoneEnrollmentWay(.text) == .text)
+        #expect(PhoneEnrollmentWay(.voice) == .voice)
+    }
+
+    // MARK: What the way sheet says is wrong
+
+    private let wayCopy = MfaMessages.default.phoneEnrollment.way
+
+    @Test func aLostConnection_isTheWaySheetsOneLine() {
+        #expect(PhoneEnrollmentWayModel(requestError: .network).problem(in: wayCopy) == wayCopy.noConnection)
+    }
+
+    @Test func aLimit_isTheWaySheetsOtherLine() {
+        #expect(PhoneEnrollmentWayModel(problem: .tooManyRequests).problem(in: wayCopy) == wayCopy.tooManyRequests)
+    }
+
+    @Test func aLimit_comesBeforeALostConnection() {
+        let model = PhoneEnrollmentWayModel(problem: .tooManyRequests, requestError: .network)
+
+        #expect(model.problem(in: wayCopy) == wayCopy.tooManyRequests)
+    }
+
+    @Test func aRefusedNumber_isNotOnTheWaySheet() {
+        #expect(PhoneEnrollmentWayModel(problem: .invalidNumber).problem(in: wayCopy) == nil)
+    }
+
+    @Test(arguments: [nil, MfaError.tooManyAttempts, .tokenInvalid, .rejected])
+    func anythingElse_isNotOnTheWaySheet(error: MfaError?) {
+        #expect(PhoneEnrollmentWayModel(requestError: error).problem(in: wayCopy) == nil)
+    }
+
     // MARK: What Return does on the number sheet
 
     @Test func returnWhileSending_isIgnored_andTheNumberIsNotEvenParsed() {
