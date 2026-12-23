@@ -35,7 +35,7 @@ public struct LoginScreenHeader: View {
 
             if let subtitle {
                 if let onEdit {
-                    editableSubtitle(subtitle, onEdit: onEdit)
+                    LoginEditableLine(subtitle, editColor: editColor, isEditEnabled: isEditEnabled, onEdit: onEdit)
                 } else {
                     MaskedText(subtitle)
                         .auth0TextStyle(theme.typography.body)
@@ -49,36 +49,4 @@ public struct LoginScreenHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, subtitle == nil ? 36 : theme.spacing.xxxl)
     }
-
-    /// "Sent to sarah.doe@example.com Edit": Edit is an inline link at the end of the subtitle, so it always follows
-    /// the address, and the line wraps (Edit with it) instead of truncating when the address is long. VoiceOver reads
-    /// the subtitle, then Edit as its own button, as before.
-    private func editableSubtitle(_ subtitle: String, onEdit: @escaping () -> Void) -> some View {
-        let color = (editColor ?? theme.colors.text.bold).opacity(isEditEnabled ? 1 : 0.4)
-        var edit = AttributedString("Edit")
-        if isEditEnabled { edit.link = Self.editURL }
-        // A link takes the tint, not the foreground colour, so the Text gets both.
-        let editText = Text(edit).font(theme.typography.title.font).foregroundColor(color)
-
-        return MaskedText(subtitle, trailing: Text(verbatim: " ") + editText)
-            .auth0TextStyle(theme.typography.body)
-            .foregroundStyle(theme.colors.text.regular)
-            .tint(color)
-            .fixedSize(horizontal: false, vertical: true)
-            .environment(\.openURL, OpenURLAction { url in
-                guard url == Self.editURL else { return .systemAction }
-                onEdit()
-                return .handled
-            })
-            .accessibilityRepresentation {
-                VStack(alignment: .leading) {
-                    Text(verbatim: subtitle)
-                    Button("Edit", action: onEdit)
-                        .disabled(!isEditEnabled)
-                }
-            }
-    }
-
-    /// The inline Edit's link, handled here and never opened.
-    private static let editURL = URL(string: "auth0-login-header:edit")!
 }

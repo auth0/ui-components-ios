@@ -25,13 +25,16 @@ enum PhoneEnrollmentVerification: Equatable {
     case anotherFactor([MfaFactorOffer])
 }
 
-/// What setting up a phone needs from a server: send a code to a number, then check the code the user typed.
+/// What setting up a phone needs from a server: send a code to a number, by text or by a call, then check the code the
+/// user typed.
 ///
 /// Whoever assembles the flow supplies an implementation (Embedded Login has one). Both calls throw `MfaError` for a
 /// failure that is not one of the answers above. `isWanted` is asked again if the request has to wait for its turn;
 /// when it says no, nothing is sent.
 @MainActor
 protocol PhoneEnrollmentTransport {
-    func sendCode(to number: String, while isWanted: () -> Bool) async throws -> PhoneEnrollmentSend
+    /// Sends a code to `number`, by text or by a call (`way`). A resend goes the same way as the first send.
+    func sendCode(to number: String, via way: PhoneEnrollmentWay, while isWanted: () -> Bool) async throws
+        -> PhoneEnrollmentSend
     func verify(code: String, while isWanted: () -> Bool) async throws -> PhoneEnrollmentVerification
 }

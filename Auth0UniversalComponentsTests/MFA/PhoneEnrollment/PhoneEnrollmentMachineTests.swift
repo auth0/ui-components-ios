@@ -42,14 +42,15 @@ struct PhoneEnrollmentMachineTests {
 
         #expect(state.phase == .sending)
         #expect(state.number == "+15551230000")
-        #expect(effects == [.send(number: "+15551230000", epoch: 1)])
+        #expect(effects == [.send(number: "+15551230000", way: .text, epoch: 1)])
     }
 
     @Test func aSendThatFinishesAfterTheScreenWasLeft_startsNoCodeStep() {
         let (state, effects) = run([.submit("+15551230000"), .deactivate, .sent(canResend: true, epoch: 1)])
 
         #expect(state.phase == .sending)
-        #expect(effects == [.send(number: "+15551230000", epoch: 1)], "only the send: no code step was started")
+        #expect(effects == [.send(number: "+15551230000", way: .text, epoch: 1)],
+                "only the send: no code step was started")
     }
 
     @Test func anInvalidNumber_isRefusedHere_withNothingSent() {
@@ -73,7 +74,7 @@ struct PhoneEnrollmentMachineTests {
         let (state, effects) = run([.submit("+15551230000"), .sent(canResend: true, epoch: 1)])
 
         #expect(state.phase == .codeStage)
-        #expect(effects.last == .startCode(number: "+15551230000", canResend: true))
+        #expect(effects.last == .startCode(number: "+15551230000", way: .text, canResend: true))
     }
 
     @Test func aNumberTheServerRefuses_comesBackToTheField_withTheReason_andAnotherCanBeTried() {
@@ -83,7 +84,7 @@ struct PhoneEnrollmentMachineTests {
 
         let (again, effects) = run([.submit("+15551230000")], from: refused)
         #expect(again.problem == nil, "the reason goes when the user tries again")
-        #expect(effects == [.send(number: "+15551230000", epoch: 2)])
+        #expect(effects == [.send(number: "+15551230000", way: .text, epoch: 2)])
     }
 
     @Test func tooManyMessages_staysOnTheField_withItsOwnReason() {
@@ -101,7 +102,7 @@ struct PhoneEnrollmentMachineTests {
 
         let (retry, effects) = run([.submit("+15551230000")], from: dropped)
         #expect(retry.requestError == nil, "cleared when the next request starts")
-        #expect(effects == [.send(number: "+15551230000", epoch: 2)])
+        #expect(effects == [.send(number: "+15551230000", way: .text, epoch: 2)])
     }
 
     /// The server's own limit (`too_many_attempts`) ends the sign-in: another try would find no session. The limit it
