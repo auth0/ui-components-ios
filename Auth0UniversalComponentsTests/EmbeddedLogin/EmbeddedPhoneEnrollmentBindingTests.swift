@@ -77,18 +77,41 @@ struct EmbeddedPhoneEnrollmentBindingTests {
                                          gate: EmbeddedRequestGate(), menu: menu)
     }
 
-    private let textMenu: [NextAction] = [.enrollPhone(deliveryMethods: [.text, .voice])]
+    /// A phone the server can only text: no choice to make.
+    private let textMenu: [NextAction] = [.enrollPhone(deliveryMethods: [.text])]
+    /// A phone the server can text and call: the user is asked how.
+    private let bothMenu: [NextAction] = [.enrollPhone(deliveryMethods: [.text, .voice])]
 
     // MARK: What it reads and advertises
 
-    @Test func itOffersOneRow_whenTheServerCanText() {
-        #expect(EmbeddedPhoneEnrollmentBinding().offers(in: textMenu).map(\.id) == ["phoneEnrollment:0"])
-        #expect(EmbeddedPhoneEnrollmentBinding().offers(in: [.enrollPhone(deliveryMethods: [.text])]).count == 1)
+    @Test(arguments: [([PhoneDeliveryMethod.text], "text"), ([.voice], "voice"), ([.text, .voice], "text,voice"),
+                      ([.voice, .text], "text,voice")])
+    func itOffersOneRow_whenTheServerCanTextOrCall_carryingTheWays(listed: [PhoneDeliveryMethod], carried: String) {
+        let offers = EmbeddedPhoneEnrollmentBinding().offers(in: [.enrollPhone(deliveryMethods: listed)])
+
+        #expect(offers.map(\.id) == ["phoneEnrollment:0"])
+        #expect(offers.map(\.factor) == [.phoneEnrollment])
+        #expect(offers.first?.info == ["ways": carried], "text first, whatever order the server listed")
     }
 
-    @Test func itOffersNothing_whenTheServerOnlyCalls_orOffersSomethingElse() {
-        #expect(EmbeddedPhoneEnrollmentBinding().offers(in: [.enrollPhone(deliveryMethods: [.voice])]).isEmpty)
+    @Test func theWaysAnOfferCarries_areTheOnesTheFactorReadsBack() {
+        let offer = EmbeddedPhoneEnrollmentBinding().offers(in: bothMenu).first
+
+        #expect(offer.map(PhoneEnrollmentWay.listed(in:)) == [.text, .voice])
+    }
+
+    @Test func itOffersNothing_whenTheServerOffersSomethingElse_orNoMethodAtAll() {
         #expect(EmbeddedPhoneEnrollmentBinding().offers(in: [.enrollTotp, .enrollRecoveryCode]).isEmpty)
+        #expect(EmbeddedPhoneEnrollmentBinding().offers(in: [.enrollPhone(deliveryMethods: [])]).isEmpty)
+        #expect(EmbeddedPhoneEnrollmentBinding().offers(in: []).isEmpty)
+    }
+
+    @Test func twoEnrollActions_makeOneOffer_listingEveryWayOnce() {
+        let offers = EmbeddedPhoneEnrollmentBinding().offers(in: [.enrollPhone(deliveryMethods: [.voice]),
+                                                                  .enrollPhone(deliveryMethods: [.text, .voice])])
+
+        #expect(offers.count == 1)
+        #expect(offers.first?.info == ["ways": "text,voice"])
     }
 
     @Test func itAdvertisesWhatSettingUpAPhoneNeeds_andNothingMore() {
@@ -226,6 +249,26 @@ struct EmbeddedPhoneEnrollmentBindingTests {
 
     // MARK: The transport on its own
 
+    @Test(arguments: [PhoneEnrollmentWay.text, .voice])
+    func send_asksTheSDKForTheWayItWasGiven_andAcceptsThatWaysCodePrompt(way: PhoneEnrollmentWay) async throws {
+        try await live.authorize(connection: "db")
+        live.scripted.enrollPhoneResults = [Fix.needs([way == .voice ? Fix.verifyVoice : Fix.verifySMS])]
+
+        let answer = try await transport().sendCode(to: "+15551230000", via: way)
+
+        #expect(answer == .sent(canResend: true))
+        #expect(enrollCalls() == [.enrollPhone("+15551230000", deliveryMethod: way == .voice ? .voice : .text)])
+    }
+
+    @Test(arguments: [(PhoneEnrollmentWay.voice, true), (.text, false)])
+    func send_aCodePromptOnTheOtherChannel_isNotTheCodeThatWasAskedFor(way: PhoneEnrollmentWay,
+                                                                       asksSMS: Bool) async throws {
+        try await live.authorize(connection: "db")
+        live.scripted.enrollPhoneResults = [Fix.needs([asksSMS ? Fix.verifySMS : Fix.verifyVoice])]
+
+        await #expect(throws: MfaError.unexpected(nil)) { try await transport().sendCode(to: "+15551230000", via: way) }
+    }
+
     @Test func verify_anExpiredEnrollment_isAnExpiredCode() async throws {
         try await live.authorize(connection: "db")
         live.scripted.verifyOtpResults = [.failure(Fix.needs([Fix.verifySMS], subReason: "enrollment_expired"))]
@@ -250,7 +293,7 @@ struct EmbeddedPhoneEnrollmentBindingTests {
         try await live.authorize(connection: "db")
 
         await #expect(throws: CancellationError.self) {
-            try await transport().sendCode(to: "+15551230000", while: { false })
+            try await transport().sendCode(to: "+15551230000", via: .text, while: { false })
         }
         #expect(live.calls == [.authorize(connection: "db")], "nothing went out")
     }

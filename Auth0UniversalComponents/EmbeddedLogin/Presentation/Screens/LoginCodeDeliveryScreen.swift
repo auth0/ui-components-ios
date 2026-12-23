@@ -17,7 +17,6 @@ struct LoginCodeDeliveryScreen: View {
     let usePasswordIcon: Image?
 
     @Environment(\.auth0Theme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selected: CodeDelivery
     /// What the last tap asked for, so only that button answers the request in flight.
     @State private var pending: Pending?
@@ -44,24 +43,8 @@ struct LoginCodeDeliveryScreen: View {
                               subtitle: "We’ll send a code to \(sentTo)", subtitleLineLimit: nil,
                               isEditEnabled: !isLoading, onEdit: onEdit, editColor: theme.colors.foreground.linkPrimary)
 
-            let question = "How do you want to receive the code?"
-            LoginFieldLabel(question)
-                .accessibilityHidden(true)
-            // Side by side, one under the other once the text is too large for two halves.
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: theme.spacing.sm))
-                : AnyLayout(HStackLayout(spacing: theme.spacing.md))
-            layout {
-                ForEach(ways, id: \.self) { way in
-                    LoginChoiceButton(way.choiceTitle, isSelected: way == selected, isEnabled: !isLoading) {
-                        selected = way
-                    }
-                }
-            }
-            .padding(.horizontal, theme.spacing.xxs)
-            // The buttons are one group under the question, so VoiceOver says what is being chosen.
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(question)
+            LoginChoiceGroup(question: "How do you want to receive the code?", choices: ways, title: \.choiceTitle,
+                             selection: $selected, isEnabled: !isLoading)
             if let errorMessage {
                 LoginInlineError(errorMessage)
                     .padding(.top, theme.spacing.xs)

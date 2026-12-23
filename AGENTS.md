@@ -45,7 +45,7 @@ ui-components-ios/
 │   │   ├── Core/                       # MfaFlowReducer, MfaController, MfaStep, MfaError, factor contract
 │   │   ├── Configuration/              # MfaConfiguration, MfaMessages, MfaScreens, .onMfaError
 │   │   ├── Presentation/               # MfaHostView and the standard screens
-│   │   ├── Factors/PhoneEnrollment/    # Sets a phone up for texted codes (sign-up): number step, then the phone code step as it is (one seam file), sheets for both, transport protocol
+│   │   ├── Factors/PhoneEnrollment/    # Sets a phone up for texted or called codes (sign-up): number step, then (when the server offers both) a step that asks text or call (`PhoneEnrollmentWayRule`), then the phone code step as it is (one seam file), sheets for each, transport protocol
 │   │   ├── Factors/Push/               # Guardian push: state machine, session, model, screen, transport protocol
 │   │   ├── Factors/PhoneCode/          # Texted or spoken code (one factor per delivery): state machine, session, model, screen, transport protocol
 │   │   ├── Factors/RecoveryCode/       # Recovery code: check it, then save the new one: state machine, session, model, screen, transport protocol
