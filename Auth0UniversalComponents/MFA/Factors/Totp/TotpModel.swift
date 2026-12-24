@@ -11,11 +11,12 @@ public struct TotpChallengeModel: MfaFactorModel, Equatable {
     /// `.network` when the connection dropped while the code was being checked: the screen stays and the code can be
     /// typed again. `nil` otherwise; cleared when the next check starts. Show `messages.totpChallenge.noConnection`.
     public let requestError: MfaError?
-    /// Whether there is a list of factors to go back to.
+    /// Whether there is a list of factors to go back to. The standard flow shows the code on a sheet over that list
+    /// when there is one, and on the full screen when there is not.
     public let canSwitch: Bool
     /// Checks a code. Pass all ``codeLength`` digits; anything else is ignored.
     public let submit: MfaAction<String>
-    /// Goes back to the factor list.
+    /// Goes back to the factor list. Does nothing while ``isVerifying``: the sheet is locked until the answer comes.
     public let switchFactor: MfaAction<Void>
     /// Ends the flow as cancelled.
     public let cancel: MfaAction<Void>

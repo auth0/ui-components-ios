@@ -96,6 +96,9 @@ protocol MfaFactor {
     func isBusy(_ model: any MfaFactorModel) -> Bool
     /// A sheet that has more to show than a field or two is taller: two thirds of the screen instead of half.
     func wantsTallSheet(_ model: any MfaFactorModel) -> Bool
+    /// A sheet whose content has a known size and should never scroll is as tall as that content (up to nearly the
+    /// whole screen) instead of half or two thirds of it. It wins over `wantsTallSheet`.
+    func wantsFittedSheet(_ model: any MfaFactorModel) -> Bool
 }
 
 extension MfaFactor {
@@ -103,6 +106,7 @@ extension MfaFactor {
     var presentation: MfaFactorPresentation { .screen }
     func isBusy(_ model: any MfaFactorModel) -> Bool { false }
     func wantsTallSheet(_ model: any MfaFactorModel) -> Bool { false }
+    func wantsFittedSheet(_ model: any MfaFactorModel) -> Bool { false }
 }
 
 /// Everything inside one factor: its own state, timers and requests. The Core never looks inside.

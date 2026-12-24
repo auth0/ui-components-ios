@@ -18,6 +18,12 @@ typealias MfaCodeHeader = LoginScreenHeader
 typealias MfaCodeEntryForm<Actions: View> = CodeEntryForm<Actions>
 /// A value as the server masked it, with each `*` drawn small and top-aligned.
 typealias MfaMaskedText = MaskedText
+/// A field's label, above it.
+typealias MfaFieldLabel = LoginFieldLabel
+/// The digit boxes alone, for a sheet that pins its own Continue.
+typealias MfaCodeField = LoginCodeField
+/// A full-width outlined button, under the primary one.
+typealias MfaSecondaryButton = LoginSecondaryButton
 /// A label, a field for a secret the user types (hidden, with an eye to show it) and its error.
 typealias MfaSecretField = LoginSecretField
 /// A label, a value shown rather than typed, and a button that copies it with a brief "Copied" bubble.

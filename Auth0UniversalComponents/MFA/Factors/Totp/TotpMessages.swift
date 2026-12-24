@@ -14,8 +14,11 @@ public struct TotpChallengeMessages: MfaFactorMessages {
                           "Enter a code from your authenticator app."))
     /// The first line of text.
     public var title = text("mfa.totpChallenge.title", "Enter the 6-digit code")
-    /// The line under the title.
-    public var subtitle = text("mfa.totpChallenge.subtitle", "From your authenticator app")
+    /// The line under the title: where to find the code.
+    public var subtitle = text("mfa.totpChallenge.subtitle", "Open your authenticator app to see the code.")
+    /// What VoiceOver says for the close button of the sheet the code is asked on. The button goes back to the factor
+    /// list. The full screen, which is used when there is no list to go back to, has no close button.
+    public var close = text("mfa.totpChallenge.close", "Close")
     /// The label above the code boxes.
     public var fieldLabel = text("mfa.totpChallenge.fieldLabel", "One-Time Passcode")
     /// The button that checks the code.

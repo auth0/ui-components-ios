@@ -23,8 +23,15 @@ final class TotpSession: MfaFactorSession {
             isCodeRejected: state.isCodeRejected, requestError: state.requestError,
             canSwitch: host?.canSwitch ?? false,
             submit: MfaAction<String> { [weak self] in self?.send(.submit(code: $0)) },
-            switchFactor: MfaAction<Void> { [weak self] in self?.host?.switchFactor() },
+            switchFactor: MfaAction<Void> { [weak self] in self?.switchFactor() },
             cancel: MfaAction<Void> { [weak self] in self?.host?.cancel() })
+    }
+
+    /// Goes back to the list, except while a code is being checked: the sheet is locked then, and a late call (the
+    /// close button's, a Switch Control tap) must not leave the answer with nowhere to land.
+    private func switchFactor() {
+        guard state.canLeave else { return }
+        host?.switchFactor()
     }
 
     func start() { send(.start) }

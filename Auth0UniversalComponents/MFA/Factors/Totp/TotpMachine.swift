@@ -11,6 +11,10 @@ struct TotpState: Equatable {
     var requestError: MfaError?
     /// False once the user moved to another factor: no new requests.
     var isActive = true
+
+    /// Going back to the list is allowed unless a code is being checked: its answer must land on the screen it was
+    /// typed on, and the sheet is locked meanwhile.
+    var canLeave: Bool { phase != .verifying }
 }
 
 enum TotpEvent: Equatable {

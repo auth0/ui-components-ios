@@ -16,6 +16,8 @@ struct LoginSecondaryButton: View {
     static let iconHeight: CGFloat = 15
 
     @Environment(\.auth0Theme) private var theme
+    /// On a dark bottom sheet the usual fill and outline melt into the surface, so it takes the inputs' sheet look.
+    private var border = SheetFieldBorderStyle()
 
     init(_ title: String, icon: Image? = nil, isLoading: Bool = false, isEnabled: Bool = true,
          action: @escaping () -> Void) {
@@ -50,8 +52,8 @@ struct LoginSecondaryButton: View {
             // Grows with Dynamic Type instead of clipping; the tap target at the default size.
             .padding(.vertical, theme.spacing.sm)
             .frame(maxWidth: .infinity, minHeight: theme.sizes.tapTarget)
-            .background(theme.colors.background.layerTop, in: shape)
-            .overlay(shape.strokeBorder(theme.colors.border.regular,
+            .background(border.fill(standard: theme.colors.background.layerTop), in: shape)
+            .overlay(shape.strokeBorder(border.outline(standard: theme.colors.border.regular),
                                        lineWidth: theme.sizes.borderWidth))
             .contentShape(shape)
         }

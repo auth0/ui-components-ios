@@ -46,11 +46,12 @@ ui-components-ios/
 │   │   ├── Configuration/              # MfaConfiguration, MfaMessages, MfaScreens, .onMfaError
 │   │   ├── Presentation/               # MfaHostView and the standard screens
 │   │   ├── Factors/PhoneEnrollment/    # Sets a phone up for texted or called codes (sign-up): number step, then (when the server offers both) a step that asks text or call (`PhoneEnrollmentWayRule`), then the phone code step as it is (one seam file), sheets for each, transport protocol
+│   │   ├── Factors/TotpEnrollment/     # Authenticator app set-up (sign-up): state machine, session, model, three sheets with Continue pinned (QR code, setup key, first code; the loader is on Continue), transport protocol that keeps the issued key
 │   │   ├── Factors/Push/               # Guardian push: state machine, session, model, screen, transport protocol
 │   │   ├── Factors/PhoneCode/          # Texted or spoken code (one factor per delivery): state machine, session, model, screen, transport protocol
 │   │   ├── Factors/RecoveryCode/       # Recovery code: check it, then save the new one: state machine, session, model, screen, transport protocol
 │   │   ├── Factors/EmailCode/          # Emailed code: its own model, words and screen over the PhoneCode engine (one seam file, `EmailCodeEngine.swift`)
-│   │   └── Factors/Totp/               # Authenticator app code: state machine, session, model, screen, transport protocol (nothing is sent first)
+│   │   └── Factors/Totp/               # Authenticator app code: state machine, session, model, sheet and full screen, transport protocol (nothing is sent first); the sheet is used when there is a list to go back to and is locked while a code is checked
 │   ├── BottomSheet/                    # The one bottom sheet (`Auth0BottomSheet`, `.auth0BottomSheet`): fits its content, rules in `BottomSheetBehavior`; knows no flow, factor or Auth0, and holds no words
 │   ├── Toast/                          # The one toast (`Auth0ToastView`, `.auth0Toast`, `Auth0ToastStyle`), used by Embedded flows and My Account: behaviour rules, presenter (timing, announcement, dismissal), modifier
 │   ├── Core/Utils/                     # Shared utilities
@@ -214,12 +215,18 @@ Embedded Login (email or SMS code, or a password) and MFA are separate layers. `
   `enroll` header, so the user sees what is being set up before anything is asked. It can ask to be shown on a sheet
   (`presentation == .sheet`): the Core keeps the list behind it, locks the sheet while the factor `isBusy`, and
   dismissing goes back to the list. A factor can ask for the taller sheet for a step with more to read
-  (`wantsTallSheet`, which becomes `MfaFactorStep.isTall`); the recovery code to save is one, and it is also locked
+  (`wantsTallSheet`, which becomes `MfaFactorStep.isTall`), or for one as tall as its content so nothing scrolls
+  (`wantsFittedSheet`, `MfaFactorStep.isFitted`, which wins; the authenticator app's set-up asks for it); the recovery
+  code to save is one, and it is also locked
   (`isBusy`) for as long as it is up, so a swipe never leaves the code unsaved. The Core knows neither what is being
-  set up nor what a sheet holds.
+  set up nor what a sheet holds. A check can be on a sheet too (the authenticator app's code): it rises over the list
+  when there is one, is busy only while a code is checked, and fills the screen, with nothing to lock, when the menu
+  has one row (`isBusy` is false there: a busy factor with no list would be drawn as a sheet over a list of one).
 - **Enrollment is the server's call and belongs to sign-up.** There is no setting for it: the sign-up always says what
   it can run, and the server offers a set-up only when the tenant's policy asks a new user for a second step.
-  `EmbeddedMfaStep.enrollmentBindings` is the one place that lists them; the sign-in's own step never gets them. The sign-up knows only the `AdditionalStep` contract: when
+  `EmbeddedMfaStep.enrollmentBindings` is the one place that lists them (a phone, an authenticator app, a recovery
+  code); the sign-in's own step never gets them. The authenticator app's binding is the one that advertises
+  `.enrollTotp` and `.confirmTotp`: without it the server never offers the set-up. The sign-up knows only the `AdditionalStep` contract: when
   the confirmation is answered with more to do and something runs it, `Auth0SignupInteractor` throws
   `SignupAdditionalStepRequired` and the coordinator hands over, with the credentials delivered through
   `AccountCreatingDelivery` so the app is told an account was created.

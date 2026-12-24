@@ -179,6 +179,8 @@ public struct MfaFactorStep: Equatable {
     let isLocked: Bool
     /// The sheet is two thirds of the screen instead of half.
     let isTall: Bool
+    /// The sheet is as tall as its content, so nothing scrolls. Wins over `isTall`.
+    let isFitted: Bool
     /// Closes the sheet and goes back to the list.
     let dismiss: MfaAction<Void>
 
@@ -194,7 +196,7 @@ public struct MfaFactorStep: Equatable {
 
     init(factor: MfaFactorID, model: any MfaFactorModel, round: Int, sessionToken: Int,
          behind: AuthenticatorListModel? = nil, isLocked: Bool = false, isTall: Bool = false,
-         dismiss: MfaAction<Void> = .none) {
+         isFitted: Bool = false, dismiss: MfaAction<Void> = .none) {
         self.factor = factor
         self.model = model
         self.round = round
@@ -202,6 +204,7 @@ public struct MfaFactorStep: Equatable {
         self.behind = behind
         self.isLocked = isLocked
         self.isTall = isTall
+        self.isFitted = isFitted
         self.dismiss = dismiss
     }
 
@@ -209,7 +212,8 @@ public struct MfaFactorStep: Equatable {
     /// equal models.
     public static func == (lhs: MfaFactorStep, rhs: MfaFactorStep) -> Bool {
         lhs.factor == rhs.factor && lhs.round == rhs.round && lhs.sessionToken == rhs.sessionToken
-            && lhs.isLocked == rhs.isLocked && lhs.isTall == rhs.isTall && lhs.behind == rhs.behind
+            && lhs.isLocked == rhs.isLocked && lhs.isTall == rhs.isTall
+            && lhs.isFitted == rhs.isFitted && lhs.behind == rhs.behind
             && lhs.model.isEqual(to: rhs.model)
     }
 }

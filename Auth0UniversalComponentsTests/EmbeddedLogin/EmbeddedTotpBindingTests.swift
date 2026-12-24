@@ -91,7 +91,8 @@ struct TotpFactorTests {
         #expect(sut.row.title == "Authenticator app")
         #expect(sut.row.description == "Enter a code from your authenticator app.")
         #expect(sut.title == "Enter the 6-digit code")
-        #expect(sut.subtitle == "From your authenticator app")
+        #expect(sut.subtitle == "Open your authenticator app to see the code.")
+        #expect(sut.close == "Close")
         #expect(sut.fieldLabel == "One-Time Passcode")
         #expect(sut.verify == "Continue")
         #expect(sut.invalidCode == "Invalid Code. Please double check the code in your authenticator app.")
@@ -103,7 +104,7 @@ struct TotpFactorTests {
         let changed = MfaMessages.default.with { $0.totpChallenge.subtitle = "From my app" }
         #expect(changed.totpChallenge.subtitle == "From my app")
         #expect(changed.totpChallenge.title == "Enter the 6-digit code", "the rest keeps its default")
-        #expect(MfaMessages.default.totpChallenge.subtitle == "From your authenticator app")
+        #expect(MfaMessages.default.totpChallenge.subtitle == "Open your authenticator app to see the code.")
     }
 }
 
